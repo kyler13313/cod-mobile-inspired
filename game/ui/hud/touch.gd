@@ -367,9 +367,14 @@ func _stick_art(p: Vector2, r: float, fade: float) -> void:
 func _prompt(x: float, y: float) -> void:
 	if _use.is_empty() or m == null:
 		return
-	var s: String = _use.text
-	var w := Kit.head.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x + 32
+	var s: PackedStringArray = _use.text.split("\n")  # a second line explains the offer
+	var w := Kit.head.get_string_size(s[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x + 32
+	if s.size() > 1:
+		w = maxf(w, Kit.body.get_string_size(s[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 32)
+		y -= 22
 	x = clampf(x, w * 0.5 + 12, size.x - w * 0.5 - 12)
-	draw_rect(Rect2(x - w * 0.5, y - 24, w, 34), Color(Kit.INK, 0.78))
-	draw_rect(Rect2(x - w * 0.5, y + 7, w * clampf(_held / maxf(float(_use.hold), 0.01), 0.0, 1.0), 3), Kit.COPPER)
-	Kit.write(self, Kit.head, Vector2(x, y), s, 21, Kit.BONE, 1)
+	draw_rect(Rect2(x - w * 0.5, y - 24, w, 12 + 22 * s.size()), Color(Kit.INK, 0.78))
+	draw_rect(Rect2(x - w * 0.5, y - 15 + 22 * s.size(), w * clampf(_held / maxf(float(_use.hold), 0.01), 0.0, 1.0), 3), Kit.COPPER)
+	Kit.write(self, Kit.head, Vector2(x, y), s[0], 21, Kit.BONE, 1)
+	if s.size() > 1:
+		Kit.write(self, Kit.body, Vector2(x, y + 21), s[1], 17, Color(Kit.BONE, 0.8), 1)

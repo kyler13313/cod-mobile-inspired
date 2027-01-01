@@ -1,5 +1,5 @@
 // Level geometry. All surfaces share two texture arrays, so a whole chunk of map is one draw call.
-// Vertex data: COLOR.rgb tint, COLOR.a exposure to weather, CUSTOM0.x layer, CUSTOM0.y emission, CUSTOM0.z roughness offset.
+// Vertex data: COLOR.rgb tint, COLOR.a exposure to weather, CUSTOM0.x layer, CUSTOM0.y emission, CUSTOM0.z kept clear of settled snow.
 // LIGHTMAPPED meshes read baked light from an atlas through UV2; small props carry it in their vertices instead.
 
 #include "lit.gdshaderinc"
@@ -24,6 +24,7 @@ varying vec3 v_light;
 varying vec3 v_ratio;
 #endif
 varying flat float layer;
+varying flat float bare;
 varying float glow;
 varying vec3 w_pos;
 varying vec3 w_nrm;
@@ -31,6 +32,7 @@ varying vec3 w_nrm;
 void vertex() {
 	layer = floor(CUSTOM0.x * 255.0 + 0.5);
 	glow = CUSTOM0.y;
+	bare = CUSTOM0.z;
 	w_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	w_nrm = mat3(MODEL_MATRIX) * NORMAL;
 #ifdef LIGHTMAPPED
@@ -66,7 +68,7 @@ void fragment() {
 		rough = clamp(rough + (m - 0.5) * 0.22, 0.05, 1.0);
 	}
 #ifdef SNOWY
-	float pile = smoothstep(0.55, 0.8, n_flat.y + (cav - 0.5) * 0.35 + (texture(noise, w_pos.xz * 0.23).r - 0.5) * 0.5) * out_ * snow;
+	float pile = smoothstep(0.55, 0.8, n_flat.y + (cav - 0.5) * 0.35 + (texture(noise, w_pos.xz * 0.23).r - 0.5) * 0.5) * out_ * snow * (1.0 - bare);
 	if (pile > 0.01) {
 		albedo = mix(albedo, vec3(0.80, 0.85, 0.92), pile);
 		rough = mix(rough, 0.72, pile);

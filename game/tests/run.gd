@@ -3,7 +3,7 @@ extends Node
 ## or some groups with:             ... res://tests/run.tscn -- units guns
 ## Everything is simulated faster than real time: more ticks per second, each one still worth 1/60 s.
 
-var groups := {"units": _units, "moves": _moves, "guns": _guns, "tdm": _mode.bind("tdm"), "dom": _mode.bind("dom"), "snd": _mode.bind("snd"), "ffa": _mode.bind("ffa"), "gun": _mode.bind("gun"), "zombies": _zombies, "rules": _rules, "net": _net_test, "online": _online_test, "doors": _doors, "probe": _probe}
+var groups := {"units": _units, "moves": _moves, "guns": _guns, "tdm": _mode.bind("tdm"), "dom": _mode.bind("dom"), "snd": _mode.bind("snd"), "ffa": _mode.bind("ffa"), "gun": _mode.bind("gun"), "zombies": _zombies, "rules": _rules, "net": _net_test, "online": _online_test, "doors": _doors, "marks": _marks, "probe": _probe}
 var fails := 0
 var checks := 0
 var map_id := ""  ## "map=coldharbor" on the command line plays the bot matches on that map instead of the test yard
@@ -18,7 +18,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_speed(16)
 	for g: String in groups:
-		if (want.is_empty() and not g in ["probe", "doors"]) or g in want:
+		if (want.is_empty() and not g in ["probe", "doors", "marks"]) or g in want:
 			var t := Time.get_ticks_msec()
 			await groups[g].call()
 			print("  %s: %.1f s" % [g, (Time.get_ticks_msec() - t) / 1000.0])
@@ -152,9 +152,9 @@ func _ticks(n: int) -> void:
 		await get_tree().physics_frame
 
 
-## The navigation map is assembled on another thread; `after` is the version one already knows.
-func _nav(m: Match, after := 0) -> void:
-	while NavigationServer3D.map_get_iteration_id(m.map.nav) == after:
+## The navigation map is assembled on another thread, and a first version of it can still be empty.
+func _nav(m: Match) -> void:
+	while NavigationServer3D.map_get_iteration_id(m.map.nav) == 0 or not NavigationServer3D.map_get_closest_point_owner(m.map.nav, Vector3.ZERO).is_valid():
 		await get_tree().physics_frame
 	await _ticks(3)
 
@@ -473,6 +473,19 @@ func _doors() -> void:
 	for u: Dictionary in m.map.uses:
 		if u.kind != "door":
 			ok(gets.call(u.pos), "%s can be reached at %s (nearest %s)" % [u.id, u.pos, m.map.snap(u.pos)])
+	m.free()
+
+
+## Everything a level marks for players can be walked to from the first spawn.
+func _marks() -> void:
+	var m := _solo("tdm", {}, true)
+	await _live(m)
+	var all := {"flag": Array(m.map.flags), "bomb site": Array(m.map.bombs), "overlook": Array(m.map.posts), "spawn": m.map.spawns.map(func(s: Array) -> Vector3: return s[0])}
+	for k: String in all:
+		var lost: Array = all[k].filter(func(p: Vector3) -> bool:
+			var q := m.map.path(m.map.spawns[0][0], p)
+			return q.is_empty() or q[-1].distance_to(p) > 1.0)
+		ok(lost.is_empty(), "every %s can be walked to%s" % [k, " except " + ", ".join(lost.map(func(p: Vector3) -> String: return "%s (nearest %s)" % [p, m.map.snap(p)])) if lost else ""])
 	m.free()
 
 

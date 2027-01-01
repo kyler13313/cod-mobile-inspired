@@ -133,10 +133,12 @@ func _view(a: PackedStringArray) -> void:
 	var cam := _stage()
 	var out := []
 	for p: String in a.slice(4):
-		var act := _stand_in(a[2], JSON.parse_string(a[3]))
+		var att: Dictionary = JSON.parse_string(a[3])  # attachments, and "camo" and "who" (the faction whose arms are shown)
+		var act := _stand_in(a[2], att)
+		act.gun.items[0].camo = att.get("camo", "none")
 		var vm := Viewmodel.new()
 		cam.add_child(vm)
-		vm.setup(act, "vesper")
+		vm.setup(act, att.get("who", "vesper"))
 		var g := act.gun
 		var n := p.get_slice(":", 0)
 		var t := float(p.get_slice(":", 1)) if p.contains(":") else 0.0

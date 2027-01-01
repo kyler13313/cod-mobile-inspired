@@ -24,28 +24,34 @@
 
 ## Shell & Command Reliability
 1. **[2027-01-01] Background jobs die when the container restarts**
-   Do instead: commit and push finished art before starting a long bake; bakes take 40 to 90 minutes on 4 cores.
+   Do instead: commit and push finished art before starting a long bake; a final level bake takes 30 to 60 minutes on 4 cores.
 2. **[2027-01-01] Renders during a bake take many times longer**
    Do instead: do documents, code and headless tests while a bake runs.
 3. **[2027-01-01] `/opt/bpy` has no pip, and bpy prints a blocked huggingface.co on every run**
    Do instead: `uv pip install --python /opt/bpy/bin/python …`; ignore the notice.
-4. **[2027-01-01] Output paths for `--write-movie` in an exported build must be absolute**
+4. **[2027-01-01] Models can break without anybody noticing**
+   Do instead: `python3 art/check.py` after every model build (triangles, normals, UVs, texels, colour range).
+5. **[2027-01-01] Output paths for `--write-movie` in an exported build must be absolute**
    Do instead: pass `$PWD/...`.
 
 ## Domain Behavior Guardrails
 1. **[2027-01-01] Never use an emission shader in the map bake**
    Do instead: put a real lamp next to the glowing part, and keep strong lamps at least 0.5 m from rails and props.
-2. **[2027-01-01] Passages under about 1.5 m are closed to bots and infected (agent radius 0.45 m)**
-   Do instead: keep doorways, stairs and landings at 1.5 m or more, then run the `doors` group or a bot match.
-3. **[2027-01-01] Blender axes turn into Godot axes as (x, y, z) → (x, z, −y)**
+2. **[2027-01-01] Passages need 1.1 m of clear width for bots and infected, stairs 1.3 m**
+   Do instead: after every change to a level run `run.tscn -- map=<name> marks`; it names each flag, bomb site, overlook or spawn that cannot be walked to.
+3. **[2027-01-01] `blender_mat`, lamps and a cube of Blender's start scene end up in a bake**
+   Do instead: delete everything Blender starts with (`Map.finish()` does); a black square or strange white light at the origin is this.
+4. **[2027-01-01] On hands `cross(index - pinky, wrist -> fingers)` points out of the back only with sign − for the right, + for the left**
+   Do instead: look at both sides of a hand in `soldier.py --arms --look` after touching gloves.
+5. **[2027-01-01] Blender axes turn into Godot axes as (x, y, z) → (x, z, −y)**
    Do instead: give level coordinates in Blender axes in `art/maps/*.py`; only `build_map.gd` converts.
-4. **[2027-01-01] Pillow multiplies colour by alpha when it resizes RGBA, which turned small textures black**
+6. **[2027-01-01] Pillow multiplies colour by alpha when it resizes RGBA, which turned small textures black**
    Do instead: resize band by band (`bakelib`).
-5. **[2027-01-01] GDScript cannot infer `:=` from Variant or Dictionary values**
+7. **[2027-01-01] GDScript cannot infer `:=` from Variant or Dictionary values**
    Do instead: write the type, `var x: bool = d.key`.
-6. **[2027-01-01] ENet waits about 30 s before it gives up on a silent peer**
+8. **[2027-01-01] ENet waits about 30 s before it gives up on a silent peer**
    Do instead: `_impatient(peer)` in `net.gd` on both ends.
-7. **[2027-01-01] The Mobile renderer has no SSR, SSAO, volumetric fog or TAA**
+9. **[2027-01-01] The Mobile renderer has no SSR, SSAO, volumetric fog or TAA**
    Do instead: bake the light, use reflection probes, fog cards and beam meshes.
 
 ## User Directives

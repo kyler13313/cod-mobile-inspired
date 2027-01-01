@@ -133,13 +133,13 @@ for s in (-1, 1):
     m.solid((32.4, 9.05, 0.1), (0, 16.5 - s * 4.5, (z0 + z1) / 2), (ang, 0, 0), surf="metal", occ=True, show=False)
 # catwalk along the north wall
 m.grating(-15.6, 15.6, 23.3, 24.85, 3.6)
-m.grating(-15.6, -14.2, 22.35, 23.3, 3.6)
-m.grating(14.2, 15.6, 22.35, 23.3, 3.6)
+m.grating(-15.6, -14.2, 21.95, 23.3, 3.6)
+m.grating(14.2, 15.6, 21.95, 23.3, 3.6)
 for s in (-1, 1):
-    m.stairs(s * 8.6, 22.82, 0, 90 if s < 0 else -90, 20, 0.18, 0.28, 0.94, closed=False, rails=(-1, 1))
+    m.stairs(s * 8.6, 22.62, 0, 90 if s < 0 else -90, 20, 0.18, 0.28, 1.34, closed=False, rails=(-1, 1))
 m.rail([(-14.2, 23.3, 3.6), (14.2, 23.3, 3.6)])
 for s in (-1, 1):
-    m.rail([(s * 15.6, 23.3, 3.6), (s * 15.6, 22.35, 3.6), (s * 15.3, 22.35, 3.6)], solid=True)
+    m.rail([(s * 15.6, 23.3, 3.6), (s * 15.6, 21.95, 3.6), (s * 14.2, 21.95, 3.6)], solid=True)
 for x in np.arange(-12, 12.1, 4):
     m.add([beam((x, 24.7, 3.5), (x, 23.35, 3.5), 0.1, 0.14, "paint", "#55605f"), beam((x, 24.6, 2.5), (x, 23.5, 3.45), 0.06, 0.06, "paint", "#55605f")], lit="vx")
 # overhead crane with its hook
@@ -258,6 +258,8 @@ m.decal("c_north", (3.4 + 1.222, 0.1, 6.75), (2.9, 0.83), n=(1, 0, 0), alpha=0.8
 for x, ax in ((-10.5, 0.15), (-3.4, -0.1), (9.4, 0.1)):
     m.beam_lamp(x, -0.62, 9.35, 0, (ax, -0.14, -1), 2300, "led", 105, cone=7.0)
 m.beam_lamp(13.4, 1.62, 9.35, 180, (-0.15, 0.3, -1), 1300, "led", 100, cone=6.0)
+m.put(light_tower(), (-4.2, -2.3), 125)  # lights the middle, where the hanging container takes the crane's light away
+m.lamp((-3.95, -2.15, 4.5), "led", 620, "spot", aim=(0.80, 0.52, -0.62), angle=120, size=0.35, glow=1.5, cone=3.5)
 m.decal("site_b", (0.3, 1.0, 0), 0.01)
 for n, x, y, s, r in (("crack1", -6.5, 0.2, 3.2, 20), ("oil1", 0.6, 2.9, 2.2, 0), ("oil2", 10.5, 0.4, 2.0, 30), ("tyre", -14.2, -4.6, (0.5, 4), 88), ("tyre", -14.2, -6.1, (0.5, 4), 92), ("crack2", 4.3, -5.4, 3, 0), ("moss", -15.2, 7.2, 1.2, 0), ("moss", 15, 7.3, 1.4, 0), ("arrow", -14.6, 3.2, (0.7, 1.3), -90), ("bay", 10.9, -5.6, 2.2, 0)):
     m.decal(n, (x, y, 0), s, r, alpha=0.8)

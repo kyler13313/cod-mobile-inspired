@@ -66,9 +66,9 @@ func _initialize() -> void:
 			slab.size = Vector3(2.5, 2.7, 0.24)
 			source.add_mesh(slab, Transform3D(Basis(Vector3.UP, deg_to_rad(float(u.yaw))), _g(u.at) + Vector3(0, 1.35, 0)))
 	var nm := NavigationMesh.new()
-	nm.cell_size = 0.15
+	nm.cell_size = 0.1
 	nm.cell_height = 0.1
-	nm.agent_radius = 0.45
+	nm.agent_radius = 0.4  # a soldier is 0.32 wide; with 0.1 cells a door of 1.1 m still connects two rooms
 	nm.agent_height = 1.5
 	nm.agent_max_climb = 0.3
 	nm.agent_max_slope = 48.0

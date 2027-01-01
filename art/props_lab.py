@@ -272,7 +272,7 @@ def surgical():
 
 def chamber(h=4.2, light="#ff7a2e"):
     """The broken vessel that held Subject Zero. Front -Y; radius 1.5 m."""
-    g = [lathe([(1.75, 0), (1.75, 0.16), (1.58, 0.20), (1.58, 0.62), (1.40, 0.70), (0, 0.72)], "steel", seg=32, c="#465157"), lathe([(0, h - 0.7), (1.40, h - 0.7), (1.58, h - 0.6), (1.58, h - 0.15), (1.2, h), (0, h)], "steel", seg=32, c="#465157"), cyl(1.15, 0.02, "smooth:glow=5", (0, 0, 0.735), seg=28, c=light), cyl(1.0, 0.02, "smooth:glow=3", (0, 0, h - 0.71), seg=28, c=light)]
+    g = [lathe([(1.75, 0), (1.75, 0.16), (1.58, 0.20), (1.58, 0.62), (1.40, 0.70), (0, 0.72)], "steel", seg=32, c="#465157"), lathe([(0, h - 0.7), (1.40, h - 0.7), (1.58, h - 0.6), (1.58, h - 0.15), (1.2, h), (0, h)], "steel", seg=32, c="#465157"), cyl(1.15, 0.02, "smooth:glow=2.2", (0, 0, 0.735), seg=28, c=light), cyl(1.0, 0.02, "smooth:glow=1.6", (0, 0, h - 0.71), seg=28, c=light)]
     for a in (15, 60, 120, 165, 205, 335):
         c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
         g += [box((0.16, 0.10, h - 1.3), "paint", (c * 1.42, s * 1.42, h / 2), (0, 0, a), c="#5d6a6f", bevel=0.015)]
@@ -280,7 +280,7 @@ def chamber(h=4.2, light="#ff7a2e"):
     for k in range(30):  # teeth of armoured glass left in the frame, and shards in front of it
         a = math.radians(200 + k * 140 / 30)
         q = r.uniform(0.15, 0.7)
-        g.append(box((0.17, 0.02, q), "smooth:glow=0.12", (math.cos(a) * 1.30, math.sin(a) * 1.30, 0.72 + q / 2), (r.uniform(-12, 12), r.uniform(-14, 14), math.degrees(a) + 90), c="#a9c8c4", bevel=0, taper=(0.15, 1)))
+        g.append(box((0.17, 0.02, q), "smooth:glow=0.05", (math.cos(a) * 1.30, math.sin(a) * 1.30, 0.72 + q / 2), (r.uniform(-12, 12), r.uniform(-14, 14), math.degrees(a) + 90), c="#7f9a97", bevel=0, taper=(0.15, 1)))
     for k in range(16):
         g.append(box((r.uniform(0.08, 0.3), r.uniform(0.05, 0.16), 0.02), "smooth:glow=0.1", (r.normal() * 0.9, -1.9 - abs(r.normal()) * 0.8, 0.012), (0, 0, r.uniform(0, 180)), c="#a9c8c4", bevel=0))
     for s in (-1, 1):  # torn restraint arms and supply hoses

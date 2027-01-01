@@ -25,7 +25,7 @@ var _gates := {}  ## Zombies: id of a closed door -> [its collision shape, the p
 
 func _ready() -> void:
 	nav = get_world_3d().navigation_map
-	NavigationServer3D.map_set_cell_size(nav, 0.15)
+	NavigationServer3D.map_set_cell_size(nav, 0.1)
 	NavigationServer3D.map_set_cell_height(nav, 0.1)
 	NavigationServer3D.map_set_edge_connection_margin(nav, 0.3)
 	for u: Dictionary in uses:
@@ -47,7 +47,7 @@ func _gate(u: Dictionary) -> void:
 	body.transform = Transform3D(Basis(Vector3.UP, u.get("yaw", 0.0)), u.get("at", u.pos))
 	add_child(body)
 	var nm := NavigationMesh.new()
-	nm.cell_size = 0.15
+	nm.cell_size = 0.1
 	nm.cell_height = 0.1
 	nm.vertices = PackedVector3Array([Vector3(-0.7, 0.2, -0.7), Vector3(0.7, 0.2, -0.7), Vector3(0.7, 0.2, 0.7), Vector3(-0.7, 0.2, 0.7)])
 	nm.add_polygon(PackedInt32Array([0, 1, 2, 3]))

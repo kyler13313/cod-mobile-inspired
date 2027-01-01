@@ -17,7 +17,7 @@ from props import *
 from props_lab import *
 
 m = Map("sublevel9", "Sublevel 9", sky=None, sky_power=0.0, bounds=(-33, 33, -21, 22.5), floors=[0.0, 4.3], wet=0.0, gain=1.3, pages=2, levels=5, moon=None,
-        env=dict(fog=(0.030, 0.045, 0.055), fog_density=0.020, glow=0.85, exposure=1.75, contrast=1.08, saturation=1.05, haze=1.25, ambience="facility"),
+        env=dict(fog=(0.030, 0.045, 0.055), fog_density=0.020, glow=0.85, exposure=1.95, contrast=1.08, saturation=1.05, haze=1.25, ambience="facility"),
         areas=[(-33, 33, -21, 22.5, (26, 33, 37)), (-13, 13, -20, -3, (54, 62, 66)), (-32, -13.4, -20, 3.3, (47, 60, 54)), (-32, -13.4, 3.7, 21.5, (42, 58, 72)), (13.4, 32, -20, 4.3, (52, 63, 64)), (13.4, 32, 4.7, 21.5, (64, 58, 46)), (-13, 13, -2.5, 21.5, (40, 52, 66))])
 rng = np.random.default_rng(9)
 A = lambda f, x, y, r=0, z=0.0, **k: m.put(f, (x, y, z), r, **k)
@@ -133,6 +133,7 @@ m.lamp((0, -6.7, 2.5), "teal", 24, "area", shape=(2.6, 0.3), glow=0)
 bw = [(0.5, 3.9, 1.05, 2.45)]
 m.wall((8.4, -9.4), (8.4, -2.95), 0, 3.9, 0.16, ("panel", "panel", "smooth"), [(0.5, 3.9, 1.05, 2.45), (4.4, 6.0, 0, 2.4)], tint=P.T("panel", "#65777a"))
 m.wall((8.4, -9.4), (13.0, -9.4), 0, 3.9, 0.16, ("panel", "panel", "smooth"), [(0.7, 3.9, 1.05, 2.45)], tint=P.T("panel", "#65777a"))
+m.add(box((0.2, 0.2, 3.9), "paint", (8.4, -9.4, 1.95), c="#39474b", bevel=0.012, drop="-z"), lit="vx")
 m.window(8.4, -7.2, 1.05, 90, 3.4, 1.4, 0.16, 3, 1, dirt=0.5)
 m.window(10.7, -9.4, 1.05, 0, 3.2, 1.4, 0.16, 3, 1, dirt=0.5)
 m.door(8.4, -4.2, 0, 90, 1.6, 2.4, 0.16, None)
@@ -318,8 +319,8 @@ for n, x, y, s, r in (("oil1", 19.0, 14.2, 2.6, 0), ("oil2", 17.5, 8.5, 2.2, 40)
 for x in np.arange(15.5, 28, 2.4):
     m.decal("line_y", (x, 19.9, 0), (2.2, 0.12), alpha=0.8)
 for i, (x, y) in enumerate(((16.2, 17.0), (23.5, 17.4), (16.0, 11.4), (24.0, 11.4), (20.5, 7.2), (30.2, 12.5))):
-    m.bay(x, y, 6.0, 430 if i not in (1,) else 190, "sodium" if i != 5 else "warm", 0.5)
-m.bulk(23 - 2.1, 4.72, 3.0, 180, 30, "red"); m.bulk(13.42, 13 + 2.0, 3.0, 90, 30, "red"); m.batten(23.0, 20.3, 3.2, 0, 30, "fluor")
+    m.bay(x, y, 6.0, 520 if i != 1 else 240, "sodium" if i != 5 else "warm", 0.5)
+m.bulk(23 - 2.1, 4.72, 3.0, 180, 30, "red"); m.bulk(13.42, 13 + 2.0, 3.0, 90, 30, "red"); m.batten(23.0, 20.3, 3.2, 0, 44, "fluor"); m.bulk(31.98, 6.0, 2.6, -90, 50, "warm"); m.bulk(17.0, 4.72, 2.6, 180, 50, "warm"); m.bulk(31.98, 18.6, 2.6, -90, 50, "warm")
 m.add([rod((22.6, 20.3, 3.2), (22.6, 20.3, 6.0), 0.01, "steel"), rod((23.4, 20.3, 3.2), (23.4, 20.3, 6.0), 0.01, "steel")], lit="vx")
 
 # ================================================================ reactor hall
@@ -386,7 +387,7 @@ for s in (-1, 1):
     A(beacon("#ff4a28"), s * GW, -0.35, 0, F2 + 1.08); m.lamp((s * GW, -0.35, F2 + 1.34), "red", 4, "point", glow=0.9, flicker=2.0)
 
 # ================================================================ control room
-m.floor(-9.1, 9.1, -10.2, -2.75, F2, "rubber", tint=P.T("rubber", "#3a4145"))
+m.floor(-9.1, 9.1, -10.2, -2.75, F2, "rubber", tint=P.T("rubber", "#596266"))
 m.floor(-9.1, 9.1, -10.2, -2.75, C2 + CEILING, None, t=CEILING, under="ceiling_tile", under_tint=P.T("ceiling_tile", "#565d5c"))
 m.solid((18.2, 7.4, 0.2), (0, -6.5, 4.1), occ=True, show=False); m.solid((18.2, 7.4, 0.2), (0, -6.5, C2 + 0.15), occ=True, show=False)
 for a, b in (((-9.1, -10.2), (-9.1, -2.75)), ((-9.1, -10.2), (9.1, -10.2)), ((9.1, -10.2), (9.1, -2.75))):
@@ -412,7 +413,7 @@ for i in range(4):
     A(rack(70 + i), -8.45, -9.4 + i * 0.66, 90, F2)
 A(cabinet(1.0, 1.2, 0.45, "#4b585c", 2), 5.6, -9.75, 180, F2); m.decal("splat", (-1.6, -6.4, F2), 2.2, 0, alpha=0.9); m.decal("papers", (2.2, -6.5, F2), 1.3, 40); m.decal("t_nine", (8.93, -6.0, F2 + 2.2), (2.2, 0.55), n=(-1, 0, 0), glow=0.3)
 for i, (x, y) in enumerate(((-5.6, -5.0), (0.0, -6.2), (5.6, -5.0), (-4.6, -8.9), (4.6, -8.9))):
-    m.batten(x, y, C2, 0, 40 if i != 2 else 0, "teal" if i % 2 else "led", on=i != 2)
+    m.batten(x, y, C2, 0, 78 if i != 2 else 0, "teal" if i % 2 else "led", on=i != 2)
 m.lamp((0, -9.4, F2 + 1.95), (0.3, 0.75, 0.9), 34, "area", aim=(0, 1, 0), shape=(3.0, 1.7), glow=0)
 
 # ================================================================ rules: zones, spawns, purchases, the secret
@@ -431,7 +432,7 @@ for z, spots in holes.items():
 U = lambda **k: m.mark("uses", k)
 for id_, x, y, yaw, cost, text, zs in (("d_ward", -13.2, -12, 90, 750, "Containment ward", ["ward"]), ("d_lab", 13.2, -12, 90, 750, "Laboratory", ["lab"]), ("d_cryo", -22, 3.5, 0, 1000, "Cryo store", ["cryo"]), ("d_power", 23, 4.5, 0, 1000, "Power station", ["power"]),
                                        ("d_west", -13.2, 13, 90, 1250, "Reactor hall", ["reactor", "cryo"]), ("d_east", 13.2, 13, 90, 1250, "Reactor hall", ["reactor", "power"]), ("d_mid", 0, -2.75, 0, 2000, "Reactor blast door", ["reactor"])):
-    U(id=id_, kind="door", pos=[x, y, 0], at=[x, y, 0], yaw=yaw, r=2.0, cost=cost, text=text, zones=zs)
+    U(id=id_, kind="door", pos=[x, y, 0], at=[x, y, 0], yaw=yaw, r=2.4, cost=cost, text=text, zones=zs)
 
 
 def near(x, y, yaw, d):

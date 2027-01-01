@@ -88,7 +88,7 @@ func _build() -> void:
 	_lamps(look.lamps, float(e.get("haze", 1.0)))
 	_reflections(look.reflect)
 	if e.has("water"):
-		_water(e.water)
+		_water(e.water, e.get("glitter", [0.9, 0.5, 0.2]))
 	if quality > 0 and (float(e.get("rain", 0)) > 0 or float(e.get("snowfall", 0)) > 0):
 		_weather(e)
 	Settings.changed.connect(func(_k: String) -> void: _tune())
@@ -225,7 +225,7 @@ func _reflections(rooms: Array) -> void:
 		add_child(p)
 
 
-func _water(w: Array) -> void:
+func _water(w: Array, g: Array) -> void:
 	var p := PlaneMesh.new()
 	p.size = Vector2(w[1] - w[0], w[3] - w[2])
 	p.subdivide_width = 12
@@ -235,7 +235,7 @@ func _water(w: Array) -> void:
 	mi.mesh = p
 	mi.position = Vector3((w[0] + w[1]) * 0.5, w[4], -(w[2] + w[3]) * 0.5)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.material_override = _mat("water", {"noise": load("res://assets/textures/noise.webp"), "glitter": Vector3(0.9, 0.5, 0.2)})
+	mi.material_override = _mat("water", {"noise": load("res://assets/textures/noise.webp"), "glitter": Vector3(g[0], g[1], g[2])})
 	add_child(mi)
 
 

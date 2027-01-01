@@ -57,9 +57,10 @@ func make(part: String, at: Vector3, yaw := 0.0, glow := Color.WHITE, power := 3
 		_all = load(FILE + ".glb").instantiate()
 	var n: MeshInstance3D = (_all.find_child(part, true, false) as MeshInstance3D).duplicate()
 	n.transform = Transform3D(Basis(Vector3.UP, yaw), at)
-	n.material_override = Models.material(FILE, "object", Settings.v.quality == 0)
+	n.material_override = Models.material("res://assets/objects/door" if part == "shutter" else FILE, "object", Settings.v.quality == 0)
 	(into if into else self).add_child(n)
-	_light(n, at + Vector3(0, 0.8, 0))
+	# lit from where one looks at it: the thing itself often hangs on a wall, where the probe grid is blind
+	_light(n, at + Vector3(0, 0.8, 0) + n.basis.z * 0.8, at + Vector3(0, 0.8, 0) + n.basis.z * (-0.8 if part == "shutter" else 0.5))
 	var g := _all.find_child(part + "_glow", true, false) as MeshInstance3D
 	if g:
 		g = g.duplicate()
@@ -71,11 +72,16 @@ func make(part: String, at: Vector3, yaw := 0.0, glow := Color.WHITE, power := 3
 	return n
 
 
-func _light(n: GeometryInstance3D, at: Vector3) -> void:
+## Baked light around `at`, averaged with a second place if there is one. lamp: a light strip right above the object.
+func _light(n: GeometryInstance3D, at: Vector3, second := Vector3.INF, lamp := Color.BLACK) -> void:
 	var s := m.map.field.sample(at)
-	n.set_instance_shader_parameter("sh_r", s[0])
-	n.set_instance_shader_parameter("sh_g", s[1])
-	n.set_instance_shader_parameter("sh_b", s[2])
+	if second != Vector3.INF:
+		var q := m.map.field.sample(second)
+		for i in 3:
+			s[i] = (s[i] + q[i]) * 0.5
+	var from := (Vector3.UP + n.global_basis.z * 0.9).normalized() * 0.7
+	for i in 3:
+		n.set_instance_shader_parameter(["sh_r", "sh_g", "sh_b"][i], s[i] + Vector4(from.x, from.y, from.z, 0.6) * lamp[i])
 
 
 func _tone(n: Node3D, c: Color, power := 3.0) -> void:
@@ -182,8 +188,10 @@ func _facility() -> void:
 				var w := Models.weapon(u.weapon, Data.weapons[u.weapon].get("default", {}), "none", 1)
 				w.transform = Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(0.02, 0.0, 0.09))
 				n.add_child(w)
+				var strip := Color(1.0, 0.72, 0.45) * 0.55
+				_light(n, n.position + n.basis.z * 0.8, Vector3.INF, strip * 0.5)
 				for g: GeometryInstance3D in w.find_children("*", "GeometryInstance3D", true, false):
-					_light(g, n.position + n.basis.z * 0.5)
+					_light(g, n.position + n.basis.z * 0.8, Vector3.INF, strip)
 			"power":
 				var n := make("switch", u.get("at", u.pos), yaw, FOE, 3.0)
 				var arm := make("switch_arm", Vector3.ZERO, 0.0, Color.WHITE, 0.0, n)

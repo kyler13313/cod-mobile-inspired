@@ -230,7 +230,7 @@ class Map:
     def post(s, x, y, rot, power=900, h=6.2, arm=1.5, color="sodium", z=0.0, **k):
         """Street lamp leaning along its local -Y."""
         import props
-        s.put(props.post_lamp(h, arm, "#ffb057" if color == "sodium" else "#dfeaff"), (x, y, z), rot)
+        s.put(props.post_lamp(h, arm, "#ffb057" if color == "sodium" else "#dfeaff" if color == "led" else "#ffe6c2"), (x, y, z), rot)
         px, py = s._spin(x, y, rot, 0, -arm)
         s.lamp((px, py, z + h - 0.02), color, power, "spot", angle=155, size=0.16, glow=1.5, cone=h - 0.3, **k)
 
@@ -272,6 +272,8 @@ class Map:
         raw = os.path.join(HERE, "out", s.name)
         os.makedirs(out, exist_ok=True)
         os.makedirs(raw, exist_ok=True)
+        for o in list(bpy.data.objects):  # Blender starts with a cube, a lamp and a camera of its own: they would be baked into the level
+            bpy.data.objects.remove(o)
         load_means()
         chunks = {}
         for geo, lit, zone, dens in s.parts:
@@ -297,11 +299,11 @@ class Map:
         decal = s.decal_object()
         glass, mesh = s.sheet_object(['glass'], 'glass'), s.sheet_object(['chain', 'grate'], 'mesh')
         lights = s.blender_lights()
-        world(s.opt["sky"], s.opt["sky_power"])
+        world(s.opt["sky"], s.opt.get("sky_bake", s.opt["sky_power"]))  # sky_bake: brighter than it looks, for light that bounces off moonlit snow
         if look:
             return obs, decal, glass, mesh
         res = 512 if draft else s.opt["res"]
-        spp = (20, 10, 8, 24) if draft else (64, 40, 16, 56)
+        spp = (20, 10, 8, 24) if draft else (40, 24, 10, 40)
         bk = Bake(s, obs, [o for o in (decal, glass, mesh) if o], res, spp, s.opt["pages"])
         bk.atlas()
         light, direc = bk.pages()
@@ -524,6 +526,7 @@ def add_attributes(ob, g, dens):
     me.attributes.new("dens", "FLOAT", "FACE").data.foreach_set("value", dens.astype(np.float32))
     me.attributes.new("layer", "INT", "FACE").data.foreach_set("value", layer)
     me.attributes.new("glow", "FLOAT", "FACE").data.foreach_set("value", emi)
+    me.attributes.new("bare", "FLOAT", "FACE").data.foreach_set("value", np.array([1.0 if n.startswith("snow") else float(o.get("bare", 0)) for n, o in zip(names, opts)], np.float32))
     t = me.attributes.new("tint", "FLOAT_COLOR", "CORNER")
     t.data.foreach_set("color", np.concatenate([g.lc, np.ones((len(g.lc), 1), np.float32)], 1).astype(np.float32).ravel())
 
@@ -822,7 +825,8 @@ class Bake:
             ln = np.linalg.norm(r, axis=1, keepdims=True)
             r = to_godot(r * np.minimum(1, 1.6 / np.maximum(ln, 1e-6))).astype(np.float32)
             for c, a, b in parts:
-                s.m.vlight[c.name] = (E[a:b, 0].astype(np.float32), r[a:b], np.clip(wet[a:b, 0], 0, 1))
+                open_ = np.ones(b - a, np.float32) if c.name.startswith("far") else np.clip(wet[a:b, 0], 0, 1)
+                s.m.vlight[c.name] = (E[a:b, 0].astype(np.float32), r[a:b], open_)
             print(f"  {len(parts)} prop chunks, {len(E)} corners lit in {time.time() - t0:.0f}s", flush=True)
 
     def probe_grid(s, bvh):
@@ -1096,7 +1100,7 @@ def mesh_record(B, ob, m):
     light = m.vlight.get(ob.name)
     expo = light[2] if light else np.ones(L, np.float32)
     col = np.concatenate([np.clip(tint, 0, 1), expo[:, None]], 1)
-    c0 = np.stack([layer, np.clip(np.sqrt(np.maximum(glow, 0) / 40.0) * 255, 0, 255), np.zeros(L), np.full(L, ob["page"] if lm else 0)], 1)
+    c0 = np.stack([layer, np.clip(np.sqrt(np.maximum(glow, 0) / 40.0) * 255, 0, 255), attr("bare", 1, len(st))[face] * 255, np.full(L, ob["page"] if lm else 0)], 1)
     if "_alpha" in ob:
         al = np.array(ob["_alpha"], np.float32).reshape(-1, 2)
         c0[:, 2] = al[:, 0] * 255

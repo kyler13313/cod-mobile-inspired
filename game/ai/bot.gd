@@ -346,7 +346,7 @@ func _settle(g: Dictionary) -> void:
 
 
 func _wander() -> Vector3:
-	# prefer where enemies are likely: spawn side opposite of friends, or a random overlook
+	# somewhere a good walk away, or an overlook, which patient characters like best
 	var opts: Array = []
 	for i in 4:
 		opts.append(m.map.random_point(rng))
@@ -354,8 +354,11 @@ func _wander() -> Vector3:
 		opts.append(m.map.posts[rng.randi() % m.map.posts.size()])
 	var best: Vector3 = opts[0]
 	var top := -INF
-	for p: Vector3 in opts:
+	for i in opts.size():
+		var p: Vector3 = opts[i]
 		var v := -absf(p.distance_to(a.global_position) - 22.0) + rng.randf() * 10.0
+		if i == 4:
+			v += 9.0 * float(trait_.hold)
 		if v > top:
 			top = v
 			best = p

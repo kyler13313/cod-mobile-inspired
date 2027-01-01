@@ -216,7 +216,7 @@ func uses(a: Actor) -> Array:
 				if u.perk in perks.get(a.id, []):
 					continue
 				e.cost = p.price
-				e.text = "%s  [%d]   %s" % [p.name, p.price, p.desc] if power else "%s needs power" % p.name
+				e.text = "%s  [%d]\n%s" % [p.name, p.price, p.desc] if power else "%s needs power" % p.name
 				if not power:
 					e.hold = 999.0
 			"box":

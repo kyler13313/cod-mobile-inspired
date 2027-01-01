@@ -737,7 +737,7 @@ def truck(c="#4a503a"):
         g += [pipe([(-3.0, s * 1.14, 2.2), (-3.12, s * 1.36, 2.2), (-3.12, s * 1.36, 2.35)], 0.014, "steel", 6, 0.05, 2), box((0.05, 0.20, 0.36), "smooth", (-3.12, s * 1.36, 2.45), c=dk, bevel=0.015)]
         g += [box((0.36, 0.42, 0.05), "treadplate", (-2.1 - 0.0, s * 1.02, z), bevel=0.006) for z in (0.55,)]
         # wheel arches
-        g.append(sweep([(-2.35 + math.cos(a) * 0.68, s * 1.0, 0.56 + math.sin(a) * 0.68) for a in np.linspace(math.pi * 0.98, 0.02, 9)], rect(0.44, 0.03), "paint", c=c, up=(0, 1, 0.01)) if s > 0 else sweep([(-2.35 + math.cos(a) * 0.68, s * 1.0, 0.56 + math.sin(a) * 0.68) for a in np.linspace(0.02, math.pi * 0.98, 9)], rect(0.44, 0.03), "paint", c=c, up=(0, 1, 0.01)))
+        g.append(sweep([(-2.35 + math.cos(a) * 0.68, s * 1.0, 0.56 + math.sin(a) * 0.68) for a in np.linspace(math.pi * 0.98, 0.02, 9)], rect(0.03, 0.44), "paint", c=c, up=(0, 1, 0.01)) if s > 0 else sweep([(-2.35 + math.cos(a) * 0.68, s * 1.0, 0.56 + math.sin(a) * 0.68) for a in np.linspace(0.02, math.pi * 0.98, 9)], rect(0.03, 0.44), "paint", c=c, up=(0, 1, 0.01)))
         g += [cyl(0.115, 0.05, "smooth", (-3.47, s * 0.82, 1.28), (0, 90, 0), seg=14, c="#c9d2d6", bevel=0.01), lathe([(0.115, -0.03), (0.14, -0.03), (0.14, 0.04), (0.115, 0.04)], "paint", (-3.47, s * 0.82, 1.28), (0, 90, 0), seg=14, c=dk)]
         g.append(box((0.04, 0.16, 0.08), "smooth", (-3.475, s * 1.02, 1.30), c="#c06a1c", bevel=0.006))
     g += [box((0.05, 0.95, 0.5), "paint", (-3.47, 0, 1.35), c=dk, bevel=0.01)] + [box((0.03, 0.9, 0.035), "paint", (-3.50, 0, 1.16 + k * 0.085), c=c, bevel=0.004) for k in range(5)]
