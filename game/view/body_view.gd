@@ -64,8 +64,6 @@ static func library(set_: String, path: String, skip_arms: bool) -> AnimationLib
 			var bn: String = bones[b]
 			if skip_arms and not n.begins_with("death") and not n in ["victory", "menu", "use"] and (bn.begins_with("upperarm") or bn.begins_with("lowerarm") or bn.begins_with("hand")):
 				continue
-			if bn.contains("_0") and (bn.begins_with("index") or bn.begins_with("middle") or bn.begins_with("ring") or bn.begins_with("pinky") or bn.begins_with("thumb")):
-				continue
 			var t := an.add_track(Animation.TYPE_ROTATION_3D)
 			an.track_set_path(t, NodePath(path + ":" + bn))
 			var last := Quaternion()

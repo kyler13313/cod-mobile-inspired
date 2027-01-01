@@ -9,6 +9,7 @@ import numpy as np
 from mathutils import Vector
 
 import props
+import props_lab
 from mapkit import add_attributes, load_means
 from modlib import merge, reset, to_object
 
@@ -61,7 +62,7 @@ if __name__ == "__main__":
     reset()
     load_means()
     x, parts = 0.0, []
-    items = [eval(w, vars(props)) for w in what.split(";")]
+    items = [eval(w, {**vars(props), **vars(props_lab)}) for w in what.split(";")]
     for p in items:
         g = p.geo if hasattr(p, "geo") else p
         lo, hi = g.co[:, 0].min(), g.co[:, 0].max()

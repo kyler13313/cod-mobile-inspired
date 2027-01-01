@@ -10,7 +10,7 @@ extends Node3D
 func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
 	get_window().size = Vector2i(1600, 900) if OS.get_environment("SHOT") == "" else Vector2i(int(OS.get_environment("SHOT")), int(OS.get_environment("SHOT")) * 9 / 16)
-	if a[0] in ["map", "view", "body", "shapes"]:
+	if a[0] in ["map", "view", "body", "zeds", "shapes"]:
 		await call("_" + a[0], a)
 		get_tree().quit()
 		return
@@ -221,6 +221,35 @@ func _body(a: PackedStringArray) -> void:
 		b._light_now()
 	cam.look_at_from_position(Vector3(0, 1.3 - 1.15 * ((n - 1) / 6), 7.2 if n <= 6 else 8.5), Vector3(0, 0.95 - 1.15 * ((n - 1) / 6), 0))
 	for f in 4:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(a[1])
+
+
+## zeds out.png infected0:walk:0.5 brute:slam:0.8 ...
+func _zeds(a: PackedStringArray) -> void:
+	var cam := _stage()
+	cam.fov = 38
+	var n := a.size() - 2
+	for i in n:
+		var p := a[2 + i].split(":")
+		var v := ZedView.new()
+		v.key = p[0]
+		v._make()
+		add_child(v)
+		v.scale = Vector3.ONE * {"brute": 1.38, "zero": 1.5, "bloater": 1.12}.get(p[0], 1.0)
+		v.position = Vector3((i % 6 - (mini(n, 6) - 1) * 0.5) * 1.9, -3.0 * (i / 6), 0)
+		v.rotation.y = PI + 0.6
+		v._play(p[1])
+		v.ap.seek(float(p[2]) if p.size() > 2 else 0.5, true)
+		for m in v._meshes:
+			m.set_instance_shader_parameter("sh_r", Vector4(0.05, 0.25, 0.05, 0.22))
+			m.set_instance_shader_parameter("sh_g", Vector4(0.05, 0.25, 0.05, 0.24))
+			m.set_instance_shader_parameter("sh_b", Vector4(0.05, 0.25, 0.05, 0.28))
+			m.set_instance_shader_parameter("ember", 1.0)
+	var mid := 1.25 - 1.5 * ((n - 1) / 6)
+	cam.look_at_from_position(Vector3(0, mid + 0.2, 6.0 if n <= 6 else 9.6), Vector3(0, mid, 0))
+	for f in 20:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(a[1])

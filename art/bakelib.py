@@ -216,8 +216,8 @@ def srgb(a):
 
 def write(path, a, size=None):
     im = Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8))
-    if size:
-        im = im.resize((size, size), Image.LANCZOS)
+    if size:  # band by band: Pillow would multiply the colours by alpha, which is zero wherever no camouflage goes
+        im = Image.merge(im.mode, [b.resize((size, size), Image.LANCZOS) for b in im.split()])
     im.save(path, quality=95, method=5, exact=True)
 
 

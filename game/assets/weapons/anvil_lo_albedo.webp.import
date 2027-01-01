@@ -3,25 +3,23 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://6bapl2x11jqa"
-path.s3tc="res://.godot/imported/anvil_lo_albedo.webp-033bc89c5a1646f8fdbd1f0cb51c28bb.s3tc.ctex"
-path.etc2="res://.godot/imported/anvil_lo_albedo.webp-033bc89c5a1646f8fdbd1f0cb51c28bb.etc2.ctex"
+path="res://.godot/imported/anvil_lo_albedo.webp-033bc89c5a1646f8fdbd1f0cb51c28bb.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/weapons/anvil_lo_albedo.webp"
-dest_files=["res://.godot/imported/anvil_lo_albedo.webp-033bc89c5a1646f8fdbd1f0cb51c28bb.s3tc.ctex", "res://.godot/imported/anvil_lo_albedo.webp-033bc89c5a1646f8fdbd1f0cb51c28bb.etc2.ctex"]
+dest_files=["res://.godot/imported/anvil_lo_albedo.webp-033bc89c5a1646f8fdbd1f0cb51c28bb.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=4
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
-compress/rdo_quality_loss=0.0
+compress/rdo_quality_loss=6.0
 compress/hdr_compression=1
 compress/normal_map=2
 compress/channel_pack=0

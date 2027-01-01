@@ -3,25 +3,23 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dw66angegy8oj"
-path.s3tc="res://.godot/imported/objects_lo_albedo.webp-bea1185d921e9df5e5774d2cc6887e4e.s3tc.ctex"
-path.etc2="res://.godot/imported/objects_lo_albedo.webp-bea1185d921e9df5e5774d2cc6887e4e.etc2.ctex"
+path="res://.godot/imported/objects_lo_albedo.webp-bea1185d921e9df5e5774d2cc6887e4e.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/objects/objects_lo_albedo.webp"
-dest_files=["res://.godot/imported/objects_lo_albedo.webp-bea1185d921e9df5e5774d2cc6887e4e.s3tc.ctex", "res://.godot/imported/objects_lo_albedo.webp-bea1185d921e9df5e5774d2cc6887e4e.etc2.ctex"]
+dest_files=["res://.godot/imported/objects_lo_albedo.webp-bea1185d921e9df5e5774d2cc6887e4e.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=4
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
-compress/rdo_quality_loss=0.0
+compress/rdo_quality_loss=6.0
 compress/hdr_compression=1
 compress/normal_map=2
 compress/channel_pack=0

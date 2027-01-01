@@ -1,5 +1,5 @@
 """Retarget CC0 Mesh2Motion clips onto a character rig. Works in glTF space on global rotations, so bone-axis conventions do not matter.
-Run: /opt/bpy/bin/python art/anims.py soldier|zombie  ->  game/assets/characters/<set>_anims.json (read by tools/build_assets.gd)"""
+Run: /opt/bpy/bin/python art/anims.py soldier|zombie|bloater|brute|zero  ->  game/assets/characters/<set>_anims.json (read by tools/build_assets.gd)"""
 import base64
 import json
 import os
@@ -23,6 +23,9 @@ SETS = {
         "idle": ("zombie-idle", 1), "idle2": ("zombie-idle-2", 1), "walk": ("zombie-walk", 1), "walk2": ("zombie-walk-2", 1), "walk3": ("zombie-walk-3", 1), "run": ("zombie-run", 1), "attack": ("zombie-scratch", 0), "attack2": ("two-handed-overhead-slam", 0),
         "rise": ("zombie-rise", 0), "yell": ("zombie-yell", 0), "crawl": ("crawl", 1), "hit": ("hit-chest", 0), "stagger": ("hit-knockback", 0), "death_a": ("death-a", 0), "death_b": ("death-b", 0), "death_c": ("death-c", 0), "slam": ("attack-ground-pound", 0), "charge": ("run-anime", 1), "climb": ("climbup-1m-rm", 0)}),
 }
+for big in ("bloater", "brute", "zero"):  # same clips, other proportions
+    SETS[big] = (big, SETS["zombie"][1])
+FINGERS = ("index", "middle", "ring", "pinky", "thumb")  # posed in the game, not by clips
 
 
 def load(path):
@@ -214,7 +217,7 @@ if __name__ == "__main__":
         body, clips = SETS[name]
         g, _ = load(f"{OUT}/{body}.glb")
         tgt = skeleton(g)
-        bones = [n for n in (x.get("name") for x in g["nodes"]) if n and n not in ("rig", "body")]
+        bones = [n for n in (x.get("name") for x in g["nodes"]) if n and n not in ("rig", "body") and not n.startswith(FINGERS)]
         res = dict(fps=FPS, bones=None, clips={})
         for k, (clip, loop) in clips.items():
             t, rot, move = retarget(clip, tgt)
