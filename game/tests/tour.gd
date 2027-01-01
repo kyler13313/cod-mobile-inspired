@@ -1,0 +1,135 @@
+extends Node
+## Uses the real interface with synthetic fingers and takes pictures of it.
+##   godot --path game --fixed-fps 30 res://tests/tour.tscn -- OUTDIR step step ...
+## wait:S  until:live|over|results  snap:NAME[:FRAMES]  tap:TEXT  down:ID:X:Y  drag:ID:X:Y:S  up:ID  set:KEY=VALUE  call:METHOD  log  pilot  size:WxH
+## X and Y are shares of the screen (0..1). A failed step ends the run with an error, so this doubles as an interface test.
+
+var dir := ""
+var _at := {}
+
+
+func _ready() -> void:
+	var a := OS.get_cmdline_user_args()
+	dir = a[0]
+	DirAccess.make_dir_recursive_absolute(dir)
+	get_window().size = Vector2i(1600, 720)
+	App.start()
+	for s in a.slice(1):
+		if s.begins_with("--"):
+			continue
+		if not await _step(s):
+			printerr("FAIL step ", s)
+			get_tree().quit(1)
+			return
+	print("tour done")
+	get_tree().quit()
+
+
+## The 3D picture is only drawn right before a snapshot: on a machine without a GPU everything else would be waiting for it.
+func _draw3d(on: bool) -> void:
+	get_viewport().disable_3d = not on
+
+
+func _wait(t: float) -> void:
+	_draw3d(false)
+	while t > 0.0:
+		await get_tree().process_frame
+		t -= get_process_delta_time()
+
+
+func _step(s: String) -> bool:
+	var p := s.split(":")
+	match p[0]:
+		"wait":
+			await _wait(float(p[1]))
+		"until":
+			_draw3d(false)
+			for i in 9000:
+				await get_tree().process_frame
+				var m := App.match_
+				if m and ((p[1] == "live" and m.phase == Match.Phase.LIVE and App.screen == App.hud) or (p[1] == "over" and m.phase == Match.Phase.OVER)):
+					return true
+				if p[1] == "results" and App.screen is ResultsScreen:
+					return true
+			return false
+		"snap":
+			_draw3d(true)
+			for i in int(p[2]) if p.size() > 2 else 3:
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, p[1]])
+			print("snap ", p[1], "  fps-time ", "%.1f ms" % (Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0), "  draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+		"tap":
+			var b := _find(get_tree().root, s.trim_prefix("tap:").to_lower())
+			if b == null:
+				return false
+			var at := b.get_global_rect().get_center()
+			_touch(9, at, true)
+			await get_tree().process_frame
+			await get_tree().process_frame
+			_touch(9, at, false)
+			await _wait(0.5)
+		"down":
+			_at[int(p[1])] = get_viewport().get_visible_rect().size * Vector2(float(p[2]), float(p[3]))
+			_touch(int(p[1]), _at[int(p[1])], true)
+			await get_tree().process_frame
+		"drag":
+			var i := int(p[1])
+			var from: Vector2 = _at[i]
+			var to := get_viewport().get_visible_rect().size * Vector2(float(p[2]), float(p[3]))
+			var t := 0.0
+			while t < 1.0:
+				await get_tree().process_frame
+				t = minf(t + get_process_delta_time() / maxf(float(p[4]), 0.01), 1.0)
+				var e := InputEventScreenDrag.new()
+				e.index = i
+				e.position = _px(from.lerp(to, t))
+				e.relative = e.position - _px(_at[i])
+				_at[i] = from.lerp(to, t)
+				Input.parse_input_event(e)
+		"up":
+			_touch(int(p[1]), _at[int(p[1])], false)
+			await get_tree().process_frame
+		"set":
+			var kv := s.trim_prefix("set:").split("=")
+			Settings.put(kv[0], str_to_var(kv[1]))
+		"call":
+			App.call(p[1])
+			await _wait(0.5)
+		"size":
+			get_window().size = Vector2i(int(p[1].get_slice("x", 0)), int(p[1].get_slice("x", 1)))
+			await _wait(0.2)
+		"log":
+			var me := App.match_.me() if App.match_ else null
+			print("log phase ", App.match_.phase if App.match_ else -1, "  me ", me.global_position if me else Vector3.ZERO, "  move ", me.move if me else -1, "  ammo ", me.gun.item() if me else {}, "  score ", App.match_.team_score if App.match_ else {})
+		_:
+			printerr("unknown step ", s)
+			return false
+	return true
+
+
+func _px(at: Vector2) -> Vector2:
+	return get_viewport().get_final_transform() * at
+
+
+func _touch(i: int, at: Vector2, on: bool) -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = i
+	e.position = _px(at)
+	e.pressed = on
+	Input.parse_input_event(e)
+
+
+## The topmost visible button that carries this text itself or in a label inside it, or shows the icon of that name.
+func _find(n: Node, text: String) -> Button:
+	for i in range(n.get_child_count() - 1, -1, -1):
+		var b := _find(n.get_child(i), text)
+		if b:
+			return b
+	if n is Button and n.is_visible_in_tree() and not n.disabled:
+		if n.text.to_lower() == text or (n.icon and n.icon.resource_path.get_file() == text + ".svg"):
+			return n
+		for l: Label in n.find_children("*", "Label", true, false):
+			if l.text.to_lower() == text:
+				return n
+	return null

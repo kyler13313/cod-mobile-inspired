@@ -1,0 +1,56 @@
+[gd_resource type="AudioBusLayout" load_steps=4 format=3]
+
+[sub_resource type="AudioEffectHardLimiter" id="limit"]
+ceiling_db = -0.6
+pre_gain_db = 1.0
+
+[sub_resource type="AudioEffectReverb" id="room"]
+room_size = 0.45
+damping = 0.65
+hipass = 0.12
+dry = 1.0
+wet = 0.08
+
+[sub_resource type="AudioEffectCompressor" id="glue"]
+threshold = -14.0
+ratio = 3.0
+attack_us = 400.0
+release_ms = 120.0
+
+[resource]
+bus/0/name = &"Master"
+bus/0/solo = false
+bus/0/mute = false
+bus/0/bypass_fx = false
+bus/0/volume_db = 0.0
+bus/0/send = &""
+bus/0/effect/0/effect = SubResource("limit")
+bus/0/effect/0/enabled = true
+bus/1/name = &"music"
+bus/1/solo = false
+bus/1/mute = false
+bus/1/bypass_fx = false
+bus/1/volume_db = 0.0
+bus/1/send = &"Master"
+bus/2/name = &"sfx"
+bus/2/solo = false
+bus/2/mute = false
+bus/2/bypass_fx = false
+bus/2/volume_db = 0.0
+bus/2/send = &"Master"
+bus/2/effect/0/effect = SubResource("glue")
+bus/2/effect/0/enabled = true
+bus/2/effect/1/effect = SubResource("room")
+bus/2/effect/1/enabled = true
+bus/3/name = &"voice"
+bus/3/solo = false
+bus/3/mute = false
+bus/3/bypass_fx = false
+bus/3/volume_db = 0.0
+bus/3/send = &"Master"
+bus/4/name = &"ui"
+bus/4/solo = false
+bus/4/mute = false
+bus/4/bypass_fx = false
+bus/4/volume_db = 0.0
+bus/4/send = &"Master"

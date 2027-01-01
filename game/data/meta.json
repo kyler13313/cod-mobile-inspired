@@ -1,0 +1,42 @@
+{
+"slots": ["optic","muzzle","under","side","mag","stock"],
+"classes": {"ar":"Assault Rifle","smg":"Submachine Gun","shotgun":"Shotgun","sniper":"Sniper Rifle","marksman":"Marksman Rifle","lmg":"Light Machine Gun","pistol":"Sidearm","launcher":"Launcher","wonder":"Prototype"},
+"class_slots": {"ar":["optic","muzzle","under","side","mag","stock"],"smg":["optic","muzzle","under","side","mag","stock"],"shotgun":["optic","under","side","stock"],"sniper":["optic","muzzle","mag","stock"],"marksman":["optic","muzzle","under","mag","stock"],"lmg":["optic","muzzle","under","side","stock"],"pistol":["muzzle","mag"],"launcher":[],"wonder":[]},
+"camos": {
+ "none":{"name":"Factory","level":0},
+ "slate":{"name":"Slate Fracture","level":2,"colors":["2a3238","11161a","58656d"],"scale":7.0,"kind":0},
+ "dune":{"name":"Dry Lake","level":4,"colors":["8a7350","5b4a33","b39d74"],"scale":5.0,"kind":1},
+ "pine":{"name":"Black Pine","level":6,"colors":["2c3626","12170f","56613f"],"scale":6.0,"kind":1},
+ "frost":{"name":"Frostbite","level":8,"colors":["c9d3d8","7f8d96","eef3f5"],"scale":8.0,"kind":0},
+ "ember":{"name":"Ember Line","level":12,"colors":["141516","e07a3f","2a2422"],"scale":9.0,"kind":2},
+ "vesper":{"name":"Vesper","level":18,"colors":["0d1a24","2f6f8f","c7e2ee"],"scale":10.0,"kind":2,"metal":0.7}
+},
+"equipment": {
+ "frag":{"name":"Frag Grenade","kind":"lethal","count":1,"fuse":3.2,"radius":6.5,"dmg":150},
+ "knife":{"name":"Throwing Knife","kind":"lethal","count":1,"dmg":120},
+ "flash":{"name":"Flash Grenade","kind":"tactical","count":2,"fuse":1.4,"radius":11.0},
+ "smoke":{"name":"Smoke Grenade","kind":"tactical","count":1,"fuse":1.0,"radius":4.5,"time":11.0}
+},
+"modes": {
+ "tdm":{"name":"Team Deathmatch","short":"TDM","teams":2,"score":50,"time":600,"size":10,"respawn":3.0,"desc":"Two teams. First to fifty eliminations."},
+ "dom":{"name":"Domination","short":"DOM","teams":2,"score":150,"time":600,"size":10,"respawn":4.0,"desc":"Capture and hold three positions. Every held position scores."},
+ "snd":{"name":"Search & Destroy","short":"S&D","teams":2,"score":4,"time":105,"size":10,"respawn":-1,"desc":"One life per round. Plant the charge, or stop it."},
+ "ffa":{"name":"Free-for-All","short":"FFA","teams":0,"score":25,"time":600,"size":8,"respawn":2.5,"desc":"Everyone is a target. First to twenty-five."},
+ "gun":{"name":"Gun Game","short":"GUN","teams":0,"score":0,"time":600,"size":8,"respawn":2.0,"desc":"Each elimination hands you the next weapon. Finish the list."},
+ "zombies":{"name":"Zombies","short":"ZM","teams":1,"score":0,"time":0,"size":4,"respawn":-1,"desc":"Hold out below ground. Open the facility. Find out what Halcyon buried."}
+},
+"maps": {
+ "coldharbor":{"name":"Coldharbor","modes":["tdm","dom","snd","ffa","gun"],"place":"Container depot, 21:40, rain","desc":"A military port at blue hour. Hangar, container yard, operations block."},
+ "frostline":{"name":"Frostline","modes":["tdm","dom","snd","ffa","gun"],"place":"Arctic radar station, 06:10, snow","desc":"A listening post on the ice. Long sight lines outside, tight rooms within."},
+ "sublevel9":{"name":"Sublevel 9","modes":["zombies"],"place":"Halcyon research facility, 300 m below ground","desc":"The Directorate sealed it. Something inside kept working."}
+},
+"perks": {
+ "stoic":{"name":"Stoic","price":2500,"color":"d9483b","desc":"Take far more punishment before going down."},
+ "quickhand":{"name":"Quickhand","price":3000,"color":"6fc97a","desc":"Reload and swap in half the time."},
+ "second_wind":{"name":"Second Wind","price":1500,"color":"6fa8c9","desc":"Revive allies faster. Alone, revive yourself up to three times."},
+ "doublet":{"name":"Doublet","price":2000,"color":"e07a3f","desc":"Every trigger pull hits harder."},
+ "longstride":{"name":"Longstride","price":2000,"color":"d8c25a","desc":"Sprint further and faster."}
+},
+"gungame": ["warden","sable","corvid","breaker","pike","tessera","kestrel","bulwark","magnate","meridian","anvil","knife"],
+"box": ["corvid","tessera","sable","pike","breaker","meridian","kestrel","bulwark","magnate","anvil","nullarc"]
+}
