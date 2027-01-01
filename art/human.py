@@ -37,6 +37,7 @@ class Human:
         allco[:, 2] -= ground
         rig = json.load(open(f"{MPFB}/rigs/standard/rig.game_engine.json"))
         pos = lambda e: cube(e["cube_name"]) if e["strategy"] == "CUBE" else allco[e["vertex_indices"]].mean(0)
+        s.all = allco
         s.bones = {k: dict(head=pos(b["head"]), tail=pos(b["tail"]), roll=b["roll"], parent=b["parent"]) for k, b in rig.items()}
         s.bones["Root"].update(head=np.zeros(3), tail=np.array([0, 0.1, 0.0]))
         s.names = [k for k in s.bones]
@@ -63,6 +64,27 @@ class Human:
 
     def j(s, bone, end="head"):
         return s.bones[bone][end].copy()
+
+    def resize(s, height):
+        """Scale the whole person to a standing height."""
+        k = height / s.co[:, 2].max()
+        s.co, s.all = s.co * k, s.all * k
+        for b in s.bones.values():
+            b["head"], b["tail"] = b["head"] * k, b["tail"] * k
+        s.bones["Root"]["tail"] = np.array([0, 0.1, 0.0])
+        s.bvh = BVHTree.FromPolygons(s.co.tolist(), s.faces)
+
+    def part(s, group, mat):
+        """Extra geometry of the base mesh that is not skin: "l-eye", "upper-teeth", "tongue" ..."""
+        faces, on = [], False
+        for line in open(f"{MPFB}/3dobjs/base.obj"):
+            if line.startswith("g "):
+                on = line.split()[1] == "helper-" + group
+            elif on and line.startswith("f "):
+                faces.append([int(p.split("/")[0]) - 1 for p in line.split()[1:]])
+        used = sorted({i for f in faces for i in f})
+        m = {v: i for i, v in enumerate(used)}
+        return from_faces(s.all[used], [[m[i] for i in f] for f in faces], mat)
 
     def region(s, mask, mat, offset=0.0, smooth=0):
         """Body faces whose vertices all satisfy mask, pushed out along smoothed normals."""
@@ -281,7 +303,8 @@ class Skinner:
         W = (s.h.W[i] * w[..., None]).sum(1)
         if only is not None:
             mask = np.array([any(n == b or (b.endswith("*") and n.startswith(b[:-1])) for b in only) for n in s.h.names])
-            W = W * mask
+            M = W * mask
+            W = np.where(M.sum(1, keepdims=True) > 1e-6, M, W)  # out of reach of the wanted bones: take what is there
         return W / np.maximum(W.sum(1, keepdims=True), 1e-9)
 
     def add(s, geo, name, hi=None, bones=None, rigid=False, only=None):

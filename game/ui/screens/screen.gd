@@ -29,7 +29,7 @@ func shade(amount := 0.86, side := 0) -> void:
 		g.add_point(0.45, Color(Kit.INK, amount * 0.82))
 	var tex := GradientTexture2D.new()
 	tex.gradient = g
-	tex.width = 128
+	tex.width = 1024
 	tex.height = 2
 	tex.fill_from = Vector2(1, 0) if side > 0 else Vector2(0, 0)
 	tex.fill_to = Vector2(0, 0) if side > 0 else Vector2(1, 0)

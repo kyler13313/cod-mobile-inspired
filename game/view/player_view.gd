@@ -35,6 +35,9 @@ func setup(match_: Match, controls: Controls, f: LightField) -> void:
 	add_child(cam)
 	cam.add_child(vm)
 	cam.make_current()
+	if Settings.v.quality == Settings.HIGH:
+		cam.attributes = CameraAttributesPractical.new()
+		cam.attributes.dof_blur_near_transition = 0.12
 
 
 ## Vertical angle for a horizontal one at 16:9, so wider phones see more instead of less.
@@ -120,6 +123,12 @@ func _living(a: Actor, dt: float, jit: Vector3) -> void:
 	cam.fov = vertical(float(Settings.v.fov) * _rush) * _zoom
 	c.scoped = a.gun.stats.get("scope", 0.0) > 0.0 and a.gun.ads > 0.86 and a.gun.item().get("att", {}).get("optic", "") == "scope"
 	c.zoom = _zoom
+	if cam.attributes:
+		# focus stays on the target; only what is close to the eye goes soft while aiming
+		var on_: bool = Settings.v.dof and ads > 0.4 and not c.scoped
+		cam.attributes.dof_blur_near_enabled = on_
+		cam.attributes.dof_blur_near_distance = 0.34
+		cam.attributes.dof_blur_amount = 0.07 * ads
 	vm.update(dt, Vector2(c.yaw, c.pitch), speed)
 	_dead_at = cam.global_position
 	_dead_t = 0.0

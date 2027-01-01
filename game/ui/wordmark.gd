@@ -20,8 +20,8 @@ func _draw() -> void:
 	if stacked:
 		var w := Kit.write(self, f, Vector2(0, px * 0.74), "IRON", int(px), Kit.BONE, 0, 0.0)
 		star(self, Vector2(w + px * 0.52, px * 0.42), px * 0.44, Kit.COPPER)
-		Kit.write(self, f, Vector2(0, px * 1.58), "VESPER", int(px), Kit.BONE, 0, 0.0)
-		draw_rect(Rect2(0, px * 0.845, px * 3.05, maxf(px * 0.022, 1.5)), Kit.COPPER)
+		Kit.write(self, f, Vector2(0, px * 1.62), "VESPER", int(px), Kit.BONE, 0, 0.0)
+		draw_rect(Rect2(0, px * 0.815, px * 3.05, maxf(px * 0.034, 2.0)), Kit.COPPER)
 	else:
 		var w := Kit.write(self, f, Vector2(0, px * 0.76), "IRON", int(px), Kit.BONE, 0, 0.0)
 		star(self, Vector2(w + px * 0.30, px * 0.42), px * 0.34, Kit.COPPER)

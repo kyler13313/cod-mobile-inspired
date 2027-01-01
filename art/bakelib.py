@@ -224,7 +224,11 @@ def write(path, a, size=None):
 def graphs_for(obs, decal=None, surfaces=None, **kw):
     table = {**SURFACES, **(surfaces or {})}
     mats = {s.material for o in obs for s in o.material_slots}
-    return {m: surface(m, table[m.name.split(":")[0].split(".")[0]], decal, **kw) for m in mats}
+    out = {}
+    for m in mats:
+        spec = table[m.name.split(":")[0].split(".")[0]]
+        out[m] = spec(m, **kw) if callable(spec) else surface(m, spec, decal, **kw)  # a function builds its own graph
+    return out
 
 
 def look(obs, path, decal=None, surfaces=None, **view):
@@ -232,7 +236,8 @@ def look(obs, path, decal=None, surfaces=None, **view):
     for g in graphs_for(obs, decal, surfaces).values():
         t = g[0]
         sep = [t.n("SeparateColor", k, i0=g[2]) for k in range(3)]
-        t.t.links.new(t.n("BsdfPrincipled", Base_Color=t.mix((0, 0, 0), g[1], sep[0]), Roughness=sep[1], Metallic=sep[2], Normal=g[3]), t.out.inputs[0])
+        lit = dict(Emission_Color=g[5], Emission_Strength=6.0) if len(g) > 5 else {}
+        t.t.links.new(t.n("BsdfPrincipled", Base_Color=t.mix((0, 0, 0), g[1], sep[0]), Roughness=sep[1], Metallic=sep[2], Normal=g[3], **lit), t.out.inputs[0])
     preview(obs, path, **view)
 
 
@@ -251,6 +256,9 @@ def bake_set(obs, out, size=2048, lo=512, decal=None, surfaces=None, spp=(6, 8, 
     orm = bake_image(obs, "o", size, "EMIT", spp[1], **far)
     wire(lambda g: g[4])
     msk = bake_image(obs, "m", size // 2, "EMIT", 2, **far)
+    if any(len(g) > 5 for g in graphs.values()):  # surfaces that shine by themselves
+        wire(lambda g: g[5] if len(g) > 5 else (0, 0, 0, 1))
+        write(f"{out}_glow.webp", srgb(bake_image(obs, "g", size // 2, "EMIT", 4, **far)[..., :3]))
     for m, g in graphs.items():
         g[0].t.links.new(g[0].n("BsdfDiffuse", Normal=g[3]), g[0].out.inputs[0])
     nrm = bake_image(obs, "n", size, "NORMAL", spp[2], **far)

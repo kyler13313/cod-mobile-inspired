@@ -91,6 +91,16 @@ func _build() -> void:
 		_water(e.water)
 	if quality > 0 and (float(e.get("rain", 0)) > 0 or float(e.get("snowfall", 0)) > 0):
 		_weather(e)
+	Settings.changed.connect(func(_k: String) -> void: _tune())
+	_tune()
+
+
+## The parts of the picture a player can change while it is running.
+func _tune() -> void:
+	var e: Dictionary = map.look.env
+	env.tonemap_exposure = float(e.get("exposure", 1.4)) * float(Settings.v.brightness)
+	env.glow_enabled = Settings.v.bloom
+	env.glow_intensity = float(e.get("glow", 0.7)) * float(Settings.v.bloom_strength)
 
 
 func _sky(e: Dictionary) -> void:
@@ -112,7 +122,6 @@ func _sky(e: Dictionary) -> void:
 		env.background_color = Color(e.fog[0], e.fog[1], e.fog[2])
 		env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	env.tonemap_exposure = float(e.get("exposure", 1.4))
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 	env.fog_light_color = Color(e.fog[0], e.fog[1], e.fog[2])
@@ -120,9 +129,7 @@ func _sky(e: Dictionary) -> void:
 	env.fog_density = float(e.get("fog_density", 0.01))
 	env.fog_sky_affect = float(e.get("fog_sky", 0.25))
 	env.fog_aerial_perspective = 0.0
-	env.glow_enabled = Settings.v.bloom if "bloom" in Settings.v else true
 	env.glow_normalized = false
-	env.glow_intensity = float(e.get("glow", 0.7))
 	env.glow_strength = 0.9
 	env.glow_bloom = 0.0
 	env.glow_hdr_threshold = 1.1

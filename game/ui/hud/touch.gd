@@ -128,7 +128,7 @@ func _down(i: int, at: Vector2) -> bool:
 			if d < 1.0 and d < best:
 				best = d
 				role = id
-		if role == "" and status.cards.grow(6).has_point(at):
+		if role == "" and status.cards.grow(6).has_point(at / status.scale.x):
 			c.slot = 1 - a.gun.cur
 			_fingers[i] = {"role": "card", "at": at, "from": at}
 			return true

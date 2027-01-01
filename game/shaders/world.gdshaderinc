@@ -48,7 +48,7 @@ void fragment() {
 	vec3 albedo = a.rgb * COLOR.rgb;
 	float rough = s.b;
 	float cav = s.a;
-	float metallic = metal[int(layer)];
+	float metallic = metal[int(layer)] * 0.6; // not pure metal: bare steel would vanish in rooms with little to reflect
 	vec2 nxy = (s.rg * 2.0 - 1.0);
 	vec3 n_flat = normalize(w_nrm);
 #ifdef LIGHTMAPPED

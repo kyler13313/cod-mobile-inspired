@@ -77,12 +77,16 @@ func _ready() -> void:
 
 func _place() -> void:
 	var e := Kit.insets(self)
-	for n: Object in [status, feed, touch]:
-		n.set("margin", e)
 	var k: float = Settings.v.hud_scale
+	touch.margin = e
+	for n: Control in [status, feed]:
+		n.set_anchors_preset(PRESET_TOP_LEFT)
+		n.scale = Vector2.ONE * k
+		n.size = size / k
+		n.set("margin", e / k)
 	radar.size = Vector2(172, 172) * k
 	radar.position = Vector2(size.x - e.z - radar.size.x, e.y) if Settings.v.left_handed else Vector2(e.x, e.y)
-	feed.margin.y = e.y + (radar.size.y - 50 if Settings.v.left_handed else 0.0)
+	feed.margin.y = (e.y + (radar.size.y - 50 * k if Settings.v.left_handed else 0.0)) / k
 	_corner.position = Vector2(size.x - e.z - (radar.size.x + 8 if Settings.v.left_handed else 0.0), e.y)
 	_board_box.size = Vector2(minf(size.x * 0.72, 980), 0)
 	_board_box.position = Vector2((size.x - _board_box.size.x) * 0.5, size.y * 0.16)

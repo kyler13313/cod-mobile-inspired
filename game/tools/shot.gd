@@ -2,6 +2,7 @@ extends Node3D
 ## Inspection renders with the game's own shaders and textures.
 ##   godot --path game res://tools/shot.tscn -- weapons out.png corvid sable ...
 ##   godot --path game res://tools/shot.tscn -- soldier out.png vesper [clip time]
+##   godot --path game res://tools/shot.tscn -- shapes                 writes the weapon silhouettes of the interface
 ##   godot --path game res://tools/shot.tscn -- map out coldharbor quality x,y,z,tx,ty,tz ...     level coordinates; writes out_0.png ...
 ## Needs a display; on a server use xvfb-run.
 
@@ -9,7 +10,7 @@ extends Node3D
 func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
 	get_window().size = Vector2i(1600, 900) if OS.get_environment("SHOT") == "" else Vector2i(int(OS.get_environment("SHOT")), int(OS.get_environment("SHOT")) * 9 / 16)
-	if a[0] in ["map", "view", "body"]:
+	if a[0] in ["map", "view", "body", "shapes"]:
 		await call("_" + a[0], a)
 		get_tree().quit()
 		return
@@ -221,3 +222,76 @@ func _body(a: PackedStringArray) -> void:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(a[1])
+
+
+const CONTOUR := """shader_type spatial;
+render_mode unshaded, cull_disabled;
+varying float z;
+void vertex() { z = -(MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).z; }
+void fragment() { ALBEDO = vec3(NORMAL.xy * 0.5 + 0.5, (z - 0.85) / 0.3); }"""
+const CUTOUT := """shader_type canvas_item;
+void fragment() {
+	vec4 c = texture(TEXTURE, UV);
+	float e = 0.0;
+	for (int i = 0; i < 8; i++) {
+		vec4 q = texture(TEXTURE, UV + vec2(cos(float(i) * 0.7854), sin(float(i) * 0.7854)) * TEXTURE_PIXEL_SIZE * 2.0);
+		if (q.a > 0.5) e = max(e, length(q.rg - c.rg) * 0.8 + abs(q.b - c.b) * 9.0);
+	}
+	COLOR = vec4(1.0, 1.0, 1.0, c.a * (1.0 - 0.75 * smoothstep(0.22, 0.6, e)));
+}"""
+
+
+## Side view, muzzle to the right, white with the inner contours cut out.
+func _shapes(_a: PackedStringArray) -> void:
+	var big := Vector2i(2304, 1152)
+	# one shader for all: it is compiled in the background, and until then things are drawn without it
+	var mat := ShaderMaterial.new()
+	mat.shader = Shader.new()
+	mat.shader.code = CONTOUR
+	var cut := ShaderMaterial.new()
+	cut.shader = Shader.new()
+	cut.shader.code = CUTOUT
+	var first := 30
+	for id: String in Data.weapons:
+		var vp := SubViewport.new()
+		vp.size = big
+		vp.transparent_bg = true
+		vp.own_world_3d = true
+		add_child(vp)
+		var w := Models.weapon(id, Data.weapons[id].get("default", {}), "none", 1)
+		vp.add_child(w)
+		var box := AABB()
+		for g: MeshInstance3D in w.find_children("*", "MeshInstance3D", true, false):
+			g.material_override = mat
+			var b := g.global_transform * g.get_aabb()
+			box = b if box.size == Vector3.ZERO else box.merge(b)
+		var cam := Camera3D.new()
+		cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+		cam.keep_aspect = Camera3D.KEEP_WIDTH
+		cam.size = maxf(box.size.z, box.size.y * 2.0) * 1.02
+		vp.add_child(cam)
+		cam.look_at_from_position(box.get_center() + Vector3(1, 0, 0), box.get_center(), Vector3.UP)
+		var out := SubViewport.new()
+		out.size = big
+		out.transparent_bg = true
+		add_child(out)
+		var t := TextureRect.new()
+		t.texture = vp.get_texture()
+		t.material = cut
+		t.size = big
+		out.add_child(t)
+		for v: SubViewport in [vp, out]:
+			v.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		for i in 4 + first:
+			await get_tree().process_frame
+		first = 0
+		await RenderingServer.frame_post_draw
+		var img := out.get_texture().get_image()
+		img.convert(Image.FORMAT_RGBA8)
+		img = img.get_region(img.get_used_rect())
+		var k := minf(640.0 / img.get_width(), 250.0 / img.get_height())
+		img.resize(int(img.get_width() * k), int(img.get_height() * k), Image.INTERPOLATE_LANCZOS)
+		img.save_webp("res://ui/shapes/%s.webp" % id)
+		print(id, " ", img.get_size())
+		vp.queue_free()
+		out.queue_free()

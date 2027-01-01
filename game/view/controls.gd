@@ -16,6 +16,7 @@ var zoom := 1.0
 var frozen := false  ## menus are open
 var using := false
 var touch := false  ## the last look input came from a finger
+var aimed := false  ## the crosshair rests on an enemy the player can see
 
 var _tap := 0
 var _punch := Vector2.ZERO  ## recoil that will settle by itself
@@ -25,6 +26,7 @@ var _stick_t := 0.0
 var _was_slide := false
 var _sent := 0
 var _last_bearing := {}
+var _pulse := 0
 
 
 func reset(face: float) -> void:
@@ -87,7 +89,7 @@ func recoil(r: Vector2) -> void:
 var _drag := 1.0  ## aim assist friction
 
 
-## Per rendered frame: recoil, aim assist.
+## Per rendered frame: recoil, what is in the crosshair, aim assist.
 func frame(dt: float, a: Actor, m: Match, cam: Camera3D) -> void:
 	_calm += dt
 	var w := _wait * (1.0 - exp(-38.0 * dt))
@@ -101,10 +103,10 @@ func frame(dt: float, a: Actor, m: Match, cam: Camera3D) -> void:
 		pitch -= s.x
 		yaw = wrapf(yaw - s.y, -PI, PI)
 	_drag = 1.0
-	if not (touch and Settings.v.aim_assist) or not a.may(Actor.MAY_FIRE) or scoped:
+	aimed = false
+	if frozen or not a.may(Actor.MAY_FIRE):
 		_last_bearing.clear()
 		return
-	# friction near a visible target, and a gentle pull that follows its movement while the thumbs are busy
 	var eye := cam.global_position
 	var fwd := Basis.from_euler(Vector3(pitch, yaw, 0)) * Vector3.FORWARD
 	var best: Node = null
@@ -117,7 +119,7 @@ func frame(dt: float, a: Actor, m: Match, cam: Camera3D) -> void:
 		var p := o.global_position + Vector3(0, o.height * 0.68, 0)
 		var d := eye.distance_to(p)
 		var ang := fwd.angle_to(p - eye) * clampf(d / 11.0, 0.5, 2.2)
-		if d < 48.0 and ang < score:
+		if d < 75.0 and ang < score:
 			score = ang
 			best = o
 			at = p
@@ -133,6 +135,11 @@ func frame(dt: float, a: Actor, m: Match, cam: Camera3D) -> void:
 	if best == null or a.ray(eye, at) or m.smoked(eye, at):
 		_last_bearing.clear()
 		return
+	aimed = (eye + fwd * eye.distance_to(at)).distance_to(at) < 0.42
+	if not (touch and Settings.v.aim_assist) or scoped or eye.distance_to(at) > 48.0:
+		_last_bearing.clear()
+		return
+	# friction near a visible target, and a gentle pull that follows its movement while the thumbs are busy
 	_drag = lerpf(0.52, 1.0, clampf(score / 0.085, 0.0, 1.0))
 	var to := at - eye
 	var b := Vector2(atan2(-to.x, -to.z), atan2(to.y, Vector2(to.x, to.z).length()))
@@ -157,6 +164,9 @@ func sample(a: Actor) -> Cmd:
 	c.my = move.y
 	var b := hold | _tap
 	_tap = 0
+	_pulse += 1
+	if Settings.v.auto_fire and aimed and (a.gun.stats.fire == "auto" or _pulse % 10 < 4):
+		b |= Cmd.FIRE
 	# standing up by running, jumping
 	if b & Cmd.JUMP and low:
 		low = 0

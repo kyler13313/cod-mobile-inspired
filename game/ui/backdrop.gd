@@ -21,6 +21,7 @@ var _body: BodyView
 var _actor: Actor
 var _ready_ := false
 var _idle := 0.0
+var _wall: MeshInstance3D
 
 
 func _ready() -> void:
@@ -28,6 +29,31 @@ func _ready() -> void:
 	cam.far = 420.0
 	add_child(cam)
 	ResourceLoader.load_threaded_request(MAP)
+
+
+## Plain dark backing with a soft pool of light: in the armory nothing competes with the weapon.
+func _studio() -> MeshInstance3D:
+	var q := MeshInstance3D.new()
+	q.mesh = QuadMesh.new()
+	q.mesh.size = Vector2(12, 6)
+	var g := Gradient.new()
+	g.colors = PackedColorArray([Color(0.085, 0.105, 0.120), Color(0.030, 0.038, 0.046), Color(0.008, 0.011, 0.014)])
+	g.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.width = 512
+	t.height = 512
+	t.use_hdr = true
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.48)
+	t.fill_to = Vector2(0.5, 0.02)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.disable_fog = true
+	m.albedo_texture = t
+	q.material_override = m
+	q.visible = false
+	return q
 
 
 func _level(p: Vector3) -> Vector3:
@@ -53,6 +79,9 @@ func _build(s: PackedScene) -> void:
 	_actor.visible = false
 	_actor.global_position = _level(POST)
 	_dress()
+	_wall = _studio()
+	add_child(_wall)
+	_wall.position = _level(STAND) + Vector3(0, 0.12, -2.5)
 	cam.make_current()
 	Profile.changed.connect(_dress)
 
@@ -109,6 +138,7 @@ func _process(dt: float) -> void:
 		return
 	_t += dt
 	_idle -= dt
+	_wall.visible = _mode == "weapon"
 	if _mode == "weapon":
 		_show()
 		cam.fov = 30.0

@@ -93,8 +93,7 @@ func _cross(o: Vector2, a: Actor, vis: float) -> void:
 	var w := Color(1, 1, 1, 0.92 * vis)
 	var k := Color(0, 0, 0, 0.45 * vis)
 	var cls: String = a.gun.stats.get("class", "")
-	var aim := _enemy_ahead(a)
-	if aim:
+	if c.aimed:
 		w = Color(Kit.foe().lightened(0.25), 0.95 * vis)
 	if a.gun.stats.get("style", "") == "knife" or cls == "sniper":
 		draw_circle(o, 3.0, k)
@@ -114,17 +113,3 @@ func _cross(o: Vector2, a: Actor, vis: float) -> void:
 		draw_line(o + d * (_gap + 0.5), o + d * (_gap + l - 0.5), w, 2.0)
 	draw_circle(o, 1.4, w)
 
-
-## True when the next shot would meet an enemy the player can see.
-func _enemy_ahead(a: Actor) -> bool:
-	var eye := stage.view.cam.global_position
-	var dir := -stage.view.cam.global_basis.z
-	for id: int in m.actors:
-		var o := m.actors[id]
-		if o == a or not o.alive() or not m.hostile(a, o):
-			continue
-		var p := o.global_position + Vector3(0, o.height * 0.6, 0)
-		var d := (p - eye).dot(dir)
-		if d > 0.0 and d < 70.0 and (eye + dir * d).distance_to(p) < 0.55 and not a.ray(eye, p) and not m.smoked(eye, p):
-			return true
-	return false
