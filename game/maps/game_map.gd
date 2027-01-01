@@ -16,6 +16,8 @@ extends Node3D
 @export var bounds := AABB(Vector3(-40, -2, -40), Vector3(80, 20, 80))
 @export var radar: Texture2D
 @export var ambience := "port"
+@export var look: Dictionary = {}  ## sky, fog, moon, lamps, reflection rooms: read by MapLook
+@export var field: LightField  ## baked light for everything that moves
 
 var nav: RID
 

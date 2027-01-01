@@ -2,12 +2,17 @@ extends Node3D
 ## Inspection renders with the game's own shaders and textures.
 ##   godot --path game res://tools/shot.tscn -- weapons out.png corvid sable ...
 ##   godot --path game res://tools/shot.tscn -- soldier out.png vesper [clip time]
+##   godot --path game res://tools/shot.tscn -- map out coldharbor quality x,y,z,tx,ty,tz ...     level coordinates; writes out_0.png ...
 ## Needs a display; on a server use xvfb-run.
 
 
 func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
 	get_window().size = Vector2i(1600, 900)
+	if a[0] == "map":
+		await _map(a)
+		get_tree().quit()
+		return
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = Sky.new()
@@ -61,3 +66,25 @@ func _ready() -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(a[1])
 	get_tree().quit()
+
+
+func _map(a: PackedStringArray) -> void:
+	var m: GameMap = (load("res://maps/%s/%s.scn" % [a[2], a[2]]) as PackedScene).instantiate()
+	add_child(m)
+	m.add_child(MapLook.dress(m, int(a[3])))
+	var cam := Camera3D.new()
+	cam.near = 0.05
+	cam.far = 500
+	cam.fov = 62
+	add_child(cam)
+	get_viewport().msaa_3d = Viewport.MSAA_2X
+	for i in a.size() - 4:
+		var v := a[4 + i].split_floats(",")
+		cam.look_at_from_position(Vector3(v[0], v[2], -v[1]), Vector3(v[3], v[5], -v[4]))
+		if a[1] == "-":
+			continue
+		for f in 12 if i == 0 else 3:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("%s_%d.png" % [a[1], i])
+		print("%d: %d draw calls, %d k triangles" % [i, RenderingServer.viewport_get_render_info(get_viewport().get_viewport_rid(), RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), RenderingServer.viewport_get_render_info(get_viewport().get_viewport_rid(), RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) / 1000])

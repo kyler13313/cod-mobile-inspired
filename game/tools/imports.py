@@ -7,11 +7,17 @@ import os
 import re
 import sys
 
+from PIL import Image
+
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 VRAM = {"compress/mode": 2, "mipmaps/generate": "true", "detect_3d/compress_to": 0, "roughness/mode": 1}
 RULES = [  # first match wins: (pattern, importer, params)
     (r"assets/textures/world_a\.webp", "2d_array_texture", {"compress/mode": 2, "compress/high_quality": "false", "mipmaps/generate": "true", "slices/horizontal": 5, "slices/vertical": 4}),
     (r"assets/textures/world_n\.webp", "2d_array_texture", {"compress/mode": 2, "compress/high_quality": "true", "mipmaps/generate": "true", "slices/horizontal": 5, "slices/vertical": 4}),
+    (r"maps/.*/(light|dir)\.webp", "2d_array_texture", {"compress/mode": 2, "compress/high_quality": "true", "mipmaps/generate": "false", "slices/horizontal": "pages", "slices/vertical": 1}),
+    (r"maps/.*/radar\.webp", "texture", {"compress/mode": 0, "mipmaps/generate": "true", "detect_3d/compress_to": 0}),
+    (r"assets/textures/sky_.*\.webp", "texture", {"compress/mode": 2, "compress/high_quality": "true", "mipmaps/generate": "true", "detect_3d/compress_to": 0}),
+    (r"assets/textures/decals\.webp", "texture", {**VRAM, "compress/normal_map": 2, "compress/high_quality": "true"}),
     (r"assets/(weapons|characters|props)/.*_normal\.webp", "texture", {**VRAM, "compress/normal_map": 1}),
     (r"assets/(weapons|characters|props)/.*\.webp", "texture", {**VRAM, "compress/normal_map": 2}),
     (r"assets/textures/.*\.webp", "texture", {**VRAM, "compress/normal_map": 2, "compress/high_quality": "true"}),
@@ -35,6 +41,9 @@ def main():
             for frag, size in LIMIT.items():
                 if frag in path:
                     params["process/size_limit"] = size
+            if params.get("slices/horizontal") == "pages":
+                w, h = Image.open(os.path.join(ROOT, path)).size
+                params["slices/horizontal"] = w // h
             meta = os.path.join(ROOT, path + ".import")
             old = open(meta).read() if os.path.exists(meta) else ""
             uid = re.search(r'uid="[^"]+"', old)

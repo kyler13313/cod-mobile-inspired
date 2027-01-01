@@ -5,8 +5,8 @@ Hard-surface rule: real bevels + face-weighted normals. UVs are laid out in each
 texel density, so a rotated crate keeps its planks aligned.
 """
 import math
+import bpy  # must come before bmesh
 import bmesh
-import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 

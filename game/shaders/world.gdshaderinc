@@ -11,6 +11,8 @@ uniform float metal[24];
 uniform int quality = 2;
 uniform float wet = 0.0; // rain on exposed surfaces
 uniform float snow = 0.0; // settled snow on upward faces
+uniform vec3 moon_dir = vec3(0.0, 1.0, 0.0); // towards the moon; only used when its real-time light is off
+uniform vec3 moon = vec3(0.0);
 uniform float gain = 1.0; // brings baked light into the exposure range of the scene
 #ifdef LIGHTMAPPED
 uniform sampler2DArray lm_light : hint_default_black, filter_linear, repeat_disable; // sqrt(light / range)
@@ -49,7 +51,13 @@ void fragment() {
 	float metallic = metal[int(layer)];
 	vec2 nxy = (s.rg * 2.0 - 1.0);
 	vec3 n_flat = normalize(w_nrm);
+#ifdef LIGHTMAPPED
+	vec3 uv2 = vec3(UV2, page);
+	vec4 dir = texture(lm_dir, uv2);
+	float out_ = dir.a;
+#else
 	float out_ = COLOR.a;
+#endif
 	if (quality > 0) {
 		// large soft variation hides the repeat of tiling textures
 		vec2 mp = (abs(n_flat.y) > 0.5 ? w_pos.xz : vec2(w_pos.x + w_pos.z, w_pos.y)) * 0.071;
@@ -100,16 +108,15 @@ void fragment() {
 	vec3 nv = normalize(TANGENT * n_ts.x + BINORMAL * n_ts.y + NORMAL * n_ts.z);
 	vec3 nw = (INV_VIEW_MATRIX * vec4(nv, 0.0)).xyz;
 #ifdef LIGHTMAPPED
-	vec3 uv2 = vec3(UV2, page);
 	vec3 light = texture(lm_light, uv2).rgb;
 	light *= light * lm_range;
-	vec3 ratio = texture(lm_dir, uv2).rgb * 4.0 - 2.0;
+	vec3 ratio = dir.rgb * 4.0 - 2.0;
 #else
 	vec3 light = v_light;
 	vec3 ratio = v_ratio;
 #endif
 	light *= gain;
-	vec3 lit = bent(light, ratio, nw, n_flat);
+	vec3 lit = bent(light, ratio, nw, n_flat) + moon * max(dot(nw, moon_dir), 0.0) * out_ * out_;
 	ALBEDO = albedo;
 	METALLIC = metallic;
 	ROUGHNESS = rough;
