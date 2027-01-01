@@ -29,7 +29,20 @@ def load(path):
     b = open(path, "rb").read()
     n = struct.unpack_from("<I", b, 12)[0]
     g = json.loads(b[20:20 + n])
-    return g, b[28 + n:]
+    blob = b[28 + n:]
+    if "EXT_meshopt_compression" not in g.get("extensionsUsed", []):
+        return g, blob
+    import meshoptimizer as mo
+    flat = bytearray()
+    for v in g["bufferViews"]:
+        c = v["extensions"]["EXT_meshopt_compression"]
+        x = mo.decode_vertex_buffer(c["count"], c["byteStride"], blob[c["byteOffset"]:c["byteOffset"] + c["byteLength"]])
+        f = {"NONE": None, "QUATERNION": mo.decode_filter_quat, "EXPONENTIAL": mo.decode_filter_exp, "OCTAHEDRAL": mo.decode_filter_oct}[c.get("filter", "NONE")]
+        if f:
+            x = f(np.ascontiguousarray(x), c["count"], c["byteStride"])
+        v["byteOffset"] = len(flat)
+        flat += x.tobytes()
+    return g, bytes(flat)
 
 
 def acc(g, blob, i):

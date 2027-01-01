@@ -42,5 +42,5 @@ yes 2>/dev/null | "$SDKM" --licenses >/dev/null 2>&1 || true
 if [ ! -x "$BPY_ENV/bin/python" ]; then
 	uv venv --python 3.11 "$BPY_ENV"
 fi
-uv pip install --python "$BPY_ENV/bin/python" "bpy==${BPY_VERSION}" numpy scipy pillow
+uv pip install --python "$BPY_ENV/bin/python" "bpy==${BPY_VERSION}" numpy scipy pillow meshoptimizer
 echo "toolchain ready: $(godot --version) / sdk $ANDROID_HOME / bpy $BPY_VERSION"

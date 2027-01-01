@@ -301,7 +301,7 @@ class Map:
         if look:
             return obs, decal, glass, mesh
         res = 512 if draft else s.opt["res"]
-        spp = (20, 10, 8, 24) if draft else (128, 80, 24, 256)
+        spp = (20, 10, 8, 24) if draft else (64, 40, 16, 56)
         bk = Bake(s, obs, [o for o in (decal, glass, mesh) if o], res, spp, s.opt["pages"])
         bk.atlas()
         light, direc = bk.pages()
@@ -639,21 +639,14 @@ class Bake:
         d = N("ShaderNodeBsdfDiffuse")
         L(at.outputs["Color"], d.inputs["Color"])
         L(nrm, d.inputs["Normal"])
-        # only what the camera or a bounce sees glows; the surface being baked ignores its own emission
-        e = N("ShaderNodeEmission")
-        L(at.outputs["Color"], e.inputs["Color"])
-        pw = N("ShaderNodeMath"); pw.operation = "MULTIPLY"; pw.inputs[1].default_value = 1.0
-        L(at.outputs["Alpha"], pw.inputs[0])
-        L(pw.outputs[0], e.inputs["Strength"])
-        add = N("ShaderNodeAddShader")
-        L(d.outputs[0], add.inputs[0]); L(e.outputs[0], add.inputs[1])
+        # no emission here: Cycles would treat every triangle of the map as a lamp. Glowing parts have real lamps next to them
         out = N("ShaderNodeOutputMaterial")
-        L(add.outputs[0], out.inputs[0])
+        L(d.outputs[0], out.inputs[0])
         s.img_node = N("ShaderNodeTexImage")
         nt.nodes.active = s.img_node
         s.normal(0)
         # emission of the world normal, to read back each texel's orientation
-        s.nt, s.add_out, s.out = nt, add, out
+        s.nt, s.surface, s.out = nt, d, out
         ne = N("ShaderNodeEmission")
         L(vec("ADD", geo.outputs["Normal"], s._const(nt, (1, 1, 1))), ne.inputs["Color"])
         s.n_out = ne
@@ -730,7 +723,7 @@ class Bake:
         if emit:
             s.nt.links.new(emit.outputs[0], s.out.inputs[0])
             bpy.ops.object.bake(type="EMIT")
-            s.nt.links.new(s.add_out.outputs[0], s.out.inputs[0])
+            s.nt.links.new(s.surface.outputs[0], s.out.inputs[0])
         else:
             bpy.ops.object.bake(type="DIFFUSE")
         a = np.empty(res * res * 4, np.float32)
@@ -764,7 +757,7 @@ class Bake:
             t0 = time.time()
             nrm = s.image(obs, 0, 1, s.res, emit=s.n_out)
             mask = nrm[..., 3] > 0.5
-            n = nrm[..., :3] - 1
+            n = np.where(mask[..., None], nrm[..., :3] - 1, [0, 0, 1]).astype(np.float32)
             n /= np.linalg.norm(n, axis=-1, keepdims=True) + 1e-9
             base = denoise(s.image(obs, 0, s.spp[0], s.res)[..., :3], mask)
             half = s.res // 2
@@ -866,7 +859,7 @@ class Bake:
         a = me.attributes.new("alb", "FLOAT_COLOR", "CORNER")
         a.data.foreach_set("color", np.tile(np.array([0.5, 0.5, 0.5, 0], np.float32), len(me.loops)))
         me.materials.append(s.mat)
-        E = s.vertex_pass(ob, 0, max(64, s.spp[3] // 2))
+        E = s.vertex_pass(ob, 0, 64)
         vi = np.empty(len(me.loops), np.int32)
         me.loops.foreach_get("vertex_index", vi)
         acc = np.zeros((len(P) * len(v), 3))

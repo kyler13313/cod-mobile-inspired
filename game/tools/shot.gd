@@ -8,7 +8,7 @@ extends Node3D
 
 func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
-	get_window().size = Vector2i(1600, 900)
+	get_window().size = Vector2i(1600, 900) if OS.get_environment("SHOT") == "" else Vector2i(int(OS.get_environment("SHOT")), int(OS.get_environment("SHOT")) * 9 / 16)
 	if a[0] == "map":
 		await _map(a)
 		get_tree().quit()
@@ -83,7 +83,7 @@ func _map(a: PackedStringArray) -> void:
 		cam.look_at_from_position(Vector3(v[0], v[2], -v[1]), Vector3(v[3], v[5], -v[4]))
 		if a[1] == "-":
 			continue
-		for f in 12 if i == 0 else 3:
+		for f in 8 if i == 0 else 2:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s_%d.png" % [a[1], i])

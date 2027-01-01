@@ -10,7 +10,7 @@ import props as P
 from mapkit import *
 from props import *
 
-m = Map("coldharbor", "Coldharbor", sky=f"{GAME}/textures/sky_dusk.webp", sky_power=1.0, bounds=(-36, 34, -21, 26), floors=[0.0, 3.7], wet=1.0, gain=1.0, pages=2, levels=5,
+m = Map("coldharbor", "Coldharbor", sky=f"{GAME}/textures/sky_dusk.webp", sky_power=1.0, bounds=(-36, 34, -21, 26), floors=[0.0, 3.7], wet=1.0, gain=1.3, pages=2, levels=5,
         moon=dict(aim=(0.52, 0.30, -0.80), color=(0.62, 0.74, 1.0), power=0.10), env=dict(sky="dusk", fog=(0.10, 0.125, 0.16), fog_density=0.011, glow=0.7, exposure=1.55, rain=1.0),
         areas=[(-36, 34, -21, 26, (38, 45, 50)), (-16, 16, 8, 25, (52, 61, 67)), (-14, 14, -20, -7, (58, 67, 73))])
 rng = np.random.default_rng(11)
@@ -418,7 +418,7 @@ m.decal("t_auth", (6.3, -12.49, 1.8), (1.1, 0.33), n=(0, -1, 0)); m.decal("poste
 for x, c, p in ((-11.5, "fluor", 34), (-5.0, "fluor", 34), (0.0, "fluor", 34), (5.5, "fluor", 20), (11.5, "fluor", 34)):
     m.batten(x, -13.5, CE, 0, p, c, flicker=1.0 if x == 5.5 else 0.0)
 for x, y, c, p in ((-11.5, -9.7, "warm", 34), (-7.5, -9.7, "warm", 34), (-2.0, -9.6, "led", 34), (2.0, -9.6, "led", 34), (7.0, -9.6, "blue", 40), (11.0, -9.6, "blue", 40), (-8.5, -17.3, "fluor", 30), (-4.6, -17.3, "fluor", 22), (2.5, -17.3, "warm", 30), (7.5, -17.3, "warm", 30)):
-    m.batten(x, y, CE, 0, p, c)
+    m.batten(x, y, CE, 0, p * 1.6, c)
 # --- upper floor
 for x in (-6.9, -4.6, 4.6, 6.9):
     work(x, -8.2, 180 - 180 + 0, F2, ("screen_radar", "screen_term", "screen_map", "screen_graph")[int(x) % 4], True)
@@ -439,7 +439,10 @@ for k in range(3):
         A(chair("#3a2f28"), 4.5 + k * 0.95, -17.4 + s * 0.95, (180 if s < 0 else 0) + rng.normal() * 18, F2)
 A(shelf(1.8, seed=31), 9.5, -19.5, 0, F2); A(cabinet(1.0, 1.2, 0.45), 1.2, -19.5, 0, F2); m.decal("notes", (5.4, -19.74, F2 + 1.8), (2.0, 1.5), n=(0, 1, 0))
 for x, y, c, p in ((-6.0, -10.0, "led", 30), (0, -10.0, "led", 24), (6.0, -10.0, "led", 30), (-11.5, -9.7, "warm", 26), (11.5, -9.7, "warm", 26), (-9.5, -13.5, "fluor", 30), (-1.5, -13.5, "fluor", 24), (7.0, -13.5, "fluor", 30), (-7.5, -17.3, "warm", 24), (-2.5, -17.3, "warm", 18), (3.0, -17.3, "warm", 26), (8.0, -17.3, "warm", 26)):
-    m.batten(x, y, 7.2, 0, p, c)
+    m.batten(x, y, 7.2, 0, p * 2.0, c)
+for s in (-1, 1):  # over the hangar doors, and the foot of each staircase
+    m.beam_lamp(s * 16.5, 16.5, 7.35, 90 * s, (0.55 * s, 0, -1), 950, "warm", 125, cone=5.0)
+    m.bulk(s * 13.8, -15.9, 2.35, 90 * -s, 40, "warm")
 for x, y, z, n, s in ((-13.0, -12.49, F2 + 2.0, (0, -1, 0), 1.2), (8.5, -14.51, F2 + 1.5, (0, 1, 0), 1.6)):
     m.decal("leak3", (x, y, z), s, n=n, alpha=0.8)
 for x, z in ((-12.4, 7.4), (-4.7, 7.5), (1.0, 7.4), (9.2, 7.6), (13.2, 7.2)):

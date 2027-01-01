@@ -6,10 +6,15 @@ extends Node
 var groups := {"units": _units, "moves": _moves, "guns": _guns, "tdm": _mode.bind("tdm"), "dom": _mode.bind("dom"), "snd": _mode.bind("snd"), "ffa": _mode.bind("ffa"), "gun": _mode.bind("gun"), "zombies": _zombies, "rules": _rules, "probe": _probe}
 var fails := 0
 var checks := 0
+var map_id := ""  ## "map=coldharbor" on the command line plays the bot matches on that map instead of the test yard
 
 
 func _ready() -> void:
-	var want := OS.get_cmdline_user_args()
+	var want := Array(OS.get_cmdline_user_args())
+	for w: String in want.duplicate():
+		if w.begins_with("map="):
+			map_id = w.substr(4)
+			want.erase(w)
 	await get_tree().process_frame
 	_speed(16)
 	for g: String in groups:
@@ -357,7 +362,7 @@ func _bots(mode: String, n: int, extra := {}) -> Match:
 	cfg.merge(extra, true)
 	var m := Match.create(cfg, true)
 	add_child(m)
-	m.setup(TestYard.make(mode == "zombies"))
+	m.setup(load("res://maps/%s/%s.scn" % [map_id, map_id]).instantiate() if map_id else TestYard.make(mode == "zombies"))
 	for i in n:
 		m.add_actor({"id": i + 1, "name": "Bot%d" % (i + 1), "team": 0 if r.teams == 0 else (1 if r.teams == 1 else i % 2 + 1), "bot": true, "peer": 0, "loadout": {}, "persona": i % 6})
 	return m
@@ -369,6 +374,8 @@ func _mode(mode: String) -> void:
 	var got := [{}]
 	m.finished.connect(func(r: Dictionary) -> void: got[0] = r)
 	var seen := {"kills": 0, "shots": 0, "states": {}, "says": {}}
+	var heat := {}
+	var still := {}
 	m.presented.connect(func(ev: int, args: Array) -> void:
 		if ev == Match.Ev.KILL: seen.kills += 1
 		if ev == Match.Ev.SHOT: seen.shots += 1
@@ -381,7 +388,20 @@ func _mode(mode: String) -> void:
 		await get_tree().physics_frame
 		t += 1
 		for id: int in m.actors:
-			seen.states[m.actors[id].move] = true
+			var a := m.actors[id]
+			seen.states[a.move] = true
+			if map_id and t % 15 == 0 and a.alive():
+				var c := Vector3i(roundi(a.global_position.x / 4.0), 1 if a.global_position.y > 2.6 else 0, roundi(a.global_position.z / 4.0))
+				heat[c] = heat.get(c, 0) + 1
+				var w := still.get(id, [a.global_position, 0]) as Array
+				still[id] = [w[0], w[1] + 1] if (w[0] as Vector3).distance_to(a.global_position) < 0.4 else [a.global_position, 0]
+				if still[id][1] == 60 and not (mode == "dom"):
+					print("      idle 15 s: %s at %s plan %s" % [a.display, a.global_position.snappedf(0.1), m.brains[id].plan])
+	if map_id:
+		for lv in 2:
+			print("    visits, level %d (north up, 4 m cells)" % lv)
+			for z in range(-7, 7):
+				print("      " + "".join(range(-9, 9).map(func(x: int) -> String: return "%4d" % heat.get(Vector3i(x, lv, z), 0))))
 	print("    %s: %d s of play, %d kills, %d shots, result %s" % [mode, t / 60, seen.kills, seen.shots, str(got[0].get("winner", "none")) + " by " + str(got[0].get("why", "-"))])
 	ok(not got[0].is_empty(), mode + " reaches a result")
 	ok(seen.kills > 3 and seen.shots > seen.kills * 2, mode + " has real fights")

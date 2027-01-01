@@ -128,7 +128,9 @@ func _initialize() -> void:
 	if err == OK:
 		err = ResourceSaver.save(ps, out, ResourceSaver.FLAG_COMPRESS)
 	print("%s: %d chunks, %d triangles, %d navigation polygons, %d covers, %d spawns -> %s (%s, %.1f MB)" % [id, doc.meshes.size(), tris, nm.get_polygon_count(), map.covers.size(), map.spawns.size(), out, error_string(err), FileAccess.get_file_as_bytes(out).size() / 1e6])
-	quit(0 if err == OK and nm.get_polygon_count() > 0 else 1)
+	var ok := err == OK and nm.get_polygon_count() > 0
+	map.free()
+	quit(0 if ok else 1)
 
 
 func _node(n: Node, name: String, parent: Node, owner_: Node) -> Node:
