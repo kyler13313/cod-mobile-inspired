@@ -23,6 +23,7 @@ var lo := [0, 0]
 var ha := [0, 0]
 var l1 := [0.0, 0.0]
 var l2 := [0.0, 0.0]
+var slack := 0.05  ## how far a shoulder may follow a hand that is out of reach, in metres
 var _off_u: Array[Basis] = [Basis(), Basis()]
 var _off_l: Array[Basis] = [Basis(), Basis()]
 var _wrist: Array[Basis] = [Basis(), Basis()]  ## hand relative to forearm at rest
@@ -89,6 +90,10 @@ func reach(s: int, target: Transform3D, pole: Vector3) -> void:
 	var c := sk.get_bone_global_pose(clav[s])
 	var from := c * sk.get_bone_rest(up[s]).origin
 	var to := target.origin - from
+	var over := clampf(to.length() - (l1[s] + l2[s]) * 0.965, 0.0, slack)
+	from += to.normalized() * over
+	to = target.origin - from
+	sk.set_bone_pose_position(up[s], c.affine_inverse() * from)
 	var d := clampf(to.length(), absf(l1[s] - l2[s]) + 0.02, l1[s] + l2[s] - 0.003)
 	var dir := to.normalized()
 	var a: float = (l1[s] * l1[s] + d * d - l2[s] * l2[s]) / (2.0 * d)

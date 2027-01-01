@@ -230,6 +230,8 @@ if __name__ == "__main__":
                 lin = np.linspace(0, 1, len(t))[:, None] * (move[-1] - move[0])
                 lin[:, 1] = 0
                 move = move - lin
+            rq, rp, _ = tgt[2]([i for i, x in enumerate(tgt[0]) if x.get("name") == "Root"][0])
+            move = qrot(np.broadcast_to(qinv(rq), (len(t), 4)), move - rp)  # into the root bone's own axes
             res["clips"][k] = dict(loop=loop, n=len(t), q=base64.b64encode((np.clip(q, -1, 1) * 32767).astype("<i2").tobytes()).decode(), p=base64.b64encode(move.astype("<f4").tobytes()).decode())
         json.dump(res, open(f"{OUT}/{name}_anims.json", "w"))
         print(name, len(clips), "clips", os.path.getsize(f"{OUT}/{name}_anims.json") // 1024, "KB", {k: v["n"] for k, v in res["clips"].items()})

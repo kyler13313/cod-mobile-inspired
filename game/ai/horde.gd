@@ -360,7 +360,7 @@ func damage(z: Zed, amount: float, by: Actor, weapon: String, part: String, pos:
 func _die(z: Zed, by: Actor, weapon: String, part: String, pos: Vector3) -> void:
 	z.dead = true
 	zeds.erase(z.id)
-	match_.cast(Match.Ev.ZDIE, [z.id, (z.pos - (by.global_position if by else pos)).normalized(), part == "head", weapon in ["frag", "anvil"]])
+	match_.cast(Match.Ev.ZDIE, [z.id, (z.pos - (by.global_position if by else pos)).normalized(), part == "head", weapon in ["frag", "anvil"], by.id if by else 0])
 	if by:
 		by.kills += 1
 		match_._scores_dirty = true

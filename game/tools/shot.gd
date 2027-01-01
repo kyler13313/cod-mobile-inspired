@@ -115,7 +115,7 @@ func _stage(bright := 1.0) -> Camera3D:
 	add_child(w)
 	var l := DirectionalLight3D.new()
 	l.rotation_degrees = Vector3(-50, 40, 0)
-	l.light_energy = 1.6
+	l.light_energy = 0.9
 	add_child(l)
 	var c := Camera3D.new()
 	c.fov = 78
@@ -157,7 +157,7 @@ func _view(a: PackedStringArray) -> void:
 			vm.update(0.001, Vector2.ZERO, 0)
 			vm._shot_t = t
 			vm.update(0.001, Vector2.ZERO, 0)
-		vm.light([Vector4(0.05, 0.25, 0.05, 0.32), Vector4(0.05, 0.25, 0.05, 0.33), Vector4(0.05, 0.25, 0.05, 0.36)])
+		vm.light([Vector4(0.05, 0.25, 0.05, 0.13), Vector4(0.05, 0.25, 0.05, 0.13), Vector4(0.05, 0.25, 0.05, 0.145)])
 		for f in 3:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
@@ -211,6 +211,7 @@ func _body(a: PackedStringArray) -> void:
 		for f in 40:
 			b.update(0.033, at, null, Vector3.ZERO)
 		if p == "die":
+			act.move = Actor.Move.DEAD
 			b.die(Vector3(0, 0, 1), false)
 			for f in int(t * 30):
 				b.update(0.033, at, null, Vector3.ZERO)

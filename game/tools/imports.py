@@ -18,11 +18,11 @@ RULES = [  # first match wins: (pattern, importer, params)
     (r"maps/.*/radar\.webp", "texture", {"compress/mode": 0, "mipmaps/generate": "true", "detect_3d/compress_to": 0}),
     (r"assets/textures/sky_.*\.webp", "texture", {"compress/mode": 2, "compress/high_quality": "true", "mipmaps/generate": "true", "detect_3d/compress_to": 0}),
     (r"assets/textures/decals\.webp", "texture", {**VRAM, "compress/normal_map": 2, "compress/high_quality": "true"}),
-    (r"assets/(weapons|characters|props)/.*_normal\.webp", "texture", {**VRAM, "compress/normal_map": 1}),
-    (r"assets/(weapons|characters|props)/.*\.webp", "texture", {**VRAM, "compress/normal_map": 2}),
+    (r"assets/(weapons|characters|props|objects)/.*_normal\.webp", "texture", {**VRAM, "compress/normal_map": 1}),
+    (r"assets/(weapons|characters|props|objects)/.*\.webp", "texture", {**VRAM, "compress/normal_map": 2}),
     (r"assets/textures/.*\.webp", "texture", {**VRAM, "compress/normal_map": 2, "compress/high_quality": "true"}),
     (r"assets/fx/.*\.webp", "texture", {**VRAM, "compress/normal_map": 2}),
-    (r"ui/.*\.(png|webp|svg)", "texture", {"compress/mode": 0, "mipmaps/generate": "false", "detect_3d/compress_to": 0}),
+    (r"ui/.*\.(png|webp|svg)", "texture", {"compress/mode": 0, "mipmaps/generate": "true", "detect_3d/compress_to": 0}),
 ]
 LIMIT = {}  # path fragment -> largest side, to trim the download
 

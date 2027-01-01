@@ -17,6 +17,8 @@ var weapon: Node3D
 var key := ""
 var faction := ""
 var dead := false
+var dead_t := 0.0  ## seconds since death
+var wait := 0.0  ## time not yet animated
 var head := 0
 var chest := 0
 var _sock := {}
@@ -256,6 +258,7 @@ func _drop(w: Node3D) -> void:
 
 func revive() -> void:
 	dead = false
+	dead_t = 0.0
 	_ik = 1.0
 	_face = a.yaw
 	_vel = Vector3.ZERO
@@ -303,6 +306,7 @@ func update(dt: float, pos: Vector3, field: LightField, cam: Vector3) -> void:
 		tree.set("parameters/low_rate/scale", clampf(speed / 1.5, 0.8, 1.9) if speed > 0.3 else 1.0)
 		tree.set("parameters/crawl_rate/scale", clampf(speed / 0.9, 0.0, 1.6) * (-1.0 if g.y < -0.1 else 1.0))
 	else:
+		dead_t += dt
 		_ik = move_toward(_ik, 0.0, dt * 8.0)
 	_sh_t -= dt
 	if field and _sh_t <= 0.0:

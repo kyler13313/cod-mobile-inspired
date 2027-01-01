@@ -5,6 +5,9 @@ const DIR := "res://assets/audio/"
 const VOICES_3D := 28
 const VOICES_2D := 10
 
+## What the announcer says, line by line. Subtitles use the same table the recordings were made from.
+static var SUBS: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/lines.json"))
+
 var bank := {}  ## name -> [AudioStream, ...]
 var ear := Vector3.ZERO
 var world: World3D  ## for occlusion rays; set by the stage

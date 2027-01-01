@@ -25,6 +25,7 @@ var live := false  ## a match is running
 var match_: Match
 var token := Crypto.new().generate_random_bytes(16).hex_encode()  ## proves ownership of a seat when reconnecting
 var lan := Lan.new()
+var online := Online.new()
 var port := PORT
 var address := ""
 var checkpoint := {}  ## client: latest state for taking over as host
@@ -48,6 +49,7 @@ const SQUAD := [Bot.Persona.OBJECTIVE, Bot.Persona.AGGRESSIVE, Bot.Persona.SUPPO
 func _ready() -> void:
 	add_child(lan)
 	lan.close()
+	add_child(online)
 	multiplayer.peer_disconnected.connect(_peer_left)
 	multiplayer.connected_to_server.connect(_say_hello)
 	multiplayer.connection_failed.connect(func() -> void: _join_state = 3; _refusal = "No answer from the host.")

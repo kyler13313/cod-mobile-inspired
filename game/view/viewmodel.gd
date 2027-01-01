@@ -64,6 +64,7 @@ func setup(actor: Actor, faction: String) -> void:
 	_shade(model, "arms_view")
 	arms.add_child(model)
 	rig = Rig.new(model.find_children("*", "Skeleton3D", true, false)[0])
+	rig.slack = 0.3  # the shoulders are never seen
 	var neck := rig.sk.get_bone_global_rest(rig.sk.find_bone("upperarm_l")).origin.lerp(rig.sk.get_bone_global_rest(rig.sk.find_bone("upperarm_r")).origin, 0.5)
 	var into := _local(rig.sk, model)
 	model.transform = Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO) * Transform3D(Basis(), -(into * neck))

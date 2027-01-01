@@ -15,7 +15,7 @@ func _ready() -> void:
 
 
 func blank() -> Dictionary:
-	return {"version": 1, "device": Crypto.new().generate_random_bytes(8).hex_encode(), "xp": {}, "weapons": {}, "stats": {}, "loadouts": [
+	return {"version": 1, "device": Crypto.new().generate_random_bytes(8).hex_encode(), "account": Crypto.new().generate_random_bytes(16).hex_encode(), "xp": {}, "weapons": {}, "stats": {}, "loadouts": [
 		{"label": "Rifleman", "primary": "corvid", "primary_att": {"optic": "reflex"}}, {"label": "Breacher", "primary": "sable", "secondary": "warden", "tactical": "flash"}, {"label": "Overwatch", "primary": "meridian", "secondary": "magnate", "tactical": "smoke"}, {"label": "Support", "primary": "bulwark"}], "active": 0, "stamp": 0, "best_round": 0, "eggs": {}}
 
 
@@ -94,23 +94,34 @@ func has_camo(weapon: String, camo: String) -> bool:
 
 ## Conflict-free merge with a copy from another device or the server. Counters take the larger value per device; the newer side wins for loadouts.
 func merge(other: Dictionary) -> void:
-	for k: String in ["xp", "stats"]:
-		_merge_counter(v[k], other.get(k, {}))
-	for id: String in other.get("weapons", {}):
-		_merge_counter(v.weapons.get_or_add(id, {}), other.weapons[id])
-	v.best_round = maxi(int(v.best_round), int(other.get("best_round", 0)))
-	v.eggs.merge(other.get("eggs", {}))
-	if int(other.get("stamp", 0)) > int(v.stamp) and other.get("loadouts") is Array:
-		var keep: String = v.device
-		var joined := v.duplicate(true)
-		joined.merge({"loadouts": other.loadouts, "active": other.get("active", 0)}, true)
-		load_from(joined)
-		v.device = keep
+	absorb(other)
 	save()
+
+
+## Same, without writing to this device's save. The server uses it on stored accounts, so nothing in `other` is trusted.
+func absorb(other: Dictionary) -> void:
+	_merge_counter(v.xp, other.get("xp"))
+	if other.get("weapons") is Dictionary:
+		for id: Variant in other.weapons:
+			if id is String and Data.weapons.has(id):
+				_merge_counter(v.weapons.get_or_add(id, {}), other.weapons[id])
+	if other.get("best_round") is float or other.get("best_round") is int:
+		v.best_round = clampi(maxi(int(v.best_round), int(other.best_round)), 0, 999)
+	if other.get("eggs") is Dictionary:
+		for id: Variant in other.eggs:
+			if id is String and Data.meta.maps.has(id):
+				v.eggs[id] = true
+	if int(other.get("stamp", 0)) > int(v.stamp) and other.get("loadouts") is Array and other.loadouts.size() in range(1, 11):
+		var keep := [v.device, v.account]
+		var joined := v.duplicate(true)
+		joined.merge({"loadouts": other.loadouts.duplicate(true), "active": other.get("active", 0), "stamp": other.stamp}, true)
+		load_from(joined)
+		v.device = keep[0]
+		v.account = keep[1]
 
 
 static func _merge_counter(a: Dictionary, b: Variant) -> void:
 	if b is Dictionary:
-		for d: String in b:
-			if b[d] is float or b[d] is int:
-				a[d] = maxi(int(a.get(d, 0)), int(b[d]))
+		for d: Variant in b:
+			if d is String and d.length() == 16 and (b[d] is float or b[d] is int) and (a.has(d) or a.size() < 24):
+				a[d] = clampi(maxi(int(a.get(d, 0)), int(b[d])), 0, 100000000)
