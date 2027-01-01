@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""Sets how Godot compresses each texture. Run after adding art:  python3 game/tools/imports.py && godot --headless --path game --import
+
+World texture arrays are packed first by art/pack.py. ETC2/ASTC for phones and S3TC/BPTC for desktop are both produced.
+"""
+import os
+import re
+import sys
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+VRAM = {"compress/mode": 2, "mipmaps/generate": "true", "detect_3d/compress_to": 0, "roughness/mode": 1}
+RULES = [  # first match wins: (pattern, importer, params)
+    (r"assets/textures/world_a\.webp", "2d_array_texture", {"compress/mode": 2, "compress/high_quality": "false", "mipmaps/generate": "true", "slices/horizontal": 5, "slices/vertical": 4}),
+    (r"assets/textures/world_n\.webp", "2d_array_texture", {"compress/mode": 2, "compress/high_quality": "true", "mipmaps/generate": "true", "slices/horizontal": 5, "slices/vertical": 4}),
+    (r"assets/(weapons|characters|props)/.*_normal\.webp", "texture", {**VRAM, "compress/normal_map": 1}),
+    (r"assets/(weapons|characters|props)/.*\.webp", "texture", {**VRAM, "compress/normal_map": 2}),
+    (r"assets/textures/.*\.webp", "texture", {**VRAM, "compress/normal_map": 2, "compress/high_quality": "true"}),
+    (r"assets/fx/.*\.webp", "texture", {**VRAM, "compress/normal_map": 2}),
+    (r"ui/.*\.(png|webp|svg)", "texture", {"compress/mode": 0, "mipmaps/generate": "false", "detect_3d/compress_to": 0}),
+]
+LIMIT = {}  # path fragment -> largest side, to trim the download
+
+
+def main():
+    changed = 0
+    for base, dirs, files in os.walk(ROOT):
+        dirs[:] = [d for d in dirs if not d.startswith(".")]
+        for f in files:
+            path = os.path.relpath(os.path.join(base, f), ROOT).replace(os.sep, "/")
+            rule = next((r for r in RULES if re.fullmatch(r[0], path)), None)
+            if not rule:
+                continue
+            _, importer, params = rule
+            params = dict(params)
+            for frag, size in LIMIT.items():
+                if frag in path:
+                    params["process/size_limit"] = size
+            meta = os.path.join(ROOT, path + ".import")
+            old = open(meta).read() if os.path.exists(meta) else ""
+            uid = re.search(r'uid="[^"]+"', old)
+            keep = dict(re.findall(r"^([a-z_0-9]+/[a-z_0-9/]+)=(.*)$", old, re.M)) if f'importer="{importer}"' in old else {}
+            want = {**keep, **{k: str(v) for k, v in params.items()}}
+            if keep and all(keep.get(k) == str(v) for k, v in params.items()):
+                continue
+            kind = "CompressedTexture2DArray" if importer == "2d_array_texture" else "CompressedTexture2D"
+            with open(meta, "w") as out:
+                out.write(f'[remap]\n\nimporter="{importer}"\ntype="{kind}"\n' + (uid.group(0) + "\n" if uid and keep else "") + f'\n[deps]\n\nsource_file="res://{path}"\n\n[params]\n\n' + "".join(f"{k}={v}\n" for k, v in want.items()))
+            changed += 1
+    print(f"{changed} import settings changed")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

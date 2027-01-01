@@ -6,7 +6,7 @@ from scipy import ndimage as ndi
 from scipy.spatial import cKDTree
 
 N = 1024
-OUT = os.path.join(os.path.dirname(__file__), "..", "game", "assets", "textures")
+OUT = os.path.join(os.path.dirname(__file__), "textures")
 
 
 def unit(a, lo=0.5, hi=99.5):
