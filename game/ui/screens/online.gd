@@ -84,7 +84,7 @@ func _fill() -> void:
 func _process(_dt: float) -> void:
 	if _wait:
 		var s := (Time.get_ticks_msec() - Net.online.since) / 1000
-		_wait.text = "Searching  %d:%02d   %d in the queue" % [s / 60, s % 60, maxi(Net.online.waiting, 1)]
+		_wait.text = ("All match servers are busy. You are in line  %d:%02d" % [s / 60, s % 60]) if Net.online.full else "Searching  %d:%02d   %d in the queue" % [s / 60, s % 60, maxi(Net.online.waiting, 1)]
 
 
 func back() -> void:

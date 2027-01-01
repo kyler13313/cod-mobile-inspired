@@ -28,7 +28,7 @@ static func create(hud: Hud) -> PauseMenu:
 			var l: Dictionary = Profile.v.loadouts[i]
 			kits.add_child(Kit.button("%s    %s" % [l.label, Data.weapons[l.primary].name], func() -> void:
 				Profile.v.active = i
-				Profile.save()
+				Profile.save(true)
 				Net.set_loadout(Profile.loadout())
 				hud.toggle_pause(), "ghost", "", 21))
 	col.add_child(Kit.button("Settings", func() -> void: hud.settings_pressed.emit(), "", "settings"))

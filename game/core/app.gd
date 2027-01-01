@@ -19,6 +19,7 @@ var _over := CanvasLayer.new()
 var _curtain := ColorRect.new()
 var _tally := {}  ## weapon -> experience earned with it
 var _busy := false
+var _again := false  ## a new match was announced while this phone was still loading the last one
 var _result := {}
 
 
@@ -137,7 +138,9 @@ func notice(title: String, text: String, action := "Continue", then := Callable(
 
 func _play() -> void:
 	if _busy:
+		_again = true
 		return
+	_again = false
 	_busy = true
 	_result = {}
 	_tally = {}
@@ -192,6 +195,9 @@ func _play() -> void:
 	for i in 6:
 		await get_tree().process_frame
 	_busy = false
+	if _again and Net.live:
+		_play()
+		return
 	if not Net.live:
 		return
 	Net.match_ = match_

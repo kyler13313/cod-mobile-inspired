@@ -32,7 +32,7 @@ var checkpoint := {}  ## client: latest state for taking over as host
 var resume := {}  ## set when a match must continue from a checkpoint
 var dedicated := false
 var ticket := ""  ## online: admission ticket issued by the matchmaker
-var tickets := {}  ## dedicated server: tickets it will accept (empty = open)
+var tickets := {}  ## dedicated server: ticket -> when it runs out (empty = open to everybody)
 
 var _ready_peers := {}  ## peers that finished loading
 var _greeted := {}
@@ -274,8 +274,9 @@ func _lobby(c: Dictionary, list: Array, mine: int) -> void:
 # ---------------------------------------------------------------- joining
 
 ## Connects and waits for a seat. Emits joined or failed.
-func join(ip: String, at_port := PORT) -> bool:
+func join(ip: String, at_port := PORT, ticket_ := "") -> bool:
 	leave()
+	ticket = ticket_
 	_refusal = "No answer from the host."
 	if await _try(ip, at_port, 6.0):
 		joined.emit()
@@ -328,7 +329,7 @@ func _hello(proto: int, digest: String, name_: String, key: String, loadout: Dic
 		why = "That game runs a different version."
 	elif key.length() != 32:
 		why = "Malformed request."
-	elif tickets and not (tickets.has(ticket_) and tickets[ticket_] > Time.get_unix_time_from_system()):
+	elif tickets and tickets.get(ticket_, 0.0) < Time.get_unix_time_from_system() and not slots.any(func(s: Dictionary) -> bool: return s.key == key.sha256_text()):
 		why = "This server needs a ticket from matchmaking."
 	var seat := {} if why else _seat_for(key.sha256_text())
 	if not why and not seat:
@@ -463,7 +464,7 @@ func _ended() -> void:
 
 
 func _physics_process(dt: float) -> void:
-	if role != Role.HOST or not live or match_ == null or not has_clients():
+	if role != Role.HOST or dedicated or not live or match_ == null or not has_clients():
 		return
 	_save_t -= dt
 	if _save_t <= 0 and match_.phase != Match.Phase.WAIT:
@@ -521,7 +522,7 @@ func _recover(same_host: bool) -> void:
 			await get_tree().create_timer(1.0).timeout
 			if not _recovering:
 				return
-		for i in 2:
+		for i in (2 if save.get("line") else 10):  # nobody could take over: then patience is all there is
 			if await _try(address, port, 2.0):
 				_recovering = false
 				joined.emit()
@@ -539,8 +540,9 @@ func _recover(same_host: bool) -> void:
 				return
 			if not _recovering:
 				return
+	var server := ticket != ""
 	leave()
-	closed.emit("The host left and the match could not be moved to another phone.")
+	closed.emit("The match server cannot be reached any more." if server else "The host left and the match could not be moved to another phone.")
 
 
 func _take_over(save: Dictionary, at: int) -> void:

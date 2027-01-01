@@ -86,7 +86,7 @@ func _weapon() -> String:
 
 
 func _save() -> void:
-	Profile.save()
+	Profile.save(true)
 	if Net.role != Net.Role.NONE:
 		Net.set_loadout(Profile.loadout())
 	_fill()

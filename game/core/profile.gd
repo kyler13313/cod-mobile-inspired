@@ -32,8 +32,10 @@ func load_from(d: Variant) -> void:
 	v.active = clampi(int(v.active), 0, v.loadouts.size() - 1)
 
 
-func save() -> void:
-	v.stamp = int(Time.get_unix_time_from_system())
+## edited: the player changed loadouts. Only that makes this copy the newer one when two devices disagree.
+func save(edited := false) -> void:
+	if edited:
+		v.stamp = int(Time.get_unix_time_from_system())
 	Store.write(FILE, v)
 	changed.emit()
 

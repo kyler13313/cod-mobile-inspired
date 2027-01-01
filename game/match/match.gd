@@ -609,7 +609,7 @@ func damage(v: Actor, amount: float, by: Actor, weapon: String, part: String, fr
 		brains[v.id].on_hurt(by, from, amount)
 	if by and by != v:
 		v.damaged_by[by.id] = v.damaged_by.get(by.id, 0.0) + amount
-		cast_to(by, Ev.MARK, [v.hp <= 0, part == "head", amount], false)
+		cast_to(by, Ev.MARK, [v.hp <= 0, part == "head", amount, v.id], false)
 	if v.hp <= 0:
 		if mode.on_lethal(v, by, weapon):
 			return

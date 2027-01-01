@@ -14,12 +14,19 @@ var waiting := 0  ## people in the same queue
 var mode := ""
 var since := 0  ## when queueing began
 var synced := false
+var full := false  ## every match server is taken: the queue moves when one is free
 var _ws := WebSocketPeer.new()
 var _opened := 0
+var _dirty := false  ## progress changed since the server last heard of it
+var _told := 0
+var _merging := false
 
 
 func _ready() -> void:
 	set_process(false)
+	Profile.changed.connect(func() -> void:
+		if not _merging:
+			_dirty = true)
 
 
 func open(url: String) -> void:
@@ -68,6 +75,8 @@ func cancel() -> void:
 
 func sync() -> void:
 	if state in [READY, QUEUED]:
+		_dirty = false
+		_told = Time.get_ticks_msec()
 		_send({"t": "sync", "profile": Profile.v})
 
 
@@ -92,6 +101,8 @@ func _process(_dt: float) -> void:
 				var d: Variant = JSON.parse_string(_ws.get_packet().get_string_from_utf8())
 				if d is Dictionary:
 					_hear(d)
+			if _dirty and Time.get_ticks_msec() > _told + 3000:
+				sync()
 		WebSocketPeer.STATE_CLOSED:
 			if state != FOUND:
 				_fail(error if error else ("The server cannot be reached." if state == CONNECTING else "The connection to the server was lost."))
@@ -113,17 +124,23 @@ func _hear(d: Dictionary) -> void:
 		"wait":
 			waiting = int(d.get("n", 0))
 			online = int(d.get("people", online))
+			full = d.get("full") == true
 		"profile":
 			if d.get("profile") is Dictionary:
+				_merging = true
 				Profile.merge(d.profile)
+				_merging = false
 				synced = true
 		"go":
 			if state == QUEUED and d.get("ip") is String:
 				state = FOUND
 				changed.emit()
-				Net.ticket = str(d.get("ticket", ""))
-				var ok := await Net.join(d.ip, int(d.get("port", 0)))
-				state = READY
+				error = ""
+				var ok := await Net.join(d.ip, int(d.get("port", 0)), str(d.get("ticket", "")))
+				if state == FOUND:
+					state = READY
 				if not ok:
 					error = "The match server did not answer. " + Net._refusal
+				elif not Net.live:  # between two matches
+					App.lobby()
 	changed.emit()

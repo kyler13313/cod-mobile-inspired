@@ -1,7 +1,7 @@
 extends Node
 ## Uses the real interface with synthetic fingers and takes pictures of it.
 ##   godot --path game --fixed-fps 30 res://tests/tour.tscn -- OUTDIR step step ...
-## wait:S  until:live|over|results  snap:NAME[:FRAMES]  tap:TEXT  down:ID:X:Y  drag:ID:X:Y:S  up:ID  set:KEY=VALUE  call:METHOD  log  pilot  size:WxH
+## wait:S  until:live|over|results  snap:NAME[:FRAMES]  tap:TEXT  down:ID:X:Y  drag:ID:X:Y:S  up:ID  set:KEY=VALUE  call:METHOD  log  size:WxH  go:X:Y:Z:YAW:PITCH  rich  use:ID
 ## X and Y are shares of the screen (0..1). A failed step ends the run with an error, so this doubles as an interface test.
 
 var dir := ""
@@ -93,6 +93,19 @@ func _step(s: String) -> bool:
 		"set":
 			var kv := s.trim_prefix("set:").split("=")
 			Settings.put(kv[0], str_to_var(kv[1]))
+		"go":  # go:X:Y:Z:YAW:PITCH in level coordinates (x east, y north, z up, degrees, 0 looks north); only works for the host
+			var a := App.match_.me()
+			a.global_position = Vector3(float(p[1]), float(p[3]) + 0.05, -float(p[2]))
+			a.prev_pos = a.global_position
+			App.controls.yaw = deg_to_rad(float(p[4]))
+			App.controls.pitch = deg_to_rad(float(p[5])) if p.size() > 5 else 0.0
+			App.match_.mode.set("rest", 9999.0)
+			await _wait(0.4)
+		"use":
+			App.match_.mode.use(App.match_.me(), p[1])
+			await _wait(1.5)
+		"rich":
+			App.match_.mode.money[App.match_.local_id] = 50000
 		"call":
 			App.call(p[1])
 			await _wait(0.5)

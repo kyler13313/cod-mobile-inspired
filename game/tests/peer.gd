@@ -59,6 +59,12 @@ func _orders() -> void:
 			heard.append("host " + Net.open_host(c))
 		"scan": Net.lan.open()
 		"join": Net.join("127.0.0.1", o.port)
+		"online":
+			if o.has("account"):
+				Profile.v.account = o.account
+			Net.online.open(o.url)
+		"queue": Net.online.queue(o.mode)
+		"earn": Profile.add(o.xp)
 		"start": Net.start()
 		"walk": puppet.on = o.on
 		"cut":  # the radio drops out without a goodbye
@@ -70,7 +76,7 @@ func _orders() -> void:
 
 func _report() -> void:
 	var m := App.match_
-	var s := {"name": me, "orders": nth, "role": Net.role, "live": Net.live, "port": Net.port, "heard": heard, "slots": Net.slots.map(func(q: Dictionary) -> Array: return [q.id, q.name, q.bot or q.empty, q.team]), "mine": Net.me_id,
+	var s := {"online": {"state": Net.online.state, "error": Net.online.error, "synced": Net.online.synced, "people": Net.online.online, "full": Net.online.full}, "xp": Profile.xp(), "account": Profile.v.account, "name": me, "orders": nth, "role": Net.role, "live": Net.live, "port": Net.port, "mode": Net.cfg.get("mode", ""), "heard": heard, "slots": Net.slots.map(func(q: Dictionary) -> Array: return [q.id, q.name, q.bot or q.empty, q.team]), "mine": Net.me_id,
 		"found": Net.lan.found.values().map(func(g: Dictionary) -> Array: return [g.name, g.port, g.players])}
 	if m:
 		var at := {}

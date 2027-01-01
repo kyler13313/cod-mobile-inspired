@@ -156,6 +156,8 @@ func _on(ev: int, args: Array) -> void:
 	match ev:
 		Match.Ev.MARK:
 			reticle.mark(args[0], args[1])
+			if args.size() > 3:
+				tags.name_enemy(args[3])
 			Sfx.ui("mark_kill" if args[0] else ("mark_head" if args[1] else "mark"))
 		Match.Ev.HURT:
 			reticle.struck(args[0], args[1])

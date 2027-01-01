@@ -3,7 +3,7 @@ extends Node
 ## or some groups with:             ... res://tests/run.tscn -- units guns
 ## Everything is simulated faster than real time: more ticks per second, each one still worth 1/60 s.
 
-var groups := {"units": _units, "moves": _moves, "guns": _guns, "tdm": _mode.bind("tdm"), "dom": _mode.bind("dom"), "snd": _mode.bind("snd"), "ffa": _mode.bind("ffa"), "gun": _mode.bind("gun"), "zombies": _zombies, "rules": _rules, "net": _net_test, "doors": _doors, "probe": _probe}
+var groups := {"units": _units, "moves": _moves, "guns": _guns, "tdm": _mode.bind("tdm"), "dom": _mode.bind("dom"), "snd": _mode.bind("snd"), "ffa": _mode.bind("ffa"), "gun": _mode.bind("gun"), "zombies": _zombies, "rules": _rules, "net": _net_test, "online": _online_test, "doors": _doors, "probe": _probe}
 var fails := 0
 var checks := 0
 var map_id := ""  ## "map=coldharbor" on the command line plays the bot matches on that map instead of the test yard
@@ -666,14 +666,94 @@ func _agrees(host: String, n: String, label: String) -> void:
 
 
 func _net_test() -> void:
+	await _devices(["h", "a", "b"], _net_story)
+
+
+func _devices(names: Array, story: Callable) -> void:
 	_dir = ProjectSettings.globalize_path("user://nettest_%d" % OS.get_process_id())
 	DirAccess.make_dir_recursive_absolute(_dir)
-	for n: String in ["h", "a", "b"]:
+	for n: String in names:
 		_device(n)
-	await _net_story()
+	await story.call()
 	for n: String in _pids:
 		OS.kill(_pids[n])
+	_pids.clear()
 	OS.execute("rm", ["-r", _dir])
+
+
+## Online play: a hub with a single match server, and three players who know nothing but the hub's address.
+func _online_test() -> void:
+	await _devices(["a", "b", "c"], _online_story)
+
+
+func _online_story() -> void:
+	OS.set_environment("XDG_DATA_HOME", _dir.path_join("home_hub"))
+	_pids["hub"] = OS.create_process(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--", "--hub", "--public=127.0.0.1", "--port=27950", "--servers=1", "--first=27960"])
+	if not await _soon("three phones started", func() -> bool: return ["a", "b", "c"].all(func(n: String) -> bool: return _ask(n) != {}), 40):
+		return
+	await _real(4.0)
+	var live := func(n: String) -> bool: return _ask(n).get("phase", 0) == Match.Phase.LIVE and _ask(n).live
+	var told := func(n: String, what: String) -> bool: return _ask(n).heard.any(func(h: String) -> bool: return h.begins_with(what))
+	var url := "ws://127.0.0.1:27950"
+	for n: String in ["a", "b", "c"]:
+		_tell(n, {"what": "online", "url": url})
+	if not await _soon("signed in, progress stored", func() -> bool: return ["a", "b", "c"].all(func(n: String) -> bool: return _ask(n).online.state == Online.READY and _ask(n).online.synced), 20):
+		return
+	_tell("a", {"what": "queue", "mode": "tdm"})
+	if not await _soon("a lone player gets a match filled with bots", func() -> bool: return live.call("a"), 45):
+		return
+	_tell("b", {"what": "queue", "mode": "tdm"})
+	if not await _soon("the next one lands in the same match", func() -> bool: return live.call("b") and _people(_ask("a")) == 2, 30):
+		return
+	ok(_ask("a").mine != _ask("b").mine and _ask("a").slots.size() == 10, "each has a seat of their own")
+	var close := 0
+	for i in 12:
+		await _real(0.3)
+		var a := _ask("a")
+		if a.at[a.mine].distance_to(_ask("b").at[a.mine]) < 1.0:
+			close += 1
+	ok(close > 8, "the second player sees the first one where they are (%d of 12 looks)" % close)
+	await _agrees_online("a")
+
+	_tell("c", {"what": "join", "port": 27960})
+	await _soon("a stranger without a ticket is turned away", func() -> bool: return told.call("c", "failed: This server needs a ticket"), 10)
+
+	var seat: int = _ask("b").mine
+	_tell("b", {"what": "cut"})
+	await _soon("a dropped player returns although the ticket is used up", func() -> bool: return _ask("b").heard.count("joined") == 2 and live.call("b"), 25)
+	ok(_ask("b").mine == seat, "to the same seat")
+
+	_tell("a", {"what": "earn", "xp": 700})
+	await _real(4.5)
+	_tell("c", {"what": "online", "url": url, "account": _ask("a").account})
+	await _soon("progress follows the account to another phone", func() -> bool: return _ask("c").xp >= 700 and _ask("c").xp == _ask("a").xp, 15)
+
+	_tell("c", {"what": "queue", "mode": "ffa"})
+	await _soon("whoever finds every server taken is told so", func() -> bool: return _ask("c").online.full, 12)
+	_tell("a", {"what": "leave"})
+	_tell("b", {"what": "leave"})
+	await _soon("the abandoned server becomes free and takes the next in line", func() -> bool: return live.call("c") and _ask("c").mode == "ffa", 90)
+
+	OS.execute("pkill", ["-9", "-f", "--", "--port=27960"])
+	await _soon("a crashed match server ends in a clear message", func() -> bool: return told.call("c", "closed: The match server cannot be reached"), 50)
+	_tell("c", {"what": "queue", "mode": "dom"})
+	await _soon("and the hub has started it again", func() -> bool: return live.call("c") and _ask("c").mode == "dom", 45)
+
+	OS.kill(_pids.hub)
+	_pids.erase("hub")
+	await _soon("match servers stop with their hub", func() -> bool: return OS.execute("pgrep", ["-f", "[-]-hub=ws://127.0.0.1:27950"]) != 0, 15)  # the brackets keep it from finding itself
+
+
+## A dedicated server keeps no diary, so here only the player's own corrections count.
+func _agrees_online(n: String) -> void:
+	var before: int = _ask(n).net.corrections
+	_tell(n, {"what": "walk", "on": true})
+	await _real(6.0)
+	_tell(n, {"what": "walk", "on": false})
+	await _real(1.0)
+	var c := _ask(n)
+	print("    %d corrections in 6 s of running on a match server, %s" % [c.net.corrections - before, c.health])
+	ok(c.net.corrections - before < 40, "prediction holds on a match server (%d corrections)" % (c.net.corrections - before))
 
 
 func _net_story() -> void:

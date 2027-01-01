@@ -23,7 +23,7 @@
  "snd":{"name":"Search & Destroy","short":"S&D","teams":2,"score":4,"time":105,"size":10,"respawn":-1,"desc":"One life per round. Plant the charge, or stop it."},
  "ffa":{"name":"Free-for-All","short":"FFA","teams":0,"score":25,"time":600,"size":8,"respawn":2.5,"desc":"Everyone is a target. First to twenty-five."},
  "gun":{"name":"Gun Game","short":"GUN","teams":0,"score":0,"time":600,"size":8,"respawn":2.0,"desc":"Each elimination hands you the next weapon. Finish the list."},
- "zombies":{"name":"Zombies","short":"ZM","teams":1,"score":0,"time":0,"size":4,"respawn":-1,"desc":"Hold out below ground. Open the facility. Find out what Halcyon buried."}
+ "zombies":{"name":"Zombies","short":"ZM","teams":1,"score":0,"time":0,"size":4,"respawn":-1,"desc":"Hold out below ground. Find what Halcyon buried."}
 },
 "maps": {
  "coldharbor":{"name":"Coldharbor","modes":["tdm","dom","snd","ffa","gun"],"place":"Container depot, 21:40, rain","desc":"A military port at blue hour. Hangar, container yard, operations block."},
