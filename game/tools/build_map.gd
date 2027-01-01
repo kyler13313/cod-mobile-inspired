@@ -59,7 +59,12 @@ func _initialize() -> void:
 		var oi := OccluderInstance3D.new()
 		oi.occluder = oc
 		_node(oi, "Occluders", map, map)
-	# walkable surface
+	# walkable surface; doors are baked shut, GameMap adds the floor below them when they open
+	for u: Dictionary in doc.marks.get("uses", []):
+		if u.kind == "door":
+			var slab := BoxMesh.new()
+			slab.size = Vector3(2.5, 2.7, 0.24)
+			source.add_mesh(slab, Transform3D(Basis(Vector3.UP, deg_to_rad(float(u.yaw))), _g(u.at) + Vector3(0, 1.35, 0)))
 	var nm := NavigationMesh.new()
 	nm.cell_size = 0.15
 	nm.cell_height = 0.1
@@ -91,7 +96,7 @@ func _initialize() -> void:
 		map.cover_dirs.append(Vector3(c[3], 0, -c[4]))
 	for u: Dictionary in m.get("uses", []):
 		var d := u.duplicate()
-		for k: String in ["pos", "at"]:
+		for k: String in ["pos", "at", "release"]:
 			if d.has(k):
 				d[k] = _g(d[k])
 		if d.has("yaw"):

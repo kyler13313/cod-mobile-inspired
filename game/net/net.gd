@@ -300,7 +300,16 @@ func _try(ip: String, at_port: int, patience: float) -> bool:
 	var until := Time.get_ticks_msec() + int(patience * 1000)
 	while _join_state == 1 and Time.get_ticks_msec() < until:
 		await get_tree().process_frame
+	if _join_state == 2:
+		_impatient(1)
 	return _join_state == 2
+
+
+## ENet waits up to half a minute before it gives up on a silent device. In a firefight a few seconds have to do.
+func _impatient(p: int) -> void:
+	var e := (multiplayer.multiplayer_peer as ENetMultiplayerPeer).get_peer(p)
+	if e:
+		e.set_timeout(32, 3000, 6000)
 
 
 func _say_hello() -> void:
@@ -333,6 +342,7 @@ func _hello(proto: int, digest: String, name_: String, key: String, loadout: Dic
 	tickets.erase(ticket_)
 	seat.merge({"name": Data.clean_name(name_), "bot": false, "empty": false, "peer": p, "loadout": Data.clean_loadout(loadout), "key": key.sha256_text()}, true)
 	_greeted[p] = true
+	_impatient(p)
 	_welcome.rpc_id(p)
 	_publish()
 	if live:
@@ -504,8 +514,15 @@ func _recover(same_host: bool) -> void:
 	var save := checkpoint
 	var me := me_id
 	if same_host:
-		for i in 4:
-			if await _try(address, port, 2.5):
+		# without a network of its own this phone is the one that dropped out: the match goes on elsewhere, so wait instead of taking over
+		for i in 30:
+			if Lan.addresses():
+				break
+			await get_tree().create_timer(1.0).timeout
+			if not _recovering:
+				return
+		for i in 2:
+			if await _try(address, port, 2.0):
 				_recovering = false
 				joined.emit()
 				return

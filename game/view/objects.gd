@@ -176,16 +176,7 @@ func _facility() -> void:
 		match u.kind:
 			"door":
 				var n := make("shutter", u.get("at", u.pos), yaw, COPPER, 3.0)
-				var body := StaticBody3D.new()
-				body.set_meta("surface", "metal")
-				var sh := CollisionShape3D.new()
-				var b := BoxShape3D.new()
-				b.size = Vector3(2.5, 2.7, 0.24)
-				sh.shape = b
-				sh.position.y = 1.35
-				body.add_child(sh)
-				n.add_child(body)
-				_doors[u.id] = [n, n.position, sh, 0.0]
+				_doors[u.id] = [n, n.position, 0.0]
 			"wall":
 				var n := make("rack", u.get("at", u.pos + Vector3(0, 1.35, 0)), yaw, COPPER, 2.5)
 				var w := Models.weapon(u.weapon, Data.weapons[u.weapon].get("default", {}), "none", 1)
@@ -230,10 +221,9 @@ func _zombies(dt: float) -> void:
 	var t := Time.get_ticks_msec() * 0.001
 	for id: String in _doors:
 		var d: Array = _doors[id]
-		if s.opened.has(id) and d[3] < 1.0:
-			d[3] = minf(d[3] + dt * 0.8, 1.0)
-			d[0].position.y = d[1].y + smoothstep(0.0, 1.0, d[3]) * 2.5
-			d[2].disabled = true
+		if s.opened.has(id) and d[2] < 1.0:
+			d[2] = minf(d[2] + dt * 0.8, 1.0)
+			d[0].position.y = d[1].y + smoothstep(0.0, 1.0, d[2]) * 2.5
 			_tone(d[0], Color(0.4, 0.9, 0.5), 3.0)
 	var boxes: Array = s._boxes()
 	for u: Dictionary in m.map.uses:

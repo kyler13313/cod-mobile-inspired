@@ -310,7 +310,7 @@ def wall(p0, p1, z0, z1, t, mats, holes=(), cap=True, ends=True, tint=1.0):
             a, b = ok(i, j - 1), ok(i, j)
             if a != b and (0 < j < len(Z) - 1 or (cap and j)):
                 strip((S[i], Z[j]), (S[i + 1], Z[j]), b)
-    if bm.faces:
+    if bm.faces and mats[2]:
         out.append(_emit(bm, mats[2], tint=tint))
     else:
         bm.free()

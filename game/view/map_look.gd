@@ -211,7 +211,8 @@ func _reflections(rooms: Array) -> void:
 		var p := ReflectionProbe.new()
 		p.size = Vector3(r.size[0], r.size[2], r.size[1]) + Vector3.ONE * 0.4
 		p.position = Vector3(r.pos[0], r.pos[2], -r.pos[1])
-		p.origin_offset = Vector3.ZERO
+		var eye: Array = r.get("eye", [0, 0, 0])  # where the picture is taken, away from the middle when something stands there
+		p.origin_offset = Vector3(eye[0], eye[2], -eye[1])
 		p.box_projection = bool(r.inside)
 		p.interior = bool(r.inside)
 		p.ambient_mode = ReflectionProbe.AMBIENT_DISABLED

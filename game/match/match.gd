@@ -900,8 +900,6 @@ func _client_tick(dt: float) -> void:
 		if _pending.size() > 120:
 			_pending.pop_front()
 	correction *= exp(-12.0 * dt)
-	for id: int in projectiles.keys():
-		pass
 
 
 func render_tick() -> float:

@@ -20,6 +20,7 @@ extends Node3D
 @export var field: LightField  ## baked light for everything that moves
 
 var nav: RID
+var _gates := {}  ## Zombies: id of a closed door -> [its collision shape, the patch of floor below it]
 
 
 func _ready() -> void:
@@ -27,6 +28,42 @@ func _ready() -> void:
 	NavigationServer3D.map_set_cell_size(nav, 0.15)
 	NavigationServer3D.map_set_cell_height(nav, 0.1)
 	NavigationServer3D.map_set_edge_connection_margin(nav, 0.3)
+	for u: Dictionary in uses:
+		if u.kind == "door":
+			_gate(u)
+
+
+## A closed door stops people, shots and paths. The navigation mesh is baked with all doors shut; opening one adds the missing piece of floor.
+func _gate(u: Dictionary) -> void:
+	var body := StaticBody3D.new()
+	body.collision_mask = 0
+	body.set_meta("surface", "metal")
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(2.5, 2.7, 0.24)
+	cs.shape = box
+	cs.position.y = 1.35
+	body.add_child(cs)
+	body.transform = Transform3D(Basis(Vector3.UP, u.get("yaw", 0.0)), u.get("at", u.pos))
+	add_child(body)
+	var nm := NavigationMesh.new()
+	nm.cell_size = 0.15
+	nm.cell_height = 0.1
+	nm.vertices = PackedVector3Array([Vector3(-0.7, 0.2, -0.7), Vector3(0.7, 0.2, -0.7), Vector3(0.7, 0.2, 0.7), Vector3(-0.7, 0.2, 0.7)])
+	nm.add_polygon(PackedInt32Array([0, 1, 2, 3]))
+	var patch := NavigationRegion3D.new()
+	patch.navigation_mesh = nm
+	patch.enabled = false
+	patch.transform = body.transform
+	add_child(patch)
+	_gates[u.id] = [cs, patch]
+
+
+func open_gate(id: String) -> void:
+	if _gates.has(id):
+		_gates[id][0].set_deferred("disabled", true)
+		_gates[id][1].enabled = true
+		_gates.erase(id)
 
 
 func path(from: Vector3, to: Vector3) -> PackedVector3Array:

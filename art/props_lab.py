@@ -47,7 +47,7 @@ def cryo(open_=False, seed=0):
     w, d, h = 0.98, 0.88, 2.30
     side = [(-d / 2, 0.16), (-d / 2 + 0.08, 0.06), (d / 2, 0.06), (d / 2, h - 0.05), (-d / 2 + 0.24, h), (-d / 2 + 0.06, h - 0.18)]
     g = [prism(side, w, "paint", c="#8fa1a8", axis="x", bevel=0.03, seg=2), box((w + 0.06, d + 0.04, 0.08), "steel", (0, 0, 0.04), c="#4a555a", bevel=0.01), *[box((0.05, d - 0.14, h - 0.5), "steel", (s * (w / 2 + 0.01), 0.02, h / 2), c="#4f5a5f", bevel=0.01) for s in (-1, 1)]]
-    door = [box((0.70, 0.06, 1.84), "panel", (0, 0, 0), c="#a7b6bb", bevel=0.04, seg=2), box((0.42, 0.02, 0.86), "smooth:glow=0.15" if open_ else "smooth:glow=1.5", (0, -0.034, 0.28), c="#9fe6ff", bevel=0.008), box((0.50, 0.018, 0.94), "steel", (0, -0.030, 0.28), c="#39444a", bevel=0.01), box((0.05, 0.05, 0.34), "steel", (0.29, -0.05, -0.32), c="#39444a", bevel=0.01)]
+    door = [box((0.70, 0.06, 1.84), "panel", (0, 0, 0), c="#a7b6bb", bevel=0.04, seg=2), box((0.42, 0.02, 0.86), "smooth:glow=0.10" if open_ else "smooth:glow=0.55", (0, -0.034, 0.28), c="#9fe6ff", bevel=0.008), box((0.50, 0.018, 0.94), "steel", (0, -0.030, 0.28), c="#39444a", bevel=0.01), box((0.05, 0.05, 0.34), "steel", (0.29, -0.05, -0.32), c="#39444a", bevel=0.01)]
     g += [p.at((-0.35, -d / 2 - 0.02, 1.17), (0, 0, -62 if open_ else 0)).at((0.0, 0, 0)) if open_ else p.at((0, -d / 2 - 0.02, 1.17)) for p in ([q.at((0.35, 0, 0)) for q in door] if open_ else door)]
     if open_:
         g += [box((0.66, 0.02, 1.78), "smooth", (0, -d / 2 - 0.004, 1.17), c="#0b1014", bevel=0)]
@@ -224,3 +224,91 @@ def restraint():
         for z, bend in ((1.95, 0.5), (0.55, 0.2)):
             g += [pipe([(s * 0.64, 0.3, z), (s * 0.45, 0.15, z + bend * 0.2), (s * 0.30, -0.15, z - bend * 0.4)], 0.035, "steel", 6, 0.1, 3, c="#8b9497"), lathe([(0.10, -0.04), (0.125, -0.04), (0.125, 0.04), (0.10, 0.04), (0.10, -0.04)], "steel", (s * 0.28, -0.2, z - bend * 0.45), (70, 20 * s, 0), seg=12, arc=250, c="#9aa3a6")]
     return Prop(g, [((1.7, 0.6, 2.9), (0, 0.3, 1.45), 0)])
+
+
+@lru_cache(None)
+def nitrogen(h=3.3):
+    """Frosted storage vessel for the cold rooms."""
+    g = [lathe([(0.0, 0.34), (0.45, 0.38), (0.66, 0.55), (0.70, 0.85), (0.70, h - 0.5), (0.60, h - 0.18), (0.30, h), (0, h)], "snow", seg=22, c="#c3d4da"), *[box((0.10, 0.10, 0.62), "steel", (math.cos(a) * 0.52, math.sin(a) * 0.52, 0.31), (0, 0, math.degrees(a)), c="#5d696e", bevel=0.01) for a in np.radians([45, 135, 225, 315])], _ring(0.70, 0.03, 1.1, 0.10, "paint", "#2d5f86", 22), _ring(0.70, 0.03, h - 0.75, 0.10, "paint", "#2d5f86", 22)]
+    g += [pipe([(0, 0, h - 0.05), (0, 0, h + 0.35), (0, 0.9, h + 0.35)], 0.06, "snow", 8, 0.2), cyl(0.10, 0.05, "smooth", (0, -0.72, 1.55), (90, 0, 0), seg=14, c=CHALK), pipe([(0.25, -0.66, 1.2), (0.25, -0.82, 1.2), (0.25, -0.82, 0.3), (0.25, -0.4, 0.2)], 0.03, "steel", 6, 0.08), cyl(0.07, 0.03, "paint", (0.25, -0.90, 1.0), (90, 0, 0), seg=10, c=RED)]
+    return Prop(g, [((1.3, 1.3, h), (0, 0, h / 2), 0)])
+
+
+@lru_cache(None)
+def folding(c="#6f8a80", seed=0):
+    """Three-part hospital screen."""
+    r = np.random.default_rng(seed)
+    g, sol, x, y, a = [], [], -0.95, 0.0, 0.0
+    for k in range(3):
+        a = (18, -24, 16)[k] + r.normal() * 5
+        dx, dy = math.cos(math.radians(a)) * 0.68, math.sin(math.radians(a)) * 0.68
+        cx, cy = x + dx / 2, y + dy / 2
+        g += [box((0.64, 0.012, 1.30), "canvas", (cx, cy, 1.05), (0, 0, a), c=c, bevel=0), *[cyl(0.014, 1.75, "steel", (px, py, 0.9), seg=6) for px, py in ((x, y), (x + dx, y + dy))], beam((x, y, 1.74), (x + dx, y + dy, 1.74), 0.022, 0.022, "steel"), beam((x, y, 0.38), (x + dx, y + dy, 0.38), 0.022, 0.022, "steel")]
+        sol.append(((0.68, 0.06, 1.75), (cx, cy, 0.875), a))
+        x, y = x + dx, y + dy
+    return Prop(g, sol, "fabric")
+
+
+@lru_cache(None)
+def counter(w=3.0, d=1.6, c="#3d4f52"):
+    """Reception or nurses' station: a U open to +Y."""
+    g, sol = [], []
+    for size, loc in (((w, 0.55, 1.06), (0, -d / 2 + 0.275, 0.53)), ((0.55, d - 0.55, 1.06), (-w / 2 + 0.275, 0.275, 0.53)), ((0.55, d - 0.55, 1.06), (w / 2 - 0.275, 0.275, 0.53))):
+        g += [box((size[0] - 0.05, size[1] - 0.05, size[2]), "panel", loc, c=c, bevel=0.012, drop="-z"), box((size[0], size[1], 0.05), "smooth", (loc[0], loc[1], 1.085), c="#1f2528", bevel=0.01), box((size[0] - 0.02, size[1] - 0.02, 0.09), "smooth", (loc[0], loc[1], 0.045), c=DARK, bevel=0, drop="-z")]
+        sol.append(((size[0], size[1], 1.1), (loc[0], loc[1], 0.55), 0))
+    g += [box((w - 0.3, 0.012, 0.03), "smooth:glow=6", (0, -d / 2 + 0.016, 0.90), c="#ffb46a", bevel=0)]
+    return Prop(g, sol, "wood")
+
+
+@lru_cache(None)
+def surgical():
+    """Theatre lamp hanging from the ceiling at z = 0, three heads pointing down."""
+    g = [cyl(0.13, 0.06, "smooth", (0, 0, -0.03), seg=14, c=CHALK), cyl(0.03, 0.9, "steel", (0, 0, -0.45), seg=8)]
+    for a in (20, 150, 265):
+        c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+        g += [pipe([(0, 0, -0.85), (c * 0.5, s * 0.5, -0.85), (c * 0.75, s * 0.75, -1.05)], 0.022, "steel", 6, 0.1), lathe([(0.0, -0.06), (0.20, -0.055), (0.22, 0.0), (0.12, 0.08), (0, 0.10)], "smooth", (c * 0.78, s * 0.78, -1.12), seg=16, c=CHALK), cyl(0.17, 0.012, "smooth:glow=24", (c * 0.78, s * 0.78, -1.185), seg=14, c="#f2fbff")]
+    return Prop(g)
+
+
+def chamber(h=4.2, light="#ff7a2e"):
+    """The broken vessel that held Subject Zero. Front -Y; radius 1.5 m."""
+    g = [lathe([(1.75, 0), (1.75, 0.16), (1.58, 0.20), (1.58, 0.62), (1.40, 0.70), (0, 0.72)], "steel", seg=32, c="#465157"), lathe([(0, h - 0.7), (1.40, h - 0.7), (1.58, h - 0.6), (1.58, h - 0.15), (1.2, h), (0, h)], "steel", seg=32, c="#465157"), cyl(1.15, 0.02, "smooth:glow=5", (0, 0, 0.735), seg=28, c=light), cyl(1.0, 0.02, "smooth:glow=3", (0, 0, h - 0.71), seg=28, c=light)]
+    for a in (15, 60, 120, 165, 205, 335):
+        c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+        g += [box((0.16, 0.10, h - 1.3), "paint", (c * 1.42, s * 1.42, h / 2), (0, 0, a), c="#5d6a6f", bevel=0.015)]
+    r = np.random.default_rng(4)
+    for k in range(30):  # teeth of armoured glass left in the frame, and shards in front of it
+        a = math.radians(200 + k * 140 / 30)
+        q = r.uniform(0.15, 0.7)
+        g.append(box((0.17, 0.02, q), "smooth:glow=0.12", (math.cos(a) * 1.30, math.sin(a) * 1.30, 0.72 + q / 2), (r.uniform(-12, 12), r.uniform(-14, 14), math.degrees(a) + 90), c="#a9c8c4", bevel=0, taper=(0.15, 1)))
+    for k in range(16):
+        g.append(box((r.uniform(0.08, 0.3), r.uniform(0.05, 0.16), 0.02), "smooth:glow=0.1", (r.normal() * 0.9, -1.9 - abs(r.normal()) * 0.8, 0.012), (0, 0, r.uniform(0, 180)), c="#a9c8c4", bevel=0))
+    for s in (-1, 1):  # torn restraint arms and supply hoses
+        g += [pipe([(s * 1.1, 0.6, 2.9), (s * 0.7, 0.2, 2.5), (s * 0.55, -0.5, 1.9), (s * 0.9, -0.9, 1.5)], 0.06, "steel", 8, 0.3, 4, c="#8b9497"), lathe([(0.15, -0.06), (0.19, -0.06), (0.19, 0.06), (0.15, 0.06), (0.15, -0.06)], "steel", (s * 0.95, -1.0, 1.42), (60, 30 * s, 0), seg=14, arc=230, c="#9aa3a6"), pipe([(s * 0.8, 1.2, h - 0.1), (s * 0.8, 1.4, h + 0.7), (s * 0.8, 1.9, h + 0.9)], 0.12, "rubber", 8, 0.3)]
+    return Prop(g, [((2.5, 2.5, h), (0, 0, h / 2), 0), ((2.5, 2.5, h), (0, 0, h / 2), 45)])
+
+
+@lru_cache(None)
+def breach(seed=0, r0=0.75):
+    """Where something dug itself out of the floor: lifted slabs around loose earth. Low enough to walk over."""
+    r = np.random.default_rng(seed)
+    g = [blob((r0 * 2.0, r0 * 1.8, 0.16), "dirt", (0, 0, 0.0), e=(1, 1), seg=(14, 5), noise=0.05, seed=seed, c="#3a322a")]
+    for k in range(9):
+        a = math.radians(k * 40 + r.uniform(-10, 10))
+        q = r0 * r.uniform(0.95, 1.15)
+        g.append(box((r.uniform(0.34, 0.55), r.uniform(0.28, 0.42), 0.07), "concrete", (math.cos(a) * q, math.sin(a) * q, 0.07), (0, -r.uniform(10, 24), math.degrees(a) + r.uniform(-14, 14)), bevel=0.008, tint=0.8))
+    for k in range(7):
+        a, q = r.uniform(0, 6.28), r0 * r.uniform(1.15, 1.9)
+        g.append(box(tuple(r.uniform(0.05, 0.16, 3)), "concrete", (math.cos(a) * q, math.sin(a) * q, 0.04), tuple(r.uniform(0, 90, 3)), bevel=0.01, tint=0.85))
+    return Prop(g)
+
+
+@lru_cache(None)
+def seats(n=4, c="#39464a"):
+    """Waiting-room bench."""
+    w = n * 0.56
+    g = [box((w, 0.06, 0.06), "steel", (0, 0.02, 0.34), bevel=0.006)] + [box((0.05, 0.5, 0.05), "steel", (s * (w / 2 - 0.2), 0, 0.03), bevel=0.005) for s in (-1, 1)] + [box((0.05, 0.05, 0.3), "steel", (s * (w / 2 - 0.2), 0.02, 0.18), bevel=0.005) for s in (-1, 1)]
+    for i in range(n):
+        x = (i - (n - 1) / 2) * 0.56
+        g += [box((0.50, 0.46, 0.05), "smooth", (x, -0.02, 0.42), c=c, bevel=0.02, seg=2), box((0.50, 0.05, 0.42), "smooth", (x, 0.24, 0.68), (-12, 0, 0), c=c, bevel=0.02, seg=2)]
+    return Prop(g, [((w, 0.5, 0.45), (0, 0, 0.23), 0), ((w, 0.10, 0.9), (0, 0.24, 0.45), 0)], "metal")
