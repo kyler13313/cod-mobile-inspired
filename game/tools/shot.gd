@@ -84,8 +84,10 @@ func _map(a: PackedStringArray) -> void:
 		cam.look_at_from_position(Vector3(v[0], v[2], -v[1]), Vector3(v[3], v[5], -v[4]))
 		if a[1] == "-":
 			continue
-		for f in 8 if i == 0 else 2:
-			await get_tree().process_frame
+		for small: bool in [true, false]:  # reflections and shaders get ready on small, cheap frames
+			get_viewport().scaling_3d_scale = 0.2 if small else 1.0
+			for f in (7 if i == 0 else 1) if small else 1:
+				await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s_%d.png" % [a[1], i])
 		print("%d: %d draw calls, %d k triangles" % [i, RenderingServer.viewport_get_render_info(get_viewport().get_viewport_rid(), RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), RenderingServer.viewport_get_render_info(get_viewport().get_viewport_rid(), RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) / 1000])

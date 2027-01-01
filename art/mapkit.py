@@ -1014,6 +1014,39 @@ def write(out, m, obs, thin, probes):
     open(f"{out}/mesh.bin", "wb").write(B.data)
     json.dump(doc, open(f"{out}/map.json", "w"), separators=(",", ":"), default=lambda o: o.tolist() if hasattr(o, "tolist") else float(o))
     print(f"  wrote {len(B.data) / 1e6:.1f} MB", flush=True)
+    mend(out)
+
+
+def mend(folder):
+    """Corners hidden inside other parts catch no light and would paint whole faces black. Each takes over from lit corners nearby that face its way."""
+    from scipy.spatial import cKDTree
+    doc = json.load(open(f"{folder}/map.json"))
+    b = np.fromfile(f"{folder}/mesh.bin", np.uint8)
+    vx = [r for r in doc["meshes"] if r["lit"] == "vx"]
+    get = lambda r, k, w: b[r[k][0]:r[k][0] + r[k][1]].view(np.float32).reshape(-1, w)
+    col = lambda k, w=3: np.concatenate([get(r, k, w) for r in vx])
+    at = np.concatenate([col("pos"), col("nrm")], 1)
+    val = np.concatenate([col("light"), col("ratio"), col("col", 4)[:, 3:]], 1)
+    lum = val[:, :3] @ np.array([0.3, 0.59, 0.11], np.float32)
+    # one fairly bright corner speaks for its surroundings: 35 cm, facing the same way
+    side = np.argmax(np.abs(at[:, 3:]), 1)
+    cell = np.concatenate([np.floor(at[:, :3] / 0.35), (side * 2 + (at[np.arange(len(at)), 3 + side] > 0))[:, None]], 1).astype(np.int64)
+    _, cell = np.unique(cell, axis=0, return_inverse=True)
+    order = np.lexsort((lum, cell.ravel()))
+    n = np.bincount(cell.ravel())
+    rep = order[np.cumsum(n) - 1 - n // 4]
+    d, i = cKDTree(at[rep]).query(at, k=24, distance_upper_bound=2.5, workers=-1)
+    near = np.append(lum[rep], 0)[i]
+    good = np.quantile(near, 0.7, axis=1)
+    bad = np.flatnonzero((lum < 0.06 * good) & (good > 0.002))
+    w = np.where(near[bad] > 0.3 * good[bad, None], 1 / (np.where(np.isfinite(d[bad]), d[bad], 9) + 0.05) ** 2, 0)
+    val[bad] = np.einsum("nk,nkc->nc", w / w.sum(1, keepdims=True), np.append(val[rep], np.zeros((1, 7), val.dtype), 0)[i[bad]])
+    o = 0
+    for r in vx:
+        get(r, "light", 3)[:], get(r, "ratio", 3)[:], get(r, "col", 4)[:, 3] = val[o:o + r["n"], :3], val[o:o + r["n"], 3:6], val[o:o + r["n"], 6]
+        o += r["n"]
+    b.tofile(f"{folder}/mesh.bin")
+    print(f"  {len(bad)} of {len(lum)} prop corners were buried and took over light from their surroundings", flush=True)
 
 
 def g3(p):
