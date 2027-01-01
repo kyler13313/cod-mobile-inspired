@@ -1,0 +1,7 @@
+.godot/
+*.import~
+/build/
+__pycache__/
+*.blend1
+*.keystore
+art/.cache/
