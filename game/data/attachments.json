@@ -1,0 +1,15 @@
+{
+"reflex":     {"name":"Reflex Sight","slot":"optic","sight":31,"level":2,"mods":{"zoom":0.96,"ads":1.02},"reticle":0,"desc":"Open dot sight. Clean picture, no magnification."},
+"holo":       {"name":"Holographic Sight","slot":"optic","sight":38,"level":4,"mods":{"zoom":0.92,"ads":1.04},"reticle":1,"desc":"Ring and dot in a protected housing."},
+"prism":      {"name":"3x Prism","slot":"optic","sight":41,"level":8,"mods":{"zoom":0.52,"ads":1.16},"reticle":2,"scope":0.62,"desc":"Three-power optic for medium lanes."},
+"scope":      {"name":"8x Scope","slot":"optic","sight":46,"level":10,"mods":{"zoom":0.30,"ads":1.22},"reticle":3,"scope":0.5,"only":["sniper","marksman"],"desc":"Long-range glass. Hold breath to steady."},
+"suppressor": {"name":"Suppressor","slot":"muzzle","level":3,"mods":{"range":0.84,"ads":1.05,"recoil":0.94},"silent":true,"desc":"Keeps you off the radar and hides the flash."},
+"comp":       {"name":"Compensator","slot":"muzzle","level":6,"mods":{"recoil":0.80,"ads":1.06},"desc":"Cuts climb at the cost of handling."},
+"vgrip":      {"name":"Vertical Grip","slot":"under","level":5,"mods":{"recoil":0.86,"move":0.99},"desc":"Steadier automatic fire."},
+"agrip":      {"name":"Angled Grip","slot":"under","level":7,"mods":{"ads":0.86},"desc":"Brings sights up faster."},
+"laser":      {"name":"Laser Module","slot":"side","level":9,"mods":{"hip":0.68},"desc":"Tightens hip fire."},
+"extmag":     {"name":"Extended Magazine","slot":"mag","level":6,"mods":{"mag":1.4,"reload":1.10,"ads":1.03},"desc":"Forty percent more rounds before the reload."},
+"fastmag":    {"name":"Quick Pull","slot":"mag","level":11,"mods":{"reload":0.80},"desc":"A pull tab that shortens every reload."},
+"light":      {"name":"Skeleton Stock","slot":"stock","level":8,"mods":{"move":1.03,"ads":0.94,"recoil":1.08},"desc":"Less weight, more movement, more kick."},
+"heavy":      {"name":"Braced Stock","slot":"stock","level":12,"mods":{"recoil":0.90,"bloom":0.8,"move":0.98},"desc":"Anchors the rifle into the shoulder."}
+}

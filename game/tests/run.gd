@@ -1,0 +1,524 @@
+extends Node
+## Automated checks. Run all with:  godot --headless --path game res://tests/run.tscn
+## or some groups with:             ... res://tests/run.tscn -- units guns
+## Everything is simulated faster than real time: more ticks per second, each one still worth 1/60 s.
+
+var groups := {"units": _units, "moves": _moves, "guns": _guns, "tdm": _mode.bind("tdm"), "dom": _mode.bind("dom"), "snd": _mode.bind("snd"), "ffa": _mode.bind("ffa"), "gun": _mode.bind("gun"), "zombies": _zombies, "rules": _rules, "probe": _probe}
+var fails := 0
+var checks := 0
+
+
+func _ready() -> void:
+	var want := OS.get_cmdline_user_args()
+	await get_tree().process_frame
+	_speed(16)
+	for g: String in groups:
+		if (want.is_empty() and g != "probe") or g in want:
+			var t := Time.get_ticks_msec()
+			await groups[g].call()
+			print("  %s: %.1f s" % [g, (Time.get_ticks_msec() - t) / 1000.0])
+	print("%d checks, %d failed" % [checks, fails])
+	get_tree().quit(1 if fails else 0)
+
+
+func _speed(k: int) -> void:
+	Engine.max_fps = 0
+	Engine.physics_ticks_per_second = 60 * k
+	Engine.time_scale = k
+	Engine.max_physics_steps_per_frame = 64
+
+
+func ok(cond: bool, what: String) -> void:
+	checks += 1
+	if not cond:
+		fails += 1
+		printerr("  FAIL ", what)
+
+
+func near(a: float, b: float, tol: float, what: String) -> void:
+	ok(absf(a - b) <= tol, "%s: %.3f, expected %.3f" % [what, a, b])
+
+
+# ---------------------------------------------------------------- pure functions
+
+func _units() -> void:
+	# wire format
+	var c := Cmd.new()
+	c.seq = 70000
+	c.mx = -0.5
+	c.my = 1.0
+	c.yaw = 4.2
+	c.pitch = -0.7
+	c.btn = Cmd.FIRE | Cmd.MOUNT
+	c.slot = 1
+	c.rt = 123456
+	var q := c.quantized()
+	ok(q.seq == c.seq and q.btn == c.btn and q.slot == 1 and q.rt == c.rt, "command survives the wire")
+	near(q.yaw, 4.2, 0.0002, "yaw precision")
+	near(q.pitch, -0.7, 0.0002, "pitch precision")
+	ok(q.quantized().yaw == q.yaw and q.quantized().mx == q.mx, "quantising twice changes nothing")
+	# join codes
+	for ip: String in ["192.168.43.1", "192.168.0.255", "10.215.173.1", "172.16.4.77"]:
+		for off in 4:
+			ok(Lan.decode(Lan.encode(ip, off)) == [ip, off], "join code for " + ip)
+	ok(Lan.encode("192.168.1.20", 0).length() == 5, "home networks get a five character code")
+	var caught := 0
+	for i in 200:
+		var code := Lan.encode("192.168.%d.%d" % [randi() % 256, randi() % 256], 0)
+		var j := randi() % 5
+		var ch := Lan.ALPHABET[(Lan.ALPHABET.find(code[j]) + 1 + randi() % 30) % 32]
+		caught += int(Lan.decode(code.substr(0, j) + ch + code.substr(j + 1)).is_empty())
+	ok(caught > 190, "mistyped codes are caught (%d of 200)" % caught)
+	ok(Lan.decode("HELLO WORLD") == [] and Lan.decode("") == [], "nonsense codes are refused")
+	# loadouts from outside are cleaned
+	var bad := Data.clean_loadout({"primary": "nullarc", "secondary": "corvid", "primary_att": {"optic": "suppressor", "muzzle": 4}, "lethal": "flash", "primary_camo": "../../x"})
+	ok(bad.primary == "corvid" and bad.secondary == "warden" and bad.primary_att == {} and bad.lethal == "frag" and bad.primary_camo == "none", "illegal loadout is repaired")
+	ok(Data.clean_loadout(null).primary == "corvid", "missing loadout gets a default")
+	ok(Data.clean_name("  \n\t ") == "Operator" and Data.clean_name("abcdefghijklmnopqrstuvwxyz").length() == 16, "names are trimmed")
+	# weapon table sanity
+	for id: String in Data.weapons:
+		var w := Data.stats(id)
+		ok(w.interval > 0 and w.mag > 0 and w.dmg[0] >= w.dmg[1] and w.reload_empty >= w.reload, "weapon table: " + id)
+		if not w["class"] in ["launcher", "wonder"]:
+			var shots := ceili(100.0 / (w.dmg[0] * w.get("pellets", 1)))
+			var ttk: float = (shots - 1) * w.interval
+			ok(ttk <= 0.95, "%s kills in %.2f s" % [id, ttk])
+	var slow := Data.stats("corvid", {"optic": "scope"})
+	ok(slow.att == {}, "a sniper scope does not fit a rifle")
+	near(Data.stats("corvid", {"mag": "extmag"}).mag, 42, 0.01, "extended magazine")
+	# saves: a damaged file falls back to the previous one
+	var f := "user://test_store.json"
+	Store.write(f, {"a": 1})
+	Store.write(f, {"a": 2})
+	ok(Store.read(f).a == 2, "store reads back")
+	var h := FileAccess.open(f, FileAccess.WRITE)
+	h.store_string("{\"sum\":\"x\",\"bo")
+	h.close()
+	ok(Store.read(f).a == 1, "damaged save falls back to the backup")
+	for s: String in [f, f + ".bak"]:
+		DirAccess.remove_absolute(s)
+	# progress merge: counters never lose or double count
+	var p := Profile
+	var keep: Dictionary = p.v
+	p.v = p.blank()
+	p.v.xp = {"phone": 500, "tablet": 100}
+	p.merge({"xp": {"phone": 300, "tablet": 900}, "stamp": 0})
+	ok(p.xp() == 1400, "profiles merge without loss")
+	p.merge({"xp": {"phone": 300, "tablet": 900}, "stamp": 0})
+	ok(p.xp() == 1400, "merging twice changes nothing")
+	p.v = keep
+	ok(p.level_of(0) == 1 and p.level_of(10_000_000) == 30, "level bounds")
+
+
+# ---------------------------------------------------------------- one soldier under a microscope
+
+class Puppet:
+	var c := Cmd.new()
+	func sample(a: Actor) -> Cmd:
+		var n := Cmd.new()
+		n.mx = c.mx
+		n.my = c.my
+		n.yaw = fposmod(c.yaw, TAU)
+		n.pitch = c.pitch
+		n.btn = c.btn
+		n.slot = c.slot
+		n.seq = a.last_seq + 1
+		return n
+
+
+func _solo(mode := "tdm", extra := {}) -> Match:
+	var cfg := {"mode": mode, "map": "test", "seed": 7, "fast": true, "diff": 1, "bots": true, "size": 2, "time": 600.0} 
+	cfg.merge(extra, true)
+	var m := Match.create(cfg, true)
+	add_child(m)
+	m.setup(TestYard.make(mode == "zombies"))
+	m.add_actor({"id": 1, "name": "Tester", "team": 1 if mode != "ffa" and mode != "gun" else 0, "bot": false, "peer": 1, "loadout": {}})
+	m.local_id = 1
+	m.controls = Puppet.new()
+	return m
+
+
+func _ticks(n: int) -> void:
+	for i in n:
+		await get_tree().physics_frame
+
+
+func _live(m: Match) -> void:
+	await _ticks(3)
+	m.begin()
+	while m.phase != Match.Phase.LIVE:
+		await get_tree().physics_frame
+	await _ticks(20)
+
+
+func _moves() -> void:
+	var m := _solo()
+	await _live(m)
+	var a := m.me()
+	var p: Puppet = m.controls
+	p.c.yaw = -PI / 2
+	a.global_position = Vector3(-21, 0.02, 13)
+	await _ticks(10)
+	ok(a.move == Actor.Move.IDLE and a.is_on_floor(), "stands still")
+	p.c.my = 1
+	await _ticks(40)
+	near(Vector2(a.velocity.x, a.velocity.z).length(), Actor.SPEED[0] * a.gun.stats.move, 0.05, "walking speed")
+	p.c.btn = Cmd.SPRINT
+	await _ticks(30)
+	ok(a.move == Actor.Move.SPRINT, "sprints")
+	p.c.btn = Cmd.SPRINT | Cmd.TAC
+	await _ticks(20)
+	ok(a.move == Actor.Move.TAC and a.velocity.length() > 7.5, "tactical sprint is faster")
+	p.c.btn = Cmd.SPRINT | Cmd.FIRE
+	await _ticks(1)
+	var had := a.gun.ammo()
+	await _ticks(2)
+	ok(a.gun.ammo() == had, "cannot fire the instant a sprint ends")
+	await _ticks(25)
+	ok(a.gun.ammo() < had and a.move == Actor.Move.WALK, "firing breaks the sprint")
+	p.c.btn = 0
+	p.c.my = 0
+	a.global_position = Vector3(-21, 0.02, 13)
+	await _ticks(70)
+	p.c.my = 1
+	p.c.btn = Cmd.SPRINT
+	await _ticks(30)
+	p.c.btn = Cmd.SPRINT | Cmd.CROUCH
+	await _ticks(3)
+	ok(a.move == Actor.Move.SLIDE and a.velocity.length() > 8.0, "slide out of a sprint")
+	var x := a.global_position.x
+	await _ticks(60)
+	ok(a.move != Actor.Move.SLIDE and a.stance == Actor.LOW and a.global_position.x - x > 3.5, "slide ends crouched after some metres (%.1f)" % (a.global_position.x - x))
+	p.c.btn = Cmd.PRONE
+	p.c.my = 0
+	await _ticks(40)
+	ok(a.stance == Actor.FLAT and a.height < 0.7, "goes prone")
+	p.c.btn = Cmd.JUMP
+	await _ticks(1)
+	p.c.btn = 0
+	await _ticks(50)
+	ok(a.stance == Actor.STAND and a.height > 1.79, "jump key stands up first")
+	p.c.btn = Cmd.JUMP
+	await _ticks(2)
+	p.c.btn = 0
+	var top := 0.0
+	for i in 50:
+		await get_tree().physics_frame
+		top = maxf(top, a.global_position.y)
+	near(top, 0.93, 0.12, "jump height")
+	ok(a.move != Actor.Move.AIR, "lands")
+	# lean is stopped by a wall
+	p.c.btn = Cmd.LEAN_R
+	await _ticks(20)
+	ok(a.lean > 0.95, "leans right in the open")
+	p.c.btn = Cmd.SPRINT
+	p.c.my = 1
+	a.global_position = Vector3(-21, 0.02, 13)
+	await _ticks(20)
+	ok(absf(a.lean) < 0.01, "sprinting cancels leaning")
+	# climbs a chest-high block: the 1.1 m box at (-12, 6)
+	a.global_position = Vector3(-14.5, 0.02, 6)
+	p.c.btn = 0
+	await _ticks(45)
+	p.c.btn = Cmd.JUMP
+	var rose := false
+	for i in 40:
+		await get_tree().physics_frame
+		rose = rose or a.move == Actor.Move.MANTLE
+	ok(rose and a.global_position.y > 1.0, "mantles a chest-high block (y %.2f)" % a.global_position.y)
+	# every state has rules, and no state allows an undefined combination
+	for s: int in Actor.Move.values():
+		ok(Actor.RULES.has(s), "rules exist for state %d" % s)
+	ok(Actor.RULES[Actor.Move.TAC] & Actor.MAY_RELOAD == 0 and Actor.RULES[Actor.Move.SPRINT] & Actor.MAY_RELOAD, "reload while sprinting, not while tactical sprinting")
+	# replay: same commands from the same state end in the same place
+	p.c.btn = Cmd.SPRINT
+	p.c.my = 1
+	p.c.yaw = -PI / 2
+	a.global_position = Vector3(-21, 0.02, 13)
+	await _ticks(5)
+	var s0 := a.save_state()
+	var list := []
+	for i in 30:
+		var k := Cmd.new()
+		k.my = 1
+		k.yaw = -PI / 2 + i * 0.01
+		k.btn = Cmd.SPRINT if i < 15 else Cmd.CROUCH | Cmd.SPRINT
+		k.seq = i
+		list.append(k.quantized())
+	a.muted = true
+	for k: Cmd in list:
+		a.step(k, 1.0 / 60)
+	var end := a.global_position
+	a.load_state(s0)
+	for k: Cmd in list:
+		a.step(k, 1.0 / 60)
+	a.muted = false
+	ok(end.distance_to(a.global_position) < 0.002, "replay is repeatable (%.5f m)" % end.distance_to(a.global_position))
+	m.free()
+
+
+func _guns() -> void:
+	var m := _solo()
+	m.add_actor({"id": 2, "name": "Dummy", "team": 2, "bot": false, "peer": 99, "loadout": {}})
+	await _live(m)
+	var a := m.me()
+	var d := m.actors[2]
+	var p: Puppet = m.controls
+	var place := func(dist: float) -> void:
+		a.global_position = Vector3(-20, 0.02, 14)
+		d.global_position = Vector3(-20 + dist, 0.02, 14)
+		d.prev_pos = d.global_position
+		p.c.yaw = -PI / 2
+		d.hp = 100
+		d.spawn_guard = 0
+	place.call(10.0)
+	p.c.pitch = -0.045
+	p.c.btn = Cmd.ADS
+	await _ticks(30)
+	near(a.gun.ads, 1.0, 0.001, "aims down sights")
+	p.c.btn = Cmd.ADS | Cmd.FIRE
+	await _ticks(2)
+	p.c.btn = Cmd.ADS
+	await _ticks(2)
+	near(100 - d.hp, 27, 0.5, "one rifle round to the chest at ten metres")
+	await _ticks(20)
+	p.c.btn = Cmd.ADS | Cmd.FIRE
+	var t := 0
+	while d.alive() and t < 120:
+		await get_tree().physics_frame
+		t += 1
+	ok(not d.alive() and t < 30, "rifle kills in %d ticks" % t)
+	ok(a.kills == 1 and a.score >= 100 and m.team_score[1] == 1, "kill is credited")
+	p.c.btn = 0
+	await _ticks(5)
+	var had := a.gun.ammo()
+	var spare: int = a.gun.item().reserve
+	p.c.btn = Cmd.RELOAD
+	await _ticks(2)
+	p.c.btn = 0
+	ok(a.gun.state == Arsenal.RELOAD, "reloading")
+	await _ticks(int(a.gun.stats.reload * 60) + 5)
+	ok(a.gun.ammo() == 30 and a.gun.item().reserve == spare - (30 - had), "reload moves the right number of rounds")
+	p.c.slot = 1
+	await _ticks(45)
+	ok(a.gun.stats.id == "warden" and a.gun.state == Arsenal.READY, "switches to the sidearm")
+	# semi-automatic: holding the trigger fires once
+	had = a.gun.ammo()
+	p.c.btn = Cmd.FIRE
+	await _ticks(40)
+	ok(a.gun.ammo() == had - 1, "sidearm fires once per press")
+	p.c.btn = 0
+	p.c.slot = 0
+	await _ticks(45)
+	# walls stop bullets
+	while not d.alive():
+		await get_tree().physics_frame
+	a.global_position = Vector3(-12, 0.02, -5)
+	d.global_position = Vector3(-4, 0.02, -5)
+	d.hp = 100
+	d.spawn_guard = 0
+	p.c.btn = Cmd.FIRE
+	await _ticks(40)
+	ok(d.hp == 100, "walls stop bullets")
+	p.c.btn = 0
+	# grenade
+	place.call(9.0)
+	p.c.pitch = 0.12
+	await _ticks(5)
+	p.c.btn = Cmd.LETHAL
+	await _ticks(3)
+	p.c.btn = 0
+	await _ticks(30)
+	ok(m.projectiles.size() == 1 and a.gun.lethal == 0, "grenade is in the air")
+	await _ticks(200)
+	ok(m.projectiles.is_empty(), "grenade went off")
+	# rewind: the target has moved on, but the shooter saw it in front of them
+	place.call(12.0)
+	d.hp = 100
+	await _ticks(4)
+	var saw := m.tick
+	d.global_position.z = 8
+	await _ticks(6)
+	ok(m.trace(a, a.eye_pos(), Vector3(1, -0.05, 0).normalized(), 60, saw).victim == d and m.trace(a, a.eye_pos(), Vector3(1, -0.05, 0).normalized(), 60).victim == null, "lag compensation rewinds the target")
+	# melee
+	place.call(1.4)
+	p.c.pitch = 0
+	p.c.btn = Cmd.MELEE
+	await _ticks(25)
+	ok(d.hp < 20 or not d.alive(), "melee hits hard")
+	m.free()
+
+
+# ---------------------------------------------------------------- whole matches played by bots
+
+func _bots(mode: String, n: int, extra := {}) -> Match:
+	var r: Dictionary = Data.meta.modes[mode]
+	var cfg := {"mode": mode, "map": "test", "seed": 11, "fast": true, "diff": 2, "bots": true, "size": n, "time": float(r.time), "score": int(r.score)}
+	cfg.merge(extra, true)
+	var m := Match.create(cfg, true)
+	add_child(m)
+	m.setup(TestYard.make(mode == "zombies"))
+	for i in n:
+		m.add_actor({"id": i + 1, "name": "Bot%d" % (i + 1), "team": 0 if r.teams == 0 else (1 if r.teams == 1 else i % 2 + 1), "bot": true, "peer": 0, "loadout": {}, "persona": i % 6})
+	return m
+
+
+func _mode(mode: String) -> void:
+	var cut: Dictionary = {"tdm": {"score": 14}, "dom": {"score": 30}, "snd": {"score": 2}, "ffa": {"score": 6}, "gun": {}}[mode]
+	var m := _bots(mode, 6, cut)
+	var got := [{}]
+	m.finished.connect(func(r: Dictionary) -> void: got[0] = r)
+	var seen := {"kills": 0, "shots": 0, "states": {}, "says": {}}
+	m.presented.connect(func(ev: int, args: Array) -> void:
+		if ev == Match.Ev.KILL: seen.kills += 1
+		if ev == Match.Ev.SHOT: seen.shots += 1
+		if ev == Match.Ev.SAY: seen.says[args[0]] = true)
+	await _ticks(3)
+	m.begin()
+	var t := 0
+	var wall := Time.get_ticks_msec()
+	while got[0].is_empty() and t < 60 * 420 and Time.get_ticks_msec() - wall < 50000:
+		await get_tree().physics_frame
+		t += 1
+		for id: int in m.actors:
+			seen.states[m.actors[id].move] = true
+	print("    %s: %d s of play, %d kills, %d shots, result %s" % [mode, t / 60, seen.kills, seen.shots, str(got[0].get("winner", "none")) + " by " + str(got[0].get("why", "-"))])
+	ok(not got[0].is_empty(), mode + " reaches a result")
+	ok(seen.kills > 3 and seen.shots > seen.kills * 2, mode + " has real fights")
+	ok(seen.states.size() >= 6, mode + " bots use the whole movement set (%d states)" % seen.states.size())
+	if mode == "gun" and got[0]:
+		ok(got[0].why == "list", "gun game is won by finishing the list")
+	if mode == "snd":
+		ok(seen.says.has("attack") and seen.says.has("round_won"), "search and destroy plays rounds")
+	m.free()
+
+
+func _zombies() -> void:
+	var m := _bots("zombies", 3, {"diff": 3})
+	await _ticks(3)
+	m.begin()
+	var mode := m.mode
+	var got := [{}]
+	m.finished.connect(func(r: Dictionary) -> void: got[0] = r)
+	var t := 0
+	var most := 0
+	var spread := 0.0
+	var wall := Time.get_ticks_msec()
+	while got[0].is_empty() and t < 60 * 300 and Time.get_ticks_msec() - wall < 50000 and mode.round_n < 6:
+		await get_tree().physics_frame
+		t += 1
+		most = maxi(most, m.horde.zeds.size())
+		if t % 30 == 0 and m.horde.zeds.size() > 3:
+			# are they strung out in a line, or spread around their target?
+			var c := Vector3.ZERO
+			for z: Horde.Zed in m.horde.zeds.values():
+				c += z.pos / m.horde.zeds.size()
+			for z: Horde.Zed in m.horde.zeds.values():
+				spread = maxf(spread, absf((z.pos - c).cross(Vector3(1, 0, 0)).y))
+	print("    zombies: round %d after %d s, at most %d alive, kills %s, down %s" % [mode.round_n, t / 60, most, str(m.actors.values().map(func(a: Actor) -> int: return a.kills)), str(mode.bleeding)])
+	ok(mode.round_n >= 2, "rounds advance")
+	ok(most >= 5, "several infected at once")
+	ok(spread > 1.0, "the horde spreads out")
+	m.free()
+
+
+## Rules that bots would rarely trigger by themselves.
+func _rules() -> void:
+	# economy, doors, perks, cache, revive and the secret in Zombies
+	var m := _solo("zombies")
+	m.add_actor({"id": 2, "name": "Friend", "team": 1, "bot": false, "peer": 99, "loadout": {}})
+	await _live(m)
+	var z := m.mode
+	var a := m.me()
+	z.rest = 9999
+	z.money[1] = 20000
+	z.use(a, "p1")
+	ok(z.perks[1] == [], "perks need power")
+	z.use(a, "pw")
+	ok(z.power and z.egg == z.Egg.CORES, "power comes on")
+	z.use(a, "p1")
+	ok(a.max_hp == 250 and z.money[1] == 17500, "perk bought and applied")
+	z.use(a, "d1")
+	ok(z.opened.has("d1") and m.horde.open_zones.has("lab"), "door opens its zone")
+	z.use(a, "w1")
+	ok(a.gun.stats.id == "sable" and z.money[1] == 17500 - 750 - 1200, "wall weapon")
+	for i in 30:
+		if z.box_state.is_empty():
+			z.use(a, "b1" if z.box == 0 else "b2")
+		z._box_step(3.7)
+		if z.box_state and z.box_state.open:
+			z.use(a, "b1" if z.box == 0 else "b2")
+	ok(z.money[1] < 10000, "supply cache charges")
+	for c: String in z.cores.duplicate():
+		z.use(a, c)
+	ok(z.egg == z.Egg.TERMINAL, "cores found")
+	z.use(a, "t")
+	ok(z.egg == z.Egg.PYLONS, "cores inserted")
+	for k: String in z.charge.keys():
+		var at: Vector3 = m.map.uses.filter(func(u: Dictionary) -> bool: return u.id == k)[0].pos
+		for i in 10:
+			var v := m.horde.spawn("walker", at + Vector3(1, 0, 1))
+			m.horde.damage(v, 99999, a, "sable", "body", v.pos)
+	ok(z.egg == z.Egg.PURGE, "pylons charged")
+	z.use(a, "t")
+	ok(z.egg == z.Egg.BOSS and m.horde.zeds.has(z.boss_id), "boss released")
+	m.horde.damage(m.horde.zeds[z.boss_id], 9999999, a, "sable", "head", Vector3.ZERO)
+	ok(z.egg == z.Egg.DONE and a.gun.stats.id == "nullarc", "secret completed and rewarded")
+	var f := m.actors[2]
+	f.spawn_guard = 0
+	m.damage(f, 500, null, "infected", "body", Vector3.ZERO)
+	ok(f.move == Actor.Move.DOWNED and f.alive(), "goes down instead of dying")
+	z.use(a, "revive:2")
+	ok(f.move != Actor.Move.DOWNED and f.hp == f.max_hp, "revived")
+	m.damage(f, 500, null, "infected", "body", Vector3.ZERO)
+	f.spawn_guard = 0
+	m.damage(f, 500, null, "infected", "body", Vector3.ZERO)
+	z._bleed(31)
+	ok(not f.alive(), "bleeds out")
+	m.free()
+	# plant and defuse
+	m = _solo("snd", {"size": 2, "score": 4})
+	m.add_actor({"id": 2, "name": "Def", "team": 2, "bot": false, "peer": 99, "loadout": {}})
+	await _live(m)
+	var s := m.mode
+	a = m.me()
+	ok(s.carrier == 1, "an attacker carries the charge")
+	a.global_position = m.map.bombs[0]
+	m.controls.c.btn = Cmd.USE
+	await _ticks(60 * 2)
+	ok(s.bomb == s.CARRIED, "planting takes time")
+	await _ticks(60 * 2 + 20)
+	ok(s.bomb == s.PLANTED, "charge planted")
+	s.use(m.actors[2], "defuse")
+	ok(m.team_score[2] == 1 and m.phase == Match.Phase.BREAK, "defusing wins the round")
+	while m.phase != Match.Phase.LIVE:
+		await get_tree().physics_frame
+	ok(s.round_n == 2 and s.bomb == s.CARRIED and m.actors[2].alive(), "next round starts clean")
+	m.free()
+	# domination capture maths
+	m = _solo("dom", {"score": 200})
+	await _live(m)
+	m.me().global_position = m.map.flags[1]
+	await _ticks(60 * 6)
+	ok(m.mode.owners[1] == 0, "capture is not instant")
+	await _ticks(60 * 2)
+	ok(m.mode.owners[1] == 1, "flag captured")
+	await _ticks(60 * 6)
+	ok(m.team_score[1] >= 1, "held flag pays")
+	m.free()
+
+
+## Not a check: prints what every bot is doing, for tuning. run.sh probe
+func _probe() -> void:
+	var m := _bots("tdm", 6)
+	await _ticks(5)
+	m.begin()
+	for s in 24:
+		await _ticks(120)
+		var line := "%4.0fs " % m.time()
+		for id: int in m.actors:
+			var a := m.actors[id]
+			var b := m.brains[id]
+			line += "| %s(%.0f,%.0f) v%.1f t%d p%d hp%d%s " % [b.plan, a.global_position.x, a.global_position.z, a.velocity.length(), b.target, b.path.size() - b.path_i, a.hp, "S" if b._visible else ""]
+		print(line)
+	m.free()

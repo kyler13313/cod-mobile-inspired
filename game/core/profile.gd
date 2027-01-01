@@ -1,0 +1,116 @@
+extends Node
+## Persistent progression: experience, weapon levels, loadouts. No currencies, no timers, no chores.
+## Experience is kept per device (a grow-only counter), so merging an offline phone with a server copy never loses or double-counts progress.
+
+signal changed
+
+const FILE := "user://profile.json"
+const MAX_LEVEL := 30
+
+var v := {}
+
+
+func _ready() -> void:
+	load_from(Store.read(FILE))
+
+
+func blank() -> Dictionary:
+	return {"version": 1, "device": Crypto.new().generate_random_bytes(8).hex_encode(), "xp": {}, "weapons": {}, "stats": {}, "loadouts": [
+		{"label": "Rifleman", "primary": "corvid", "primary_att": {"optic": "reflex"}}, {"label": "Breacher", "primary": "sable", "secondary": "warden", "tactical": "flash"}, {"label": "Overwatch", "primary": "meridian", "secondary": "magnate", "tactical": "smoke"}, {"label": "Support", "primary": "bulwark"}], "active": 0, "stamp": 0, "best_round": 0, "eggs": {}}
+
+
+func load_from(d: Variant) -> void:
+	v = blank()
+	if d is Dictionary:
+		for k: String in d:
+			if v.has(k) and (typeof(d[k]) == typeof(v[k]) or d[k] is float):
+				v[k] = d[k]
+	for i in v.loadouts.size():
+		var label: Variant = v.loadouts[i].get("label") if v.loadouts[i] is Dictionary else null
+		v.loadouts[i] = Data.clean_loadout(v.loadouts[i])
+		v.loadouts[i].label = Data.clean_name(label)
+	v.active = clampi(int(v.active), 0, v.loadouts.size() - 1)
+
+
+func save() -> void:
+	v.stamp = int(Time.get_unix_time_from_system())
+	Store.write(FILE, v)
+	changed.emit()
+
+
+func loadout() -> Dictionary:
+	return v.loadouts[v.active]
+
+
+static func _sum(counter: Dictionary) -> int:
+	var t := 0
+	for k: String in counter:
+		t += int(counter[k])
+	return t
+
+
+func xp() -> int:
+	return _sum(v.xp)
+
+
+static func xp_for(level: int) -> int:
+	return 400 * (level - 1) + 90 * (level - 1) * (level - 1)
+
+
+static func level_of(total: int) -> int:
+	var l := 1
+	while l < MAX_LEVEL and total >= xp_for(l + 1):
+		l += 1
+	return l
+
+
+func level() -> int:
+	return level_of(xp())
+
+
+func weapon_level(id: String) -> int:
+	return clampi(1 + _sum(v.weapons.get(id, {})) / 450, 1, 20)
+
+
+func add(amount: int, per_weapon: Dictionary = {}) -> void:
+	v.xp[v.device] = int(v.xp.get(v.device, 0)) + maxi(amount, 0)
+	for id: String in per_weapon:
+		var c: Dictionary = v.weapons.get_or_add(id, {})
+		c[v.device] = int(c.get(v.device, 0)) + maxi(int(per_weapon[id]), 0)
+	save()
+
+
+func has_weapon(id: String) -> bool:
+	return Data.weapons.has(id) and level() >= int(Data.weapons[id].unlock)
+
+
+func has_attachment(weapon: String, att: String) -> bool:
+	return weapon_level(weapon) >= int(Data.attachments[att].level)
+
+
+func has_camo(weapon: String, camo: String) -> bool:
+	return weapon_level(weapon) >= int(Data.meta.camos[camo].level)
+
+
+## Conflict-free merge with a copy from another device or the server. Counters take the larger value per device; the newer side wins for loadouts.
+func merge(other: Dictionary) -> void:
+	for k: String in ["xp", "stats"]:
+		_merge_counter(v[k], other.get(k, {}))
+	for id: String in other.get("weapons", {}):
+		_merge_counter(v.weapons.get_or_add(id, {}), other.weapons[id])
+	v.best_round = maxi(int(v.best_round), int(other.get("best_round", 0)))
+	v.eggs.merge(other.get("eggs", {}))
+	if int(other.get("stamp", 0)) > int(v.stamp) and other.get("loadouts") is Array:
+		var keep: String = v.device
+		var joined := v.duplicate(true)
+		joined.merge({"loadouts": other.loadouts, "active": other.get("active", 0)}, true)
+		load_from(joined)
+		v.device = keep
+	save()
+
+
+static func _merge_counter(a: Dictionary, b: Variant) -> void:
+	if b is Dictionary:
+		for d: String in b:
+			if b[d] is float or b[d] is int:
+				a[d] = maxi(int(a.get(d, 0)), int(b[d]))
