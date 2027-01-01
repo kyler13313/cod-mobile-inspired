@@ -6,15 +6,15 @@ extends Node3D
 const LAYER := 4
 ## Resting place of the weapon's grip, by class: [hip position, hip turn in degrees (pitch, yaw, roll), eye relief when aiming]
 const HOLD := {
-	"ar": [Vector3(0.105, -0.128, -0.315), Vector3(1.5, 3.0, -2.0), 0.155],
-	"smg": [Vector3(0.095, -0.120, -0.320), Vector3(1.5, 3.5, -2.0), 0.165],
-	"shotgun": [Vector3(0.105, -0.130, -0.330), Vector3(1.0, 3.0, -2.0), 0.160],
-	"sniper": [Vector3(0.115, -0.140, -0.330), Vector3(1.0, 3.0, -3.0), 0.140],
-	"marksman": [Vector3(0.110, -0.135, -0.325), Vector3(1.0, 3.0, -2.5), 0.150],
-	"lmg": [Vector3(0.115, -0.150, -0.330), Vector3(1.5, 3.5, -3.0), 0.170],
-	"pistol": [Vector3(0.070, -0.105, -0.420), Vector3(1.0, 2.5, -1.0), 0.370],
+	"ar": [Vector3(0.122, -0.166, -0.300), Vector3(1.5, 3.0, -2.0), 0.155],
+	"smg": [Vector3(0.112, -0.158, -0.310), Vector3(1.5, 3.5, -2.0), 0.165],
+	"shotgun": [Vector3(0.120, -0.168, -0.310), Vector3(1.0, 3.0, -2.0), 0.160],
+	"sniper": [Vector3(0.128, -0.176, -0.310), Vector3(1.0, 3.0, -3.0), 0.140],
+	"marksman": [Vector3(0.124, -0.172, -0.305), Vector3(1.0, 3.0, -2.5), 0.150],
+	"lmg": [Vector3(0.130, -0.186, -0.310), Vector3(1.5, 3.5, -3.0), 0.170],
+	"pistol": [Vector3(0.085, -0.135, -0.400), Vector3(1.0, 2.5, -1.0), 0.370],
 	"launcher": [Vector3(0.120, -0.060, -0.260), Vector3(1.0, 2.0, -2.0), 0.150],
-	"wonder": [Vector3(0.105, -0.130, -0.330), Vector3(1.0, 3.0, -2.0), 0.180],
+	"wonder": [Vector3(0.120, -0.165, -0.310), Vector3(1.0, 3.0, -2.0), 0.180],
 }
 const SHOULDER := Vector3(0.0, -0.175, 0.075)  ## point between the shoulders, from the eye
 

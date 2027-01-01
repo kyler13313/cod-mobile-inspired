@@ -182,6 +182,33 @@ def retarget(clip, tgt):
     return t, out, move
 
 
+def lowest(tgt, rot, move):
+    """Lowest point of knees, feet, hands and hips over the clip, allowing for the thickness of each, so clips can be set on the ground."""
+    tg, par, tw = tgt
+    n = len(move)
+    memo = {}
+
+    def fk(i):
+        if i not in memo:
+            name = tg[i].get("name")
+            r = rot[name] if name in rot else np.broadcast_to(np.array(tg[i].get("rotation", [0, 0, 0, 1.0])), (n, 4))
+            t = move if name == "pelvis" else np.broadcast_to(np.array(tg[i].get("translation", [0, 0, 0.0])), (n, 3))
+            if name == "pelvis":  # given in world space
+                memo[i] = fk(par[i])[0], t
+                memo[i] = qmul(memo[i][0], r), t
+            elif i in par:
+                pr, pt = fk(par[i])
+                memo[i] = qmul(pr, r), pt + qrot(pr, t)
+            else:
+                memo[i] = r, t
+        return memo[i]
+    ids = {x.get("name"): i for i, x in enumerate(tg)}
+    return min(float((fk(ids[b])[1][:, 1] - d).min()) for b, d in (("ball_l", 0.02), ("ball_r", 0.02), ("foot_l", 0.08), ("foot_r", 0.08), ("calf_l", 0.05), ("calf_r", 0.05), ("hand_l", 0.03), ("hand_r", 0.03), ("pelvis", 0.10), ("spine_03", 0.10)))
+
+
+GROUNDED = {"idle", "walk_f", "run_f", "walk_b", "strafe_l", "strafe_r", "crouch", "crouch_walk", "crawl", "downed", "use", "slide", "menu", "victory", "idle2", "walk", "walk2", "walk3", "attack", "attack2", "yell", "slam"}
+
+
 if __name__ == "__main__":
     for name in sys.argv[1:] or SETS:
         body, clips = SETS[name]
@@ -192,6 +219,11 @@ if __name__ == "__main__":
         for k, (clip, loop) in clips.items():
             t, rot, move = retarget(clip, tgt)
             names = [b for b in bones if b in rot and b != "Root"]
+            low = lowest(tgt, rot, move)
+            if k in GROUNDED:
+                move = move - [0, low, 0]
+            if abs(low) > 0.03:
+                print(f"    {k}: lowest point {low:+.2f} m" + (" -> set on the ground" if k in GROUNDED else ""))
             res["bones"] = names
             q = np.stack([rot[b] for b in names], 1).astype(np.float32)
             if loop and np.linalg.norm(move[-1, [0, 2]] - move[0, [0, 2]]) > 0.25:  # strip baked travel from loops
