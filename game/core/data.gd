@@ -3,7 +3,7 @@ class_name Data
 
 static var weapons: Dictionary = _read("weapons")
 static var attachments: Dictionary = _read("attachments")
-static var meta: Dictionary = _read("meta")
+static var meta: Dictionary = _read_meta()
 static var weapon_ids: Array = weapons.keys() + ["knife"]
 static var _stats := {}
 ## Fingerprint of the tables, so that two phones only play together with the same numbers.
@@ -13,6 +13,19 @@ static var digest: String = (str(weapons) + str(attachments) + str(meta)).md5_te
 static func _read(file: String) -> Dictionary:
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % file))
 	assert(d is Dictionary, "broken table " + file)
+	return d
+
+
+## Maps that are not part of this build are not offered, and neither are modes left without one.
+static func _read_meta() -> Dictionary:
+	var d := _read("meta")
+	for id: String in d.maps.keys():
+		if not ResourceLoader.exists("res://maps/%s/%s.scn" % [id, id]):
+			d.maps.erase(id)
+	if not OS.has_feature("editor"):  # the automated tests play every mode on a map of their own
+		for id: String in d.modes.keys():
+			if not d.maps.values().any(func(m: Dictionary) -> bool: return id in m.modes):
+				d.modes.erase(id)
 	return d
 
 
