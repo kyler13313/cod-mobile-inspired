@@ -169,6 +169,7 @@ func _step(s: String) -> bool:
 		"log":
 			var me := App.match_.me() if App.match_ else null
 			print("log phase ", App.match_.phase if App.match_ else -1, "  me ", me.global_position if me else Vector3.ZERO, "  move ", me.move if me else -1, "  ammo ", me.gun.item() if me else {}, "  score ", App.match_.team_score if App.match_ else {})
+			print("log picture: ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " draw calls, ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000, " k triangles")
 		_:
 			printerr("unknown step ", s)
 			return false

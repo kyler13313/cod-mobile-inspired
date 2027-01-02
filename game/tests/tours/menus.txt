@@ -43,6 +43,8 @@ snap:settings:2
 tap:Graphics
 wait:0.3
 snap:graphics:2
+tap:Controls
+wait:0.3
 tap:Edit
 wait:0.3
 snap:hud_edit:2

@@ -531,10 +531,11 @@ func _effect(args: Array) -> void:
 			fx.arc(at, args[2])
 			Sfx.at("arc", at, 0.0, 9.0, 60.0)
 		"gas":
-			var sick := Color(0.30, 0.34, 0.13) * (fx._lit(at + Vector3.UP).get_luminance() * 0.9 + 0.05)
-			fx.spawn(Fx.JET, at, Vector3.UP, [1.0, 3.2], 1.1, Color(sick, 0.9))
-			for i in 9:
-				fx.spawn(Fx.SMOKE, at + Vector3.UP * 0.8, Vector3(randf_range(-3, 3), randf_range(0, 2), randf_range(-3, 3)), [0.9, 3.6], randf_range(2.0, 3.6), Color(sick, 0.75), -0.1, 1.8, 0.0, randf_range(-0.3, 0.3))
+			var sick := Color(0.20, 0.225, 0.10) * (fx._lit(at + Vector3.UP).get_luminance() * 0.8 + 0.04)
+			var low := Fx._low(fx._ground(at + Vector3.UP * 0.3))
+			fx.spawn(Fx.JET, at, Vector3.UP, [1.0, 3.2], 1.1, Color(sick, 0.7))
+			for i in 7 + 4 * fx.quality:  # heavier than air: it spreads along the floor
+				fx.spawn(Fx.SMOKE, at + Vector3.UP * 0.7, Vector3(randf_range(-4, 4), randf_range(-0.2, 1.2), randf_range(-4, 4)), [0.5, randf_range(2.0, 3.6)], randf_range(2.0, 3.8), Color(sick * randf_range(0.75, 1.2), 0.40), 0.05, 1.9, low, randf_range(-0.3, 0.3))
 			for i in 3:
 				fx.blood(at + Vector3.UP * (0.6 + 0.3 * i), Vector3.UP, Fx._rand().normalized(), 1.5)
 			Sfx.at("burst", at, 0.0, 9.0, 50.0)
