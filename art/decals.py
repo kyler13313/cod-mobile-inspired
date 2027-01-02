@@ -10,7 +10,9 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GAME = os.path.join(HERE, "..", "game", "assets")
-SIZE, PAD = 2048, 6
+SIZE, PAD = 2048, 6  # the layout is counted in these units
+U = 2  # pixels per unit: small print on papers, boards and calendars can be read
+FONTS = os.environ.get("PAPER_FONTS", "/opt/fonts")  # handwriting and typewriter, the same as in papers.py
 BONE, INK, AMBER, RED, TEAL = (222, 218, 206), (16, 19, 22), (224, 158, 38), (196, 44, 34), (92, 208, 196)
 
 ITEMS = {  # name: (width, height)
@@ -46,7 +48,17 @@ PLACE = _pack()
 RECT = {k: ((x + 0.5) / SIZE, (y + 0.5) / SIZE, (x + w - 0.5) / SIZE, (y + h - 0.5) / SIZE) for k, (x, y, w, h) in PLACE.items()}
 
 
+LOOSE = [("INVENTORY", "crates in: 9", "crates out: 8", "", "DO NOT RECOUNT"), ("MEMO", "re: the hum", "It is the pipes.", "Don't record it.", "Don't hum back."),
+         ("SHIFT LOG", "0200 quiet", "0300 quiet", "0400 TOO quiet", "0500 see report"), ("LOST", "1 glove, left", "1 cat, orange", "glove may be", "inside the cat"),
+         ("MENU", "Mon soup", "Tue soup", "Wed OTHER soup", "Thu closed"), ("DRILL", "1 stay calm", "2 close door", "3 not THAT door"),
+         ("NOTICE", "Crate 9 is not", "a coffee table.", "", "- Facilities"), ("RECEIPT", "padlock   4.50", "padlock   4.50", "padlock   4.50", "x 9"), ("TO DO", "seal door 4", "check seal", "who knocks??")]
+PINNED = [("DUTY ROSTER", "Mon  Hollis", "Tue  Quill", "Wed  Hollis", "Thu  Garrick"), ("MISSING", "BOLTS the cat", "orange, rude", "answers to NO"), ("POKER", "Thursday 2100", "Garrick owes", "everybody"), ("FRIDGE", "Keep it shut.", "It is not the", "fridge humming."),
+          ("FOUND", "one tooth", "not ours", "ask the doctor"), ("LAUNDRY", "Who washed the", "radio? It works", "better now."), ("FIRE DRILL", "Friday 0900", "Not a drill if", "after 0905"), ("FOR SALE", "1 telescope", "seen too much", "- Dish crew")]
+
+
 def font(size, face="BarlowCondensed-Bold"):
+    if face[0].islower():
+        return ImageFont.truetype(f"{FONTS}/{face}/files/{face}-latin-{700 if face == 'caveat' else 400}-normal.woff2", int(size))
     return ImageFont.truetype(f"{GAME}/fonts/{face}.ttf", int(size))
 
 
@@ -55,7 +67,8 @@ def main():
     N1, N2, N3 = noise(1024, 1.4, 31), noise(1024, 0.9, 32), noise(1024, 2.0, 33)
     rng = np.random.default_rng(3)
     K = 3  # supersampling
-    atlas = Image.new("RGBA", (SIZE, SIZE), (128, 128, 128, 0))
+    atlas = Image.new("RGBA", (SIZE * U, SIZE * U), (128, 128, 128, 0))
+    up = lambda q, w, h: np.asarray(Image.fromarray(np.asarray(q, np.float32)).resize((w * U, h * U), Image.BICUBIC))
     crop = lambda n, w, h: np.roll(n, tuple(rng.integers(0, 1024, 2)), (0, 1))[:h, :w]
 
     def new(name, bg=(0, 0, 0, 0)):
@@ -66,25 +79,26 @@ def main():
     def put(name, im, wear=0.45, edge=0.0):
         """wear: how much paint has flaked off."""
         w, h = ITEMS[name]
-        a = np.asarray(im.resize((w, h), Image.LANCZOS), np.float32) / 255
+        a = np.asarray(im.resize((w * U, h * U), Image.LANCZOS), np.float32) / 255
         a = a.copy()
         if wear:
-            n = crop(N1, w, h) * 0.6 + crop(N2, w, h) * 0.4
+            n = up(crop(N1, w, h) * 0.6 + crop(N2, w, h) * 0.4, w, h)
             a[..., 3] *= np.clip((n - wear * 0.55) * 9 + 0.5, 0, 1) * 0.35 + 0.65 * np.clip((n - wear * 0.45) * 14 + 0.5, 0, 1)
-            a[..., :3] *= (0.82 + 0.3 * crop(N3, w, h))[..., None]
+            a[..., :3] *= (0.82 + 0.3 * up(crop(N3, w, h), w, h))[..., None]
         solid = a[..., 3:] > 0.02
         mean = (a[..., :3] * solid).sum((0, 1)) / max(solid.sum(), 1)
         a[..., :3] = np.where(solid, a[..., :3], mean)  # no dark fringe when filtered
         x, y = PLACE[name][:2]
-        atlas.paste(Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8), "RGBA"), (x, y))
+        atlas.paste(Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8), "RGBA"), (x * U, y * U))
 
     def raw(name, rgb, alpha, soft=0):
         x, y, w, h = PLACE[name]
         if soft:
             yy, xx = np.mgrid[0:h, 0:w]
             alpha = alpha * np.clip(np.minimum(np.minimum(xx, w - 1 - xx), np.minimum(yy, h - 1 - yy)) / soft, 0, 1)
-        a = np.concatenate([np.broadcast_to(np.asarray(rgb, np.float32), (h, w, 3)) / (255 if np.max(rgb) > 1.01 else 1), np.clip(alpha, 0, 1)[..., None]], -1)
-        atlas.paste(Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8), "RGBA"), (x, y))
+        rgb = np.broadcast_to(np.asarray(rgb, np.float32), (h, w, 3)) / (255 if np.max(rgb) > 1.01 else 1)
+        a = np.stack([up(rgb[..., i], w, h) for i in range(3)] + [up(np.clip(alpha, 0, 1), w, h)], -1)
+        atlas.paste(Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8), "RGBA"), (x * U, y * U))
 
     def text(d, box, s, color, face="BarlowCondensed-Bold", align="l", size=None, spacing=0):
         x0, y0, x1, y1 = box
@@ -97,6 +111,18 @@ def main():
             size *= 0.96
         x = x0 if align == "l" else (x0 + x1 - (r - l)) / 2 if align == "c" else x1 - (r - l)
         d.text((x - l, (y0 + y1 - (b - t)) / 2 - t), s, font=f, fill=color)
+
+    def slip(d, box, note, face):
+        """A small sheet with a heading and a few real lines."""
+        x0, y0, x1, y1 = box
+        w, h = x1 - x0, y1 - y0
+        head, *lines = note
+        text(d, (x0 + w * 0.09, y0 + h * 0.09, x1 - w * 0.09, y0 + h * 0.25), head, (40, 38, 36))
+        d.line((x0 + w * 0.09, y0 + h * 0.28, x1 - w * 0.09, y0 + h * 0.28), fill=(90, 88, 84), width=K)
+        size = h * (0.135 if face == "caveat" else 0.105)
+        for k, s in enumerate(lines):
+            y = y0 + h * (0.33 + k * 0.145)
+            text(d, (x0 + w * 0.09, y, x1 - w * 0.05, y + h * 0.12), s, (38, 48, 96) if face == "caveat" else (58, 56, 54), face, size=size)
 
     def stencil(name, s, color=BONE, sub=None, box=None, wear=0.45, num=None):
         im, d, w, h = new(name)
@@ -310,14 +336,13 @@ def main():
     w, h = ITEMS["moss"]
     raw("moss", (34, 44, 20), np.clip((0.9 - radial(w, h, 0, 1.0)) * 5, 0, 1) * np.clip(crop(N2, w, h) * 2.2 - 0.5, 0, 1) * 0.9, 30)
     im, d, w, h = new("papers")
-    for _ in range(9):
-        k = 0.72 + rng.random() * 0.28
-        p = Image.new("RGBA", (int(w * 0.2), int(w * 0.28)), (*[int(c * k) for c in (214, 208, 192)], 255))
-        pd = ImageDraw.Draw(p)
-        for k in range(12):
-            pd.line((p.width * 0.1, p.height * (0.12 + k * 0.065), p.width * (0.5 + rng.random() * 0.4), p.height * (0.12 + k * 0.065)), fill=(90, 88, 84, 255), width=3)
+    for i, note in enumerate(LOOSE):
+        k = 0.78 + rng.random() * 0.22
+        p = Image.new("RGBA", (int(w * 0.23), int(w * 0.31)), (*[int(c * k) for c in (214, 208, 192)], 255))
+        slip(ImageDraw.Draw(p), (0, 0, p.width, p.height), note, "special-elite" if i % 3 else "caveat")
         p = p.rotate(rng.random() * 360, expand=True, resample=Image.BICUBIC)
-        im.alpha_composite(p, (int(rng.random() * (w - p.width)), int(rng.random() * (h - p.height))))
+        cell = ((i * 4) % 9 % 3, (i * 4) % 9 // 3)  # one for each ninth of the floor, so that most can be read
+        im.alpha_composite(p, tuple(int((cell[q] + 0.5 + rng.uniform(-0.3, 0.3)) / 3 * (w - (p.width, p.height)[q])) for q in (0, 1)))
     put("papers", im, 0.1)
 
     # ---- screens, boards and controls
@@ -402,20 +427,28 @@ def main():
     for p in ((0.42, 0.5), (0.7, 0.42), (0.24, 0.34)):
         d.ellipse((w * p[0] - 22, h * p[1] - 22, w * p[0] + 22, h * p[1] + 22), outline=RED, width=K * 2)
     d.line((w * 0.42, h * 0.5, w * 0.7, h * 0.42), fill=RED, width=K * 2)
+    for x, y, s in ((0.45, 0.52, "we are here"), (0.66, 0.29, "IT was here"), (0.06, 0.24, "DON'T"), (0.06, 0.82, "river (do not fish)")):
+        text(d, (w * x, h * y, w * 0.99, h * (y + 0.085)), s, RED if y < 0.8 else (50, 76, 96), "caveat")
     put("map", im, 0)
     for n, bg in (("board", (122, 92, 60)), ("notes", (214, 214, 206))):
         im, d, w, h = new(n, (*bg, 255))
-        for _ in range(13 if n == "board" else 0):
-            pw, ph = w * rng.uniform(0.09, 0.2), h * rng.uniform(0.16, 0.32)
-            x, y = rng.uniform(0.02, 0.8) * w, rng.uniform(0.04, 0.68) * h
-            d.rectangle((x, y, x + pw, y + ph), fill=[(226, 222, 208), (206, 202, 190), (196, 202, 186), (214, 186, 120)][rng.integers(0, 4)])
-            for k in range(5):
-                d.line((x + pw * 0.1, y + ph * (0.2 + k * 0.14), x + pw * rng.uniform(0.5, 0.9), y + ph * (0.2 + k * 0.14)), fill=(96, 94, 90), width=K)
-            d.ellipse((x + pw / 2 - 8, y - 2, x + pw / 2 + 8, y + 14), fill=RED)
+        for i, note in enumerate(PINNED if n == "board" else ()):
+            pw, ph = w * rng.uniform(0.20, 0.225), h * rng.uniform(0.38, 0.44)
+            p = Image.new("RGBA", (int(pw), int(ph)), ([(226, 222, 208), (206, 202, 190), (196, 202, 186), (226, 196, 120)][i % 4] + (255,)))
+            slip(ImageDraw.Draw(p), (0, 0, p.width, p.height), note, "caveat" if i % 2 else "special-elite")
+            p = p.rotate(rng.uniform(-4, 4), expand=True, resample=Image.BICUBIC)
+            x, y = int(w * (0.025 + 0.243 * (i % 4))), int(h * (0.05 + 0.48 * (i // 4)) + rng.uniform(-3, 3) * K)
+            im.alpha_composite(p, (x, y))
+            d.ellipse((x + p.width / 2 - 8, y + 2, x + p.width / 2 + 8, y + 18), fill=RED)
         if n == "notes":
-            for k in range(7):
-                d.line([(w * (0.08 + i * 0.05), h * (0.14 + k * 0.11) + rng.uniform(-1, 1) * h * 0.016) for i in range(rng.integers(8, 17))], fill=(40, 60, 110) if k % 3 else RED, width=K * 2)
-            d.ellipse((w * 0.62, h * 0.55, w * 0.88, h * 0.88), outline=(40, 60, 110), width=K * 2)
+            pen = (34, 52, 104)
+            for k, (s, c) in enumerate((("9 CRATES", pen), ("8 SIGNED FOR", pen), ("1 HUMS", RED))):
+                text(d, (w * 0.06, h * (0.07 + k * 0.21), w * 0.66, h * (0.25 + k * 0.21)), s, c, "permanent-marker")
+            d.ellipse((w * 0.03, h * 0.47, w * 0.50, h * 0.71), outline=RED, width=K * 2)
+            d.line((w * 0.50, h * 0.59, w * 0.64, h * 0.59), fill=RED, width=K * 2)
+            text(d, (w * 0.66, h * 0.48, w * 0.97, h * 0.70), "WHY?", RED, "permanent-marker")
+            text(d, (w * 0.06, h * 0.76, w * 0.95, h * 0.85), "it stopped when we stopped counting", pen, "caveat")
+            text(d, (w * 0.06, h * 0.87, w * 0.95, h * 0.95), "DO NOT ERASE. I MEAN IT. - Quill", pen, "caveat")
         put(n, im, 0.05)
     posters = (("poster1", (30, 44, 54), "STAY SHARP", "REPORT WHAT YOU SEE", AMBER), ("poster2", (140, 46, 34), "SEAL IT", "EVERY DOOR  EVERY TIME", BONE),
                ("poster3", (196, 186, 160), "QUIET HANDS", "LOUD MISTAKES", (40, 50, 56)), ("poster4", (38, 64, 54), "CHECK YOUR MASK", "THEN CHECK THEIRS", (226, 206, 150)))
@@ -444,9 +477,16 @@ def main():
         put(n, im, 0.22)
     im, d, w, h = new("calendar", (224, 220, 210, 255))
     d.rectangle((0, 0, w, h * 0.3), fill=(*RED, 255))
-    for r in range(5):
-        for c in range(7):
-            d.rectangle((w * (0.07 + c * 0.125), h * (0.38 + r * 0.115), w * (0.15 + c * 0.125), h * (0.45 + r * 0.115)), fill=(120, 118, 112) if (r * 7 + c) != 17 else RED)
+    text(d, (w * 0.08, h * 0.05, w * 0.92, h * 0.2), "NOVEMBER", BONE, align="c")
+    text(d, (w * 0.08, h * 0.2, w * 0.92, h * 0.27), "HALCYON WISHES YOU A SAFE MONTH", BONE, "BarlowCondensed-Medium", "c")
+    for day in range(1, 31):
+        r, c = divmod(day + 1, 7)
+        x, y = w * (0.06 + c * 0.128), h * (0.345 + r * 0.125)
+        text(d, (x, y, x + w * 0.11, y + h * 0.085), str(day), (70, 68, 64) if day != 17 else RED, align="c")
+        if day < 17:
+            d.line((x, y + h * 0.09, x + w * 0.11, y), fill=(60, 74, 120), width=K)
+        elif day == 17:
+            d.ellipse((x - w * 0.02, y - h * 0.015, x + w * 0.13, y + h * 0.10), outline=RED, width=K)
     put("calendar", im, 0.1)
     im, d, w, h = new("panel", (62, 70, 74, 255))
     d.rectangle((w * 0.06, h * 0.05, w * 0.94, h * 0.95), outline=(36, 40, 44), width=K * 2)
@@ -462,7 +502,9 @@ def main():
     d.rectangle((w * 0.12, h * 0.07, w * 0.88, h * 0.26), fill=(150, 40, 30))
     for r in range(4):
         for c in range(3):
-            d.rectangle((w * (0.14 + c * 0.26), h * (0.34 + r * 0.155), w * (0.34 + c * 0.26), h * (0.45 + r * 0.155)), fill=(168, 170, 168))
+            x, y = w * (0.14 + c * 0.26), h * (0.34 + r * 0.155)
+            d.rectangle((x, y, x + w * 0.2, y + h * 0.11), fill=(168, 170, 168) if r * 3 + c != 8 else (120, 118, 108))  # one key is worn
+            text(d, (x, y, x + w * 0.2, y + h * 0.10), "123456789*0#"[r * 3 + c], (30, 32, 34), align="c")
     put("keypad", im, 0.05)
     im, d, w, h = new("socket", (210, 208, 200, 255))
     for x in (0.3, 0.7):

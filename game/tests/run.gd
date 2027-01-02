@@ -59,6 +59,15 @@ func _units() -> void:
 	c.rt = 123456
 	var q := c.quantized()
 	ok(q.seq == c.seq and q.btn == c.btn and q.slot == 1 and q.rt == c.rt, "command survives the wire")
+	# effects late in a long match: their birth goes through the engine's 16-bit floats
+	var half := PackedByteArray([0, 0, 0, 0])
+	var late := 0.0
+	for t: float in [0.013, 3.999, 599.371, 7200.123]:
+		var d := Fx._born(t, 1.0, 0.0)
+		half.encode_half(0, d.r)
+		half.encode_half(2, d.g)
+		late = maxf(late, absf(half.decode_half(0) * 4.0 + half.decode_half(2) - t))
+	ok(late < 0.003, "effects start on time after two hours (%.4f s off)" % late)
 	near(q.yaw, 4.2, 0.0002, "yaw precision")
 	near(q.pitch, -0.7, 0.0002, "pitch precision")
 	ok(q.quantized().yaw == q.yaw and q.quantized().mx == q.mx, "quantising twice changes nothing")

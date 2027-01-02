@@ -3,8 +3,10 @@ render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shado
 // Every spark, puff, flame and tracer of the game in one draw call. The flight path is computed here from the start values,
 // so a live particle costs the CPU nothing. Instance data is not a transform:
 //   column 0: velocity      column 1: gravity, drag, spin      column 2: first size, last size, stretch along the path
-//   column 3: start         INSTANCE_CUSTOM: birth, life, kind, seed      COLOR: tint and opacity
+//   column 3: start         INSTANCE_CUSTOM: birth / 4 rounded down, rest of it, life, kind + seed      COLOR: tint and opacity
+// The engine keeps INSTANCE_CUSTOM in 16-bit floats: a birth time in one number would be off by half a second after ten minutes.
 // Smoke, fire and dust are films of 64 pictures out of a fluid simulation (art/vfx.py): shade, heat, glow of the fire inside, opacity.
+// shortcut: smoke meets walls with a visible edge, read the depth buffer on High if that bothers anyone.
 #include "lit.gdshaderinc"
 uniform sampler2DArray books : filter_linear_mipmap;
 uniform sampler2D spark_tex : source_color, filter_linear_mipmap;
@@ -21,10 +23,10 @@ bool is(float k) {
 }
 
 void vertex() {
-	float t = now - INSTANCE_CUSTOM.x;
-	float k = t / max(INSTANCE_CUSTOM.y, 0.001);
-	float seed = INSTANCE_CUSTOM.w;
-	kind = floor(INSTANCE_CUSTOM.z + 0.5);
+	float t = now - INSTANCE_CUSTOM.x * 4.0 - INSTANCE_CUSTOM.y;
+	float k = t / max(INSTANCE_CUSTOM.z, 0.001);
+	kind = floor(INSTANCE_CUSTOM.w);
+	float seed = (INSTANCE_CUSTOM.w - kind) * 1.0526;
 	age = k;
 	vec3 v0 = MODEL_MATRIX[0].xyz;
 	vec3 q = MODEL_MATRIX[1].xyz;
@@ -106,7 +108,7 @@ vec4 book(vec2 uv) {
 }
 
 vec3 burning(float h) {
-	return mix(vec3(1.0, 0.20, 0.025), vec3(1.0, 0.70, 0.34), h) * h * h;
+	return mix(vec3(1.0, 0.15, 0.012), vec3(1.0, 0.60, 0.22), h) * h * h;
 }
 
 void fragment() {
@@ -129,7 +131,7 @@ void fragment() {
 		vec4 t = book(clamp(UV, 0.004, 0.996));
 		if (is(FIRE)) {
 			a = t.a * COLOR.a * smoothstep(0.0, 0.18, out_);
-			c = (COLOR.rgb * (0.25 + 1.0 * t.r) + vec3(1.0, 0.30, 0.06) * t.b * t.b * 1.5) * a + burning(t.g) * 7.5 * (0.25 + 0.75 * out_);
+			c = (COLOR.rgb * (0.25 + 1.0 * t.r) + vec3(1.0, 0.30, 0.06) * t.b * t.b * 1.5) * a + burning(t.g) * 6.0 * (0.25 + 0.75 * out_);
 		} else if (is(FLAME)) {
 			float e = smoothstep(0.0, 0.08, age) * smoothstep(0.0, 0.25, out_);
 			a = t.a * 0.5 * COLOR.a * e;

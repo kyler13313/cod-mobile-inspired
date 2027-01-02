@@ -5,6 +5,7 @@ Everything visible is modelled by Python scripts that drive Blender 4.5 as a mod
 ```
 art/*.py ──model──► bmesh ──unwrap──► bake (Cycles, CPU) ──► game/assets/**  .glb + _albedo/_normal/_orm.webp + _lo_ versions
 art/maps/*.py ─geometry, lamps, marks─► light bake ──► art/out/<map>  ──build_map.gd──► game/maps/<map>/<map>.scn + light/dir/radar.webp
+art/vfx.py ─simulate, film─► art/out/fx ──pack──► game/assets/fx/books.webp
 art/audio.py ──► game/assets/audio/*.ogg, *.wav
 ```
 
@@ -24,12 +25,16 @@ Blender's Python is `/opt/bpy/bin/python` (see `tools/setup_env.sh`). Every scri
 | Animations | `anims.py soldier zombie bloater brute zero` | 1 min |
 | Flags, doors, cache, dispensers | `objects.py [--look]` | 10 min |
 | A level | `maps/coldharbor.py [--look out.png cam aim lens \| --draft \| --props]` | look 1 min, draft 4–12 min, final 40–60 min, only the props 10–15 min |
-| Signs, stains, screens | `decals.py` | 1 min |
+| Signs, stains, screens, boards, loose sheets | `decals.py` | 15 s |
+| Explosions, dust, flames, steam, muzzle fire, blood, bullet marks | `vfx.py [boom dust jet flame steam muzzle blood marks scorch]`, then `vfx.py pack` | 1–4 min for a simulated film, seconds for the others; several can run at once |
 | Papers to read, from `game/data/papers.json` | `papers.py [id] [--sheet out.png]` (any Python with Pillow) | seconds |
 | Sounds and voice lines (`/opt/audio/bin/python`) | `audio.py [prefix] [--sheet out.png]` | minutes |
 | Interface icons, launcher icon | `icons.py`, `brand.py` | seconds |
 
 After new files: `python3 game/tools/imports.py`, then `godot --headless --path game --import`, and for levels `godot --headless --path game --script res://tools/build_map.gd -- <map>`.
+
+## Films for effects
+`vfx.py` holds a small fluid solver (advection, buoyancy, swirl, pressure by FFT) on grids of about 100³ cells. Each film has 8 × 8 pictures: red is the light from above that reaches the smoke, green the heat, blue the glow of the fire inside it, alpha the opacity. `shaders/particle.gdshader` blends between two pictures, adds the light of the place and turns heat into colour. A new film needs a function in `vfx.py`, a layer in `pack()` and a kind in the shader and in `Fx`.
 
 ## Rules for models
 1. **Units and axes.** Level scripts: metres, x east, y north, z up. Weapons: millimetres, y towards the muzzle. Props face −y. `build_map.gd` and the exporters convert.

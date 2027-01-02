@@ -16,6 +16,7 @@ Everything in it is made for this project. Levels, weapons, soldiers, infected, 
 | Weapons | 11 to choose from in 8 classes, 1 prototype found only in Zombies, 13 attachments, 7 finishes, 4 pieces of equipment |
 | Movement | Walk, sprint, tactical sprint, slide, crouch, prone, jump, climb, lean, rest the weapon on cover, reload while running |
 | Windows | Shots crack a pane, then it bursts and the shards stay on the floor. Jump at a window, whole or broken, and you go through it and roll on the other side |
+| Effects | Explosions, smoke, dust, steam and flames are films out of a fluid simulation. Every surface answers a bullet in its own way, chips bounce and stay, soldiers breathe in the cold, steps throw up snow and water |
 | Papers | 18 notes, logs and posters with a story of their own lie around the levels. Walk up, tap **READ**; the menu keeps what you found, and all of them together open a weapon finish |
 | Bots | Six personalities, four levels, and a director that slowly fits them to the players |
 | Together | One phone hosts for the others on the same Wi-Fi or its own hotspot. Bots fill empty seats and hand them over. If the host disappears, another phone carries on |

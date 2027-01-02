@@ -100,7 +100,7 @@ func _ring(mesh: Mesh, mat: Material, n: int) -> MultiMesh:
 	mm.mesh = mesh
 	mm.instance_count = n
 	for i in n:
-		mm.set_instance_custom_data(i, Color(-1000, 0.1, 0, 0))
+		mm.set_instance_custom_data(i, Color(-1000, -1000, 0.1, 0))
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
 	mi.material_override = mat
@@ -158,14 +158,20 @@ func _idle(dt: float) -> void:
 			Sfx.at("arc", at, -17.0, 3.0, 16.0, 1.7)
 
 
+## The engine stores these four numbers with 11 bits each. The time in two parts stays exact to 2 ms for more than two hours.
+static func _born(t: float, life: float, rest: float) -> Color:
+	var part := floorf(t * 0.25)
+	return Color(part, t - part * 4.0, life, rest)
+
+
 ## size: [first, last]
 func spawn(kind: int, at: Vector3, vel: Vector3, size: Array, life: float, c := Color.WHITE, gravity := 0.0, drag := 0.0, stretch := 0.0, spin := 0.0, delay := 0.0) -> void:
-	_put(_p, Transform3D(vel, Vector3(gravity, drag, spin), Vector3(size[0], size[1], stretch), at), c, Color(now + delay, life, kind, randf()))
+	_put(_p, Transform3D(vel, Vector3(gravity, drag, spin), Vector3(size[0], size[1], stretch), at), c, _born(now + delay, life, kind + randf() * 0.95))
 
 
 ## Something solid: it flies, bounces and lies there.
 func _toss(ring: MultiMesh, at: Vector3, vel: Vector3, size: float, long: float, ground: float, c: Color, life: float, bounce: float) -> void:
-	_put(ring, Transform3D(vel, _rand().normalized() * randf_range(3, 11), Vector3(size, ground, long), at), c, Color(now, life, bounce, 0))
+	_put(ring, Transform3D(vel, _rand().normalized() * randf_range(3, 11), Vector3(size, ground, long), at), c, _born(now, life, bounce))
 
 
 ## Ambient light at a place, for things that do not glow.
@@ -305,7 +311,7 @@ func mark(at: Vector3, n: Vector3, cell: int, size: float, life: float, a := 1.0
 func blood(at: Vector3, n: Vector3, dir := Vector3.ZERO, much := 1.0) -> void:
 	var g := _lit(at) + Color(0.03, 0.03, 0.03)
 	var back := dir if dir else -n
-	spawn(BLOOD, at + n * 0.04, n * 0.9 + back * 0.5, [0.34 * much, 0.80 * much], 0.36, Color(g * 2.4, 1.0), 2.4, 2.4, 0.0, 0.0)
+	spawn(BLOOD, at + n * 0.04, n * 0.9 + back * 0.5, [0.34 * much, 0.80 * much], 0.36, Color(g * 1.15, 1.0), 2.4, 2.4, 0.0, 0.0)
 	spawn(SMOKE, at, n * 0.6 + back * 0.8, [0.12, 0.85 * much], 0.65, Color(g.r * 0.42, g.g * 0.028, g.b * 0.022, 0.55), 0.7, 2.2, 0.0, randf_range(-0.5, 0.5))
 	for i in [1, 4, 8][quality]:
 		spawn(SPARK, at, (back * randf_range(-0.7, 1.0) + _rand() * 0.7).normalized() * randf_range(1.2, 4.2), [0.015, 0.009], randf_range(0.25, 0.55), Color(g.r * 0.34, 0.004, 0.003, 1.0), 9.8, 0.6, 0.010)
@@ -425,10 +431,10 @@ func arc(from: Vector3, pts: Array) -> void:
 	var blue := Color(0.35, 0.75, 1.0)
 	var a := from
 	for q: Vector3 in pts:
-		_bolt(a, q, 0.16, 0.055, 4.0)
+		_bolt(a, q, 0.16, 0.085, 5.0)
 		for i in 1 + quality:  # side branches that find nothing
 			var p := a.lerp(q, randf_range(0.2, 0.85))
-			_bolt(p, p + (_rand() + (q - a).normalized()).normalized() * randf_range(0.4, 1.1), 0.12, 0.022, 2.4)
+			_bolt(p, p + (_rand() + (q - a).normalized()).normalized() * randf_range(0.4, 1.1), 0.12, 0.035, 3.0)
 		spawn(GLOW, q, Vector3.ZERO, [1.6, 0.5], 0.22, Color(blue, 1.5))
 		sparks(q, Vector3.UP * 0.4, [4, 8, 14][quality], 3.6, Color(blue, 3.0))
 		spawn(SMOKE, q, Vector3(0, 0.7, 0), [0.2, 0.9], 0.9, Color(_lit(q), 0.3), -0.2, 1.0)

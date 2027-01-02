@@ -25,6 +25,7 @@ Video research was not possible: video sites are blocked on the build machine. [
 | Issue | Effect | Plan |
 |---|---|---|
 | Seen from outside, a rolling soldier keeps the weapon level, and gets up quickly at the end | Looks stiff for a third of a second | Let the arms follow the clip during the roll |
+| Smoke meets walls and floors with a visible edge | Shows when a cloud stands in a corner | Read the depth buffer on the High preset |
 | Glass walls and display cases that are not windows do not break | Bullets leave a mark only | Register them as windows, as in `mapkit.window` |
 | Some windows have a desk right behind them | The button offers no VAULT from that side | Move the furniture with the next light bake |
 | The build is signed with a test key | Cannot go to a store, Play Protect may warn | Create a key of your own, see [docs/RELEASE.md](docs/RELEASE.md) |

@@ -34,7 +34,13 @@ func _ready() -> void:
 	var steps: Array[String] = []
 	for s in a.slice(1):
 		if s.begins_with("@"):
-			steps.append_array(Array(FileAccess.get_file_as_string("res://tests/tours/%s.txt" % s.substr(1)).split("\n", false)).filter(func(l: String) -> bool: return not l.begins_with("#")))
+			var path := s.substr(1) if s.begins_with("@/") else "res://tests/tours/%s.txt" % s.substr(1)
+			var read := Array(FileAccess.get_file_as_string(path).split("\n", false)).filter(func(l: String) -> bool: return not l.begins_with("#"))
+			if read.is_empty():
+				printerr("FAIL no steps in ", path)
+				get_tree().quit(1)
+				return
+			steps.append_array(read)
 		elif not s.begins_with("--"):
 			steps.append(s)
 	for s in steps:

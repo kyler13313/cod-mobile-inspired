@@ -41,7 +41,7 @@ Raise `version/code` in `game/export_presets.cfg` and `application/config/versio
 
 ## Before a store takes it
 - **Size.** Google Play wants an app bundle and limits the first download. A bundle needs Godot's Gradle build, which this project has avoided so far, and the levels as asset packs.
-- **Age rating.** The questionnaire must mention shooting at people, blood on the infected, and playing with others.
+- **Age rating.** The questionnaire must mention shooting at people, blood, and playing with others.
 - **Data form.** The app collects nothing by itself. An online server stores a random key, a name and progress. Say so once one is running.
 - **Permissions.** Internet, network and Wi-Fi state, multicast (finding games nearby) and vibration. There is nothing to ask the player for.
 - **Name.** Search for IRON VESPER in the trademark registers of the countries you publish in. Only web searches were done so far ([IDENTITY.md](IDENTITY.md)).

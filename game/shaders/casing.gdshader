@@ -1,15 +1,15 @@
 shader_type spatial;
 render_mode unshaded, shadows_disabled;
 // Spent cases, chips of stone, splinters: they fly, bounce twice and stay where they fell. Everything follows from the start values.
-// Columns: velocity; spin axis times number of half turns; size, height of the floor, length. INSTANCE_CUSTOM: birth, life, bounce.
+// Columns: velocity; spin axis times number of half turns; size, height of the floor, length. INSTANCE_CUSTOM: birth / 4 rounded down, rest of it, life, bounce.
 #include "lit.gdshaderinc"
 uniform float now = 0.0;
 varying vec3 n;
 
 void vertex() {
-	float t = now - INSTANCE_CUSTOM.x;
-	float life = INSTANCE_CUSTOM.y;
-	float keep = INSTANCE_CUSTOM.z;
+	float t = now - INSTANCE_CUSTOM.x * 4.0 - INSTANCE_CUSTOM.y;
+	float life = INSTANCE_CUSTOM.z;
+	float keep = INSTANCE_CUSTOM.w;
 	vec3 v0 = MODEL_MATRIX[0].xyz;
 	vec3 spin = MODEL_MATRIX[1].xyz;
 	vec3 size = MODEL_MATRIX[2].xyz;

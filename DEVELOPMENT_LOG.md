@@ -2,6 +2,15 @@
 
 Newest first. Decisions with their reasons; the details are in the commits.
 
+## 2027-01-02, morning: effects out of a simulation
+- **Smoke that was painted looked painted.** The old effects were four still pictures that grew and faded. `art/vfx.py` now lets hot gas rise, curl and cool in a small 3D fluid simulation and films it: 64 pictures each for explosion, dust, flames and steam. A bullet's dust is counted from 9000 flying grains, because a fluid rounds such a thin jet into a mushroom.
+- **Still one draw call.** The films lie on top of each other in one texture array of 6 × 1024², about 8 MB on the phone. Sparks, smoke, blood and tracers of a whole fight go to the graphics chip together; chips, cases and marks take one call each. What a phone shows less of on Low is the number of pieces, not the quality of one.
+- **Light from above only.** The films carry shade, heat and opacity separately. The game adds the light of the place, so the same smoke is grey in the port and blue in the Arctic.
+- **Effects came late after some minutes.** The engine keeps the four extra numbers of an instance with 11 bits. The time of birth was one of them: after ten minutes of play a flash of 0.05 s could start half a second off. It travels in two parts now and stays exact for hours; `units` checks that.
+- **The places do something on their own.** Steam over drains and pipes, sparks out of lamps with a loose contact, rain that bursts on the ground, snow that runs over it, dust in the air of rooms.
+- **Small print.** All signs are twice as sharp, and loose sheets, notice boards, the whiteboard and the calendar say something instead of showing grey lines.
+- **A walk-through without steps passed.** A wrong file name counted as success. It is an error now.
+
 ## 2027-01-02, morning: windows, a roll, fairer bots, papers
 - **Bots killed people too fast.** Measured instead of guessed: somebody who ran sideways in front of three bots lived 0.9 s on Regular. Now it is 3.8 s (Recruit 11.3, Hardened 2.1, Veteran 1.1). Three things changed: bullets of bots hurt people less below Veteran, the first shot at a person takes a moment longer, and fewer bots shoot at the same person at once. Test group `fair` keeps the order of the levels. Bots against bots play as before.
 - **Windows are parts of the match, not of the picture.** A pane is a body that stops soldiers but not bullets, and host and players agree on how much of it is left. So a shot-out window is open for everybody, also for somebody who joins later.

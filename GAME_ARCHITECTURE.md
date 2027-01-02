@@ -34,7 +34,7 @@ Personalities change the weights, difficulty changes reaction, aim error and mem
 
 **net/** See below.
 
-**view/** Reads the simulation and never writes to it. `Stage` owns the picture of a match. `MapLook` dresses the level for the chosen graphics preset.
+**view/** Reads the simulation and never writes to it. `Stage` owns the picture of a match. `MapLook` dresses the level for the chosen graphics preset. `Fx` owns everything short-lived in four ring buffers (moving pieces, chips, cases, marks); a particle is twelve start values, and the shader computes its flight, so a live one costs the processor nothing. `Stage` decides what an event looks like, `Fx` how it is built; what each surface gives off stands in `Fx.STUFF`.
 `LightField` gives the baked light at any point to moving things. `Panes` breaks the glass: the cracks are cut once per pane around the first hit, and a shader flies every shard along its own arc, so a burst costs one draw call. `Papers` puts the sheets of `data/papers.json` into the level. `BodyView` and `Viewmodel` blend clips for legs and torso, and solve both arms onto the weapon.
 
 **ui/** Built in code from `kit.gd`. `hud/` draws itself with few nodes; `touch.gd` tracks each finger separately.
