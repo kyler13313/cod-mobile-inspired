@@ -2,10 +2,10 @@
 #   godot --path game --fixed-fps 10 res://tests/tour.tscn -- OUTDIR --auto=tdm:coldharbor @papers
 set:quality=0
 until:live
+keep:none=profile.papers.clear()
 go:-3.85:-8.62:0.2:90:-4
 wait:0.6
 snap:1_panes:1
-keep:none=profile.papers.clear()
 down:1:0.744:0.583
 up:1
 wait:0.2
@@ -19,7 +19,7 @@ snap:3_back:1
 tap:pause
 wait:0.3
 snap:4_pause:1
-tap:Papers
+tap:Papers   1 of 18
 wait:0.5
 snap:4b_collection:1
 tap:back

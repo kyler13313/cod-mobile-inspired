@@ -13,6 +13,7 @@ godot --headless --path game res://tests/run.tscn -- units guns           # sing
 godot --headless --path game res://tests/run.tscn -- map=frostline marks tdm dom snd ffa gun    # bots on a real level
 godot --headless --path game res://tests/run.tscn -- map=sublevel9 doors zombies
 python3 art/check.py ; python3 art/check.py levels                        # models, then the parts of the levels
+/opt/bpy/bin/python art/check.py holes                                    # what can be looked through from where soldiers stand
 ```
 
 | Group | What it proves |
@@ -34,7 +35,7 @@ python3 art/check.py ; python3 art/check.py levels                        # mode
 | bench | Processor time of the simulation |
 
 ### Results
-Last full run: 2027-01-02, version 0.3.0. Models and levels did not change since 0.2.0, so the last row is from then. Of the walk-throughs, `@lean` and `@touch` were run again.
+Last full run: 2027-01-02, version 0.3.1. Models did not change since 0.2.0, so their part of the last row is from then. Of the walk-throughs, `@menus` was run again, and `@papers` up to the collection in the pause menu; its pictures of the field of view are from 0.2.0.
 
 | Run | Checks | Failed |
 |---|---|---|
@@ -45,7 +46,8 @@ Last full run: 2027-01-02, version 0.3.0. Models and levels did not change since
 | Sublevel 9: marks, doors, zombies | 114 | 0 |
 | net | 23 | 0 |
 | online | 16 | 0 |
-| `art/check.py`: 24 models; 3 levels with 25,731 parts | all | 0 |
+| `art/check.py`: 24 models; 3 levels with 26,042 parts | all | 0 |
+| `art/check.py holes`: looks that meet the back of something, from where soldiers stand | Coldharbor 0.10 %, Frostline 0.07 %, Sublevel 9 0.03 % (before: 1.02, 0.74, 0.03) | 0 |
 
 `fair` measures seconds until a person who runs sideways and never shoots back goes down in front of three bots: Recruit 14.8, Regular 4.9, Hardened 1.6, Veteran 0.9. Before bots were slowed down it was 1.9, 0.9, 1.3 and 0.9.
 

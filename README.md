@@ -9,7 +9,7 @@ Everything in it is made for this project. Levels, weapons, soldiers, infected, 
 ![Coldharbor](docs/img/coldharbor.webp)
 ![Sublevel 9](docs/img/sublevel9.webp)
 
-Version 0.3.1, 288 MB, Android 7 or newer, 64-bit. How to install it: [below](#install-the-apk).
+Version 0.3.1, 290 MB, Android 7 or newer, 64-bit. How to install it: [below](#install-the-apk).
 
 ## What is in the game
 | | |

@@ -46,7 +46,7 @@ static func create(doc: Dictionary, on_close: Callable, new := false) -> Reader:
 	if new:
 		col.add_child(Kit.label("Read it again any time under Papers, in the main menu or the pause menu.", 17, Kit.FOG, Kit.text, true))
 	col.add_child(Kit.space(0, 4))
-	var b := Kit.button("Keep it" if new else "Done", r.shut, "main", "back", 24)
+	var b := Kit.button("Keep it" if new else "Done", r.shut, "main", "check", 24)
 	b.size_flags_horizontal = SIZE_SHRINK_BEGIN
 	col.add_child(b)
 	return r
