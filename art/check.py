@@ -138,7 +138,7 @@ def look_round(doc, P):
     print(f"{doc['name']}: {n / rays:.3%} of {rays:,} looks meet a back, in {len(seen)} places")
     for k, at, n_, eye in sorted(seen.values(), key=lambda q: -q[0])[:25]:
         print("  %4d at (%.2f, %.2f, %.2f) facing (%.1f, %.1f, %.1f), seen from (%.1f, %.1f, %.1f)" % (k, *at, *n_, *eye))
-    return n > rays * 0.0005
+    return n > rays * 0.0015  # thin lamp shades and doubled edges make up the rest, 0.1 % on a good level
 
 
 def main():

@@ -153,10 +153,10 @@ m.decal("air1", (-3.05, 16.3 - 1.285, 1.45), (0.85, 0.26), n=(0, -1, 0), alpha=0
 m.decal("star", (-2.4, 16.3 + 1.285, 2.15), 0.75, n=(0, 1, 0), alpha=0.9)
 m.decal("air1", (3.0, 16.3 + 1.25, 2.0), (1.1, 0.33), n=(0, 1, 0), alpha=0.9)
 m.decal("nostep", (-0.4, 16.3 - 2.4, 3.56), (0.8, 0.27), 0, (0, 0, 1), alpha=0.8)
-m.lamp((-0.6, 16.3, 2.7), "red", 26, "point", size=0.05, glow=0.3)
-m.add([box((0.3, 0.12, 0.03), "smooth:glow=5", (-0.6, 16.3, 2.86), c="#ff3b22", bevel=0)], lit="vx")
-m.lamp((1.7, 16.3, 2.72), "warm", 30, "point", size=0.08, glow=0.3)  # so that the cabin is seen from the ramp
-m.add([box((0.5, 0.14, 0.03), "smooth:glow=4", (1.7, 16.3, 2.87), c="#ffdcae", bevel=0)], lit="vx")
+m.lamp((-2.9, 16.3, 2.6), "red", 7, "point", size=0.05, glow=0.3)
+m.add([box((0.3, 0.12, 0.03), "smooth:glow=5", (-2.9, 16.3, 2.86), c="#ff3b22", bevel=0)], lit="vx")
+m.lamp((2.3, 16.3, 2.55), "warm", 22, "point", size=0.08, glow=0.3)  # so that the cabin is seen from the ramp
+m.add([box((0.5, 0.14, 0.03), "smooth:glow=4", (2.3, 16.3, 2.87), c="#ffdcae", bevel=0)], lit="vx")
 m.put(engine_stand(), (-2.6, 21.0), 24)
 m.put(platform(), (-8.6, 15.0), 0)
 m.put(scaffold(2.4, 1.2, 3.0), (3.2, 20.9), 0)
