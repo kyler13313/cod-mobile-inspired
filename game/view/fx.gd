@@ -37,6 +37,7 @@ func setup(f: LightField, q: int) -> void:
 	_mm.shader = load("res://shaders/mark.gdshader")
 	_mm.set_shader_parameter("atlas", load("res://assets/fx/marks.webp"))
 	_mm.set_shader_parameter("blood_tex", load("res://assets/fx/blood.webp"))
+	_mm.set_shader_parameter("scorch_tex", load("res://assets/fx/scorch.webp"))
 	_mm.render_priority = -2
 	_m = _ring(quad, _mm, [40, 80, 140][q])
 	var shell := CylinderMesh.new()
@@ -228,7 +229,9 @@ func explosion(at: Vector3, big := 1.0) -> void:
 		spawn(SMOKE, at + d * 0.5, d * randf_range(1.5, 5.0), [1.2, randf_range(3.0, 4.6) * big], randf_range(1.2, 2.6), Color(g * 0.55 + Color(0.012, 0.011, 0.010), 0.85), -0.35, 2.2, 0.0, randf_range(-0.5, 0.5), 0.05)
 	for i in [8, 16, 28][quality]:
 		spawn(SPARK, at, (_rand() + Vector3(0, 0.6, 0)).normalized() * randf_range(6.0, 19.0), [0.035, 0.012], randf_range(0.35, 1.0), Color(1.0, 0.6, 0.25, 3.0), 11.0, 0.9, 0.012)
-	mark(at, Vector3.UP, 2, 3.4, 30.0, 0.9)
+	var ground := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3(0, 0.3, 0), at - Vector3(0, 1.2, 0), 1))
+	if ground:
+		mark(ground.position, ground.normal, 8, 3.8 * sqrt(big), 30.0)
 
 
 func stun(at: Vector3) -> void:

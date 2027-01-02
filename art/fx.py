@@ -155,9 +155,25 @@ def marks():
     save(f"{GAME}/fx/marks.webp", sheet, "RGBA", 95)
 
 
+def scorch():
+    """Soot where a grenade went off: thickest off the middle, thrown outwards in streaks, the ground shows through everywhere."""
+    n = 256
+    x, y = grid(n)
+    r, th = np.hypot(x, y), np.arctan2(y, x)
+    z, fine = noise(n, 1.7, 140), noise(n, 0.9, 141)
+    rays = sum(np.cos(k * th + rng.random() * 6.28) / k ** 0.6 for k in range(3, 46))
+    rays = (rays - rays.min()) / (rays.max() - rays.min())
+    reach = 0.42 + 0.50 * rays ** 1.5 + (z - 0.5) * 0.22
+    a = (1 - smooth01(0.12, 1.0, r / reach)) * (0.55 + 0.75 * z) * (1 - 0.30 * (1 - smooth01(0.0, 0.16, r))) * (0.78 + 0.44 * fine)
+    a = np.clip(a, 0, 0.88) * (1 - smooth01(0.90, 0.99, r))
+    c = np.array([0.055, 0.050, 0.046]) * (0.5 + 1.4 * fine[..., None])
+    save(f"{GAME}/fx/scorch.webp", np.dstack([c, a]), "RGBA", 95)
+
+
 if __name__ == "__main__":
     save(f"{GAME}/textures/noise.webp", np.repeat(noise(256, 1.45, 1)[..., None], 3, 2), q=95)
     camo()
     particles()
     marks()
+    scorch()
     print("ok")

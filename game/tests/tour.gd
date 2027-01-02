@@ -1,7 +1,7 @@
 extends Node
 ## Uses the real interface with synthetic fingers and takes pictures of it.
 ##   godot --path game --fixed-fps 30 res://tests/tour.tscn -- OUTDIR step step ...
-## wait:S  until:live|over|results  snap:NAME[:FRAMES]  tap:TEXT  down:ID:X:Y  drag:ID:X:Y:S  up:ID  set:KEY=VALUE  call:METHOD  log  size:WxH  go:X:Y:Z:YAW:PITCH  rich  use:ID
+## wait:S  until:live|over|results  snap:NAME[:FRAMES]  tap:TEXT  type:TEXT  down:ID:X:Y  drag:ID:X:Y:S  up:ID  set:KEY=VALUE  call:METHOD  log  size:WxH  go:X:Y:Z:YAW:PITCH  rich  use:ID
 ## keep:NAME=EXPRESSION  expect:EXPRESSION (they know m = match, me = own soldier, c = controls, v = kept values)  clock:S (seconds left)
 ## pilot: a bot plays with the player's own controls from here on, so a real fight can be seen through the player's eyes
 ## watch:S waits with the 3D picture on; with --write-movie OUT.avi that part is a film with sound, and its place in the film is printed
@@ -90,6 +90,13 @@ func _step(s: String) -> bool:
 			await get_tree().process_frame
 			_touch(9, at, false)
 			await _wait(0.5)
+		"type":  # into the first visible text field
+			for l: LineEdit in get_tree().root.find_children("*", "LineEdit", true, false):
+				if l.is_visible_in_tree():
+					l.text = s.trim_prefix("type:")
+					l.text_changed.emit(l.text)
+					return true
+			return false
 		"down":
 			_at[int(p[1])] = get_viewport().get_visible_rect().size * Vector2(float(p[2]), float(p[3]))
 			_touch(int(p[1]), _at[int(p[1])], true)
