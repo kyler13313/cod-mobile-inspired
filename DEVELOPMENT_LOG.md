@@ -2,6 +2,12 @@
 
 Newest first. Decisions with their reasons; the details are in the commits.
 
+## 2027-01-02: things one could look through, papers to collect
+- **Three screenshots from the first phone.** An aircraft with a black hole for a nose, a container floating above another, doors with a gap through to the other side. All three were one kind of fault: the game does not draw the back of a surface, and there the back was what one saw. The aircraft's whole outer skin faced inwards, and what looked like its side was the inner lining. The container stood where it should, but had no underside, so the sky showed through it. Behind the doors there was nothing.
+- **The old check could not see it.** It looks for closed parts that are inside out; a skin with a door in it is open. `check.py holes` stands where soldiers stand, looks 500 ways and counts the backs it meets. It named the aircraft and the containers first, then two nobody had reported: the canvas of the truck and both shells of the great dish.
+- **Papers could be collected all along, and nobody could know.** The button said READ, the page said "Put it back". It says COLLECT now, the page says that it was added, and the collection also opens from the pause menu.
+- **One press of Android's back button did two things** in a page opened during a match: it closed the page and the pause menu under it.
+
 ## 2027-01-02: real sounds, enemies with eyes only in front, leaning
 - **Guns that went "ding".** The owner heard it at once. Two causes: the hit marker was a small bell, struck on every hit, and the shots were computed noise that swelled where a real shot snaps. Shots, reloads, steps and impacts are now built from free recordings: a real crack, the same kind of shot slowed down as its body, a short push, and the echo of the place. Six takes per gun, eight per ground, never the same one twice in a row. Hits knock instead of ringing.
 - **Enemies knew too much.** They saw 83 degrees to each side, heard steps through walls nearly to the metre, and looked at every position a teammate called out, so they stood facing the corner. Now they see 45 degrees to each side like a player, hear steps behind them only when somebody runs, guess the place of a sound roughly, and need a moment before they turn, at the speed of a person. Radio calls send them somewhere but do not turn their eyes. Test group `sense` holds that.

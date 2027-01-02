@@ -1,4 +1,4 @@
-# Finding a paper, reading it and putting it back; then the field of view from the pause menu.
+# Finding a paper, collecting it, seeing it in the collection from the pause menu; then the field of view.
 #   godot --path game --fixed-fps 10 res://tests/tour.tscn -- OUTDIR --auto=tdm:coldharbor @papers
 set:quality=0
 until:live
@@ -12,13 +12,18 @@ wait:0.2
 snap:2_page:1
 expect:profile.papers.size() == 1
 expect:tree.paused
-tap:Put it back
+tap:Keep it
 wait:0.3
 expect:not tree.paused
 snap:3_back:1
 tap:pause
 wait:0.3
 snap:4_pause:1
+tap:Papers
+wait:0.5
+snap:4b_collection:1
+tap:back
+wait:0.3
 tap:Resume
 set:fov=110
 wait:0.4

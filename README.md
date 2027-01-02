@@ -9,7 +9,7 @@ Everything in it is made for this project. Levels, weapons, soldiers, infected, 
 ![Coldharbor](docs/img/coldharbor.webp)
 ![Sublevel 9](docs/img/sublevel9.webp)
 
-Version 0.3.0, 288 MB, Android 7 or newer, 64-bit. How to install it: [below](#install-the-apk).
+Version 0.3.1, 288 MB, Android 7 or newer, 64-bit. How to install it: [below](#install-the-apk).
 
 ## What is in the game
 | | |
@@ -20,12 +20,12 @@ Version 0.3.0, 288 MB, Android 7 or newer, 64-bit. How to install it: [below](#i
 | Movement | Walk, sprint, tactical sprint, slide, crouch, prone, jump, climb, lean around corners (by button, or by itself when aiming at an edge), rest the weapon on cover, reload while running |
 | Windows | Shots crack a pane, then it bursts and the shards stay on the floor. Jump at a window, whole or broken, and you go through it and roll on the other side |
 | Effects | Explosions, smoke, dust, steam and flames are films out of a fluid simulation. Every surface answers a bullet in its own way, chips bounce and stay, soldiers breathe in the cold, steps throw up snow and water |
-| Papers | 18 notes, logs and posters with a story of their own lie around the levels. Walk up, tap **READ**; the menu keeps what you found, and all of them together open a weapon finish |
+| Papers | 18 notes, logs and posters with a story of their own lie around the levels. Walk up, tap **COLLECT**; **Papers** in the main menu and the pause menu keeps them to read again and says how many are left. All of them together open a weapon finish |
 | Bots | Six personalities, four levels, and a director that slowly fits them to the players |
 | Together | One phone hosts for the others on the same Wi-Fi or its own hotspot. Bots fill empty seats and hand them over. If the host disappears, another phone carries on |
 | Online | Own hub and match servers, ready to be put on a rented machine ([docs/ONLINE.md](docs/ONLINE.md)) |
 
-What has been tested, and how, is in [TESTING.md](TESTING.md). **Nothing has run on a real phone yet**; that and everything else that is missing or wrong is in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+What has been tested, and how, is in [TESTING.md](TESTING.md). **So far one phone has run it**, and only screenshots came back from there; that and everything else that is missing or wrong is in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 
 ## Install the APK
 1. Download [iron-vesper.apk](https://github.com/kyler13313/cod-mobile-inspired/raw/main/apk/iron-vesper.apk) with the phone, or from the [Releases](../../releases) once a version is published there. GitHub limits how often the first link can be used per month; a release has no such limit.

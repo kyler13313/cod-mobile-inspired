@@ -30,7 +30,7 @@
 3. **[2027-01-01] `/opt/bpy` has no pip, and bpy prints a blocked huggingface.co on every run**
    Do instead: `uv pip install --python /opt/bpy/bin/python …`; ignore the notice.
 4. **[2027-01-02] Models can break without anybody noticing; black baked light often means a part is inside out**
-   Do instead: `python3 art/check.py` after every model build, `python3 art/check.py levels` after every level.
+   Do instead: `python3 art/check.py` after every model build, `python3 art/check.py levels` and `/opt/bpy/bin/python art/check.py holes` after every level; backs are not drawn, so an open skin that faces the wrong way or a prop without an underside can be looked through.
 5. **[2027-01-01] Output paths for `--write-movie` in an exported build must be absolute**
    Do instead: pass `$PWD/...`.
 6. **[2027-01-02] Pictures of the interface are slow without a graphics card**

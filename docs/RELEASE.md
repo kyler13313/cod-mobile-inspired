@@ -6,7 +6,7 @@ GitHub keeps files for download under **Releases**. Put the APK there: a release
 The latest build also lies in `apk/`, stored with Git LFS, because a normal commit takes no file over 100 MB. Every new version there counts against the storage and monthly traffic that GitHub gives away for free, so replace it only for versions meant for players: copy the file to `apk/iron-vesper.apk`, then `git lfs install`, `git add`, commit and push as usual.
 
 1. Open the repository, click **Releases**, then **Draft a new release** or the pencil next to an existing draft.
-2. **Choose a tag**, type the version, for example `v0.3.0`, and click **Create new tag on publish**.
+2. **Choose a tag**, type the version, for example `v0.3.1`, and click **Create new tag on publish**.
 3. Drag `iron-vesper.apk` into the box that says *Attach binaries*, and wait until the bar is full.
 4. Tick **Set as a pre-release** as long as nobody has tested the version on a phone, then **Publish release**.
 

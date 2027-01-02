@@ -92,7 +92,7 @@ func _process(dt: float) -> void:
 	if stage and a and a.alive():  # a door nearby gives way only to somebody who looks straight at the paper
 		var d := stage.papers.near(stage.view.cam.global_position, -stage.view.cam.global_basis.z, not _use.is_empty())
 		if d:
-			_use = {"key": "paper", "text": "READ", "hold": 0.0, "paper": d}
+			_use = {"key": "paper", "text": "READ" if Profile.v.papers.has(d.id) else "COLLECT", "hold": 0.0, "paper": d}
 	_pop += dt
 	_window = a != null and a.alive() and a.is_on_floor() and not a.window_way(Actor.VAULT_REACH).is_empty()
 	_held = _held + dt if c.using and was and was == _use.get("key", "") else 0.0

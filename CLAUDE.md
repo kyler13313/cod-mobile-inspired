@@ -30,6 +30,7 @@ godot --headless --path game --script res://tools/build_map.gd -- coldharbor
 godot --headless --path game --export-debug Android ../build/iron-vesper.apk
 python3 art/check.py ; python3 art/check.py levels                      # after building models or a level
 /opt/bpy/bin/python art/maps/<map>.py --marks                           # only marks and windows, no new bake; then build_map
+/opt/bpy/bin/python art/check.py holes [map]                            # after a level: what can be looked through from where soldiers stand
 python3 art/papers.py                                                   # after changing game/data/papers.json
 /opt/bpy/bin/python art/vfx.py pack                                     # films for effects; name one (boom dust flame steam ...) to film it again first
 ```

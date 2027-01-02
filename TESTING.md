@@ -2,7 +2,7 @@
 
 A feature counts as done when it was run, not when it was written. This page says what runs by itself, what was looked at, and what somebody with a phone still has to do.
 
-**Nothing here was done on a phone yet.** Every result below comes from one computer without a graphics card.
+**One phone so far.** On 2027-01-02 the owner played Coldharbor on theirs; three screenshots show a running match with 60 fps on the counter. Model, heat and longer play are not known. Every result below comes from one computer without a graphics card.
 
 ## Automated checks
 ```bash
@@ -67,7 +67,7 @@ godot --path game --fixed-fps 30 res://tests/tour.tscn -- OUT --auto=tdm:coldhar
 | match | Start, scoreboard, pause, end, results with experience and unlocks, next match |
 | touch | One finger walks while a second looks and a third fires; lifting one does not disturb the others |
 | window | Two shots open a window, a jump goes through it and ends in a roll; a second window is whole when somebody jumps through it |
-| papers | A paper is offered, opens, counts once, gives points and goes back; field of view 60 and 110 |
+| papers | A paper is offered, collected, counts once, gives points and stands in the collection opened from the pause menu; field of view 60 and 110 |
 | effects | Every effect once from the same place, to look at: fire, lightning, blood, explosion, flashbang, gas, smoke, a hit taken, shots at a wall |
 | auto | The same match as a bot would play it, with a picture every few seconds |
 
