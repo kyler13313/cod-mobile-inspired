@@ -6,6 +6,7 @@ model (Apache-2.0) behind a radio filter, reading game/data/lines.json.
 Variations are written as name.ogg, name-2.ogg ... and the game picks one at random.
 """
 import concurrent.futures as cf
+import functools
 import json
 import os
 import subprocess
@@ -54,6 +55,10 @@ bp = lambda x, a, b, o=2: filt(x, "band", (a, b), o)
 def env(d, tau, attack=0.001):
     t = T(d)
     return np.exp(-t / tau) * np.minimum(t / attack, 1.0)
+
+
+def dying(x, tau):
+    return x * np.exp(-np.arange(len(x)) / SR / tau)
 
 
 def swell(d, up, down):
@@ -137,53 +142,103 @@ def wet(x, kind="yard", d=1.0, amount=0.3, seed=3):
     return out
 
 
-# ---------------------------------------------------------------- weapons
+# ---------------------------------------------------------------- recordings (art/rec, all CC0, see docs/LICENSES.md)
 
-def shot(crack=(700, 7000), snap=0.018, mid=0.055, mid_f=1700, thump=(190, 46), weight=1.0, ring=0.11, tail=0.34, length=1.15, bite=2.6, mech=1500, late=0.045):
-    """Muzzle blast, body, low thump, the action cycling, and the place answering."""
-    d = 0.5
-    c = bp(noise(d), *crack) * env(d, snap, 0.0002)
-    c[:30] += np.hanning(30) * 6
-    b = lp(noise(d), mid_f) * env(d, mid, 0.0004) * 1.5
-    k = glide(thump[0], thump[1], d, 0.028) * env(d, ring, 0.0008) * weight
-    dry = sat(mix(c * 0.75, b, k * 1.25), bite)
-    dry = hp(dry, 32)
-    far = ss.fftconvolve(b + k * 0.45, space("yard", length, int(R.integers(99)))) * tail
-    out = mix(dry, (far, 0.004, 1.0))
-    if mech:
-        out = mix(out, (clack(mech, 6, 0.012, 0.1), late, 0.16), (clack(mech * 1.3, 5, 0.010, 0.1), late + 0.032, 0.11))
+def rec(name, speed=1.0):
+    """A recording, louder parts untouched, played faster (higher, smaller) or slower (deeper, heavier)."""
+    x = _rec(name)
+    return np.interp(np.arange(0, len(x) - 1, speed), np.arange(len(x)), x)
+
+
+@functools.lru_cache(None)
+def _rec(name):
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", os.path.join(HERE, "rec", name + ".mp3"), "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True, check=True).stdout
+    x = np.frombuffer(raw, "<f4").astype(float)
+    x = x[max(0, int(np.argmax(np.abs(x) > 0.02 * np.abs(x).max())) - 20):]
+    return x / np.abs(x).max()
+
+
+def one(pattern, speed=1.0, vary=0.05):
+    """Any recording of a family, never at quite the same pitch."""
+    names = sorted(f[:-4] for f in os.listdir(os.path.join(HERE, "rec")) if f.startswith(pattern))
+    return rec(names[R.integers(len(names))], speed * R.uniform(1 - vary, 1 + vary))
+
+
+@functools.lru_cache(None)
+def reports(n):
+    """The single shots inside gunshot-n. 1 unknown, 2 black powder, 3 .22 magnum, 4 .22 pistol."""
+    x = _rec(f"gunshot-{n}")
+    loud = np.flatnonzero(np.abs(x) > 0.3)
+    at = [k for i, k in enumerate(loud) if i == 0 or k - loud[i - 1] > 0.12 * SR] + [len(x)]
+    cut = [x[max(a - 40, 0):max(b - 400, a + 1)][:SR] for a, b in zip(at, at[1:])]
+    out = []
+    for c in cut:
+        if len(c) > 0.12 * SR:
+            c = c / np.abs(c).max()
+            k = int(0.05 * SR)
+            c[-k:] *= np.linspace(1, 0, k)
+            out.append(c)
     return out
 
 
-@sound(3, -1.0, names=["fire_rifle", "fire_rifle_heavy", "fire_smg", "fire_pdw", "fire_shotgun", "fire_sniper", "fire_marksman", "fire_lmg", "fire_pistol", "fire_revolver"])
+def report(ns, speed):
+    c = [x for n in ns for x in reports(n)]
+    x = c[R.integers(len(c))]
+    return np.interp(np.arange(0, len(x) - 1, speed * R.uniform(0.96, 1.04)), np.arange(len(x)), x)
+
+
+def part(x, a, b):
+    """Seconds a to b of x, with soft ends."""
+    x = x[int(a * SR):int(b * SR)].copy()
+    k = min(int(0.006 * SR), len(x) // 2)
+    x[:k] *= np.linspace(0, 1, k)
+    x[-k:] *= np.linspace(1, 0, k)
+    return x
+
+
+# ---------------------------------------------------------------- weapons
+
+def shot(crack=0.8, body=0.42, weight=0.9, sub=(125, 48), push=0.6, tail=0.35, length=1.2, bite=2.4, mech=0.12, late=0.05):
+    """A real crack, the same kind of shot slowed down as its body, a short push in the chest, the action, and the place answering."""
+    c = report((1, 3, 4), crack)
+    b = lp(report((1, 2), body), 2600)
+    k = glide(*sub, 0.22, 0.022) * env(0.22, 0.045, 0.0015)
+    dry = hp(sat(mix(c, b * weight, k * push), bite), 34)
+    far = ss.fftconvolve(mix(c, b * weight), space("yard", length, int(R.integers(99)))) * tail
+    out = mix(dry, (far, 0.006, 1.0))
+    if mech:
+        out = mix(out, (rec("reload-3", R.uniform(1.1, 1.3)), late, mech))
+    return out
+
+
+@sound(6, -1.0, names=["fire_rifle", "fire_rifle_heavy", "fire_smg", "fire_pdw", "fire_shotgun", "fire_sniper", "fire_marksman", "fire_lmg", "fire_pistol", "fire_revolver"])
 def fire(n):
-    v = lambda a, k=0.06: a * (1 + R.normal() * k)
-    return {
-        "fire_rifle": lambda: shot((800, 7600), v(0.016), v(0.050), 1900, (v(200), 48), 1.0, 0.10, 0.32),
-        "fire_rifle_heavy": lambda: shot((600, 6200), v(0.019), v(0.062), 1500, (v(168), 42), 1.25, 0.13, 0.38, 1.3, 2.9, 1200),
-        "fire_smg": lambda: shot((1100, 8600), v(0.012), v(0.034), 2400, (v(240), 62), 0.75, 0.065, 0.24, 0.9, 2.3, 1900, 0.036),
-        "fire_pdw": lambda: shot((1300, 9500), v(0.010), v(0.028), 2900, (v(290), 78), 0.6, 0.050, 0.22, 0.8, 2.2, 2300, 0.034),
-        "fire_shotgun": lambda: shot((420, 5200), v(0.030), v(0.095), 1250, (v(150), 36), 1.6, 0.19, 0.46, 1.5, 3.2, 0),
-        "fire_sniper": lambda: mix(shot((500, 9000), v(0.026), v(0.090), 1500, (v(165), 34), 1.7, 0.21, 0.62, 2.2, 3.4, 0), (hp(noise(0.05), 3500) * env(0.05, 0.006, 0.0002), 0.0, 0.7)),
-        "fire_marksman": lambda: shot((620, 7800), v(0.021), v(0.070), 1600, (v(172), 40), 1.35, 0.15, 0.44, 1.5, 3.0, 1300, 0.055),
-        "fire_lmg": lambda: shot((560, 6400), v(0.020), v(0.066), 1450, (v(160), 40), 1.35, 0.13, 0.36, 1.2, 3.0, 1000, 0.040),
-        "fire_pistol": lambda: shot((1000, 8200), v(0.014), v(0.040), 2200, (v(230), 60), 0.85, 0.075, 0.28, 0.95, 2.4, 2100, 0.040),
-        "fire_revolver": lambda: shot((480, 6600), v(0.024), v(0.078), 1400, (v(175), 38), 1.5, 0.17, 0.46, 1.4, 3.2, 0),
-    }[n]()
+    return shot(**{
+        "fire_rifle": dict(crack=0.78, body=0.42),
+        "fire_rifle_heavy": dict(crack=0.66, body=0.35, weight=1.1, sub=(112, 44), push=0.75, tail=0.40, length=1.3),
+        "fire_smg": dict(crack=0.95, body=0.56, weight=0.75, sub=(150, 60), push=0.45, tail=0.26, length=0.9, late=0.04),
+        "fire_pdw": dict(crack=1.06, body=0.64, weight=0.65, sub=(170, 70), push=0.38, tail=0.24, length=0.8, late=0.038),
+        "fire_shotgun": dict(crack=0.50, body=0.27, weight=1.4, sub=(95, 36), push=1.0, tail=0.50, length=1.6, bite=3.0, mech=0),
+        "fire_sniper": dict(crack=0.58, body=0.28, weight=1.3, sub=(100, 34), push=1.0, tail=0.70, length=2.3, bite=3.0, mech=0),
+        "fire_marksman": dict(crack=0.62, body=0.33, weight=1.15, sub=(108, 40), push=0.85, tail=0.50, length=1.7, bite=2.7),
+        "fire_lmg": dict(crack=0.68, body=0.38, weight=1.2, sub=(105, 42), push=0.8, tail=0.36, length=1.2, bite=2.7, mech=0.18),
+        "fire_pistol": dict(crack=0.90, body=0.50, weight=0.8, sub=(140, 56), push=0.5, tail=0.30, length=1.0, late=0.045),
+        "fire_revolver": dict(crack=0.60, body=0.33, weight=1.25, sub=(104, 40), push=0.9, tail=0.48, length=1.5, bite=2.8, mech=0),
+    }[n])
 
 
-@sound(3, -7.0)
+@sound(5, -7.0)
 def fire_silent():
-    d = 0.35
-    puff = bp(noise(d), 350, 2600) * env(d, 0.022, 0.0006) + lp(noise(d), 420) * env(d, 0.05) * 1.1
-    return mix(sat(puff, 1.6), (clack(1700, 7, 0.016, 0.12), 0.012, 0.42), (clack(2300, 6, 0.012, 0.1), 0.046, 0.3))
+    puff = bp(report((1, 2), 0.62), 260, 2400)[:int(0.3 * SR)]
+    puff = dying(puff / np.abs(puff).max(), 0.05)
+    return mix(sat(puff, 1.6), (rec("reload-3", R.uniform(1.0, 1.2)), 0.012, 0.35))
 
 
 @sound(2, -1.0)
 def fire_launcher():
     d = 1.5
     jet = bp(noise(d), 220, 3200) * env(d, 0.34, 0.012) * (1 + 0.5 * lp(noise(d), 40) * 6)
-    return wet(mix(shot((300, 3000), 0.02, 0.1, 900, (130, 34), 1.5, 0.2, 0.3, 1.0, 2.6, 0), (jet, 0.01, 0.5)), "yard", 1.2, 0.25)
+    return wet(mix(shot(0.45, 0.25, 1.4, (100, 34), 1.0, 0.3, 1.0, 2.6, 0), (jet, 0.01, 0.5)), "yard", 1.2, 0.25)
 
 
 @sound(2, -1.5)
@@ -197,41 +252,46 @@ def fire_nullarc():
     return wet(sat(mix(fm * env(d, 0.15, 0.001), crackle * 0.5, hum * 0.9, bp(noise(d), 900, 6500) * env(d, 0.03) * 0.8), 1.8), "hall", 1.1, 0.35)
 
 
-@sound(3, -7.0)
+@sound(5, -7.0)
 def fire_far():
-    x = lp(shot((400, 3000), 0.02, 0.09, 1000, (140, 44), 1.0, 0.14, 0.2, 1.0, 2.2, 0), 800)
-    return lp(wet(x, "valley", 1.9, 1.3, int(R.integers(50))), 1300)[:int(2.1 * SR)] * np.pad(np.ones(int(1.5 * SR)), (0, int(0.6 * SR)), "linear_ramp")[:int(2.1 * SR)]
+    """A street or a ridge away: the crack is gone, the boom and its echoes arrive."""
+    x = lp(mix(report((1, 2), 0.55), (report((2,), 0.34), 0.0, 1.2)), 1100)
+    return lp(wet(x, "valley", 1.9, 0.9, int(R.integers(50))), 1700)[:int(2.1 * SR)] * np.pad(np.ones(int(1.5 * SR)), (0, int(0.6 * SR)), "linear_ramp")[:int(2.1 * SR)]
 
 
-@sound(2, -5.0)
+# Three recorded reloads, taken apart: a slide racked (1), a magazine seated (2), a clip (3), a pump worked (4).
+v = lambda a=0.05: R.uniform(1 - a, 1 + a)
+
+
+@sound(4, -6.0)
 def mag_out():
-    return mix((clack(1900, 6, 0.010, 0.1), 0, 0.5), (scrape(0.13, 700, 4200, 90), 0.035, 0.9), (clack(900, 7, 0.020, 0.16), 0.15, 0.7))
+    return mix((rec("reload-3", 0.85 * v()), 0, 0.7), (part(rec("reload-4", 1.15 * v()), 0, 0.14), 0.07, 0.7))
 
 
-@sound(2, -4.0)
+@sound(4, -4.0)
 def mag_in():
-    return mix((scrape(0.10, 600, 3800, 80), 0, 0.8), (clack(820, 8, 0.024, 0.2, 0.9), 0.085, 1.0), (lp(noise(0.08), 300) * env(0.08, 0.018), 0.085, 1.2), (clack(2100, 5, 0.008, 0.08), 0.112, 0.5))
+    return mix((part(rec("reload-2", v()), 0.88, 1.34), 0, 1.0), (one("impactSoft_medium", 1.3), 0.14, 0.35))
 
 
-@sound(2, -4.0)
+@sound(4, -4.0)
 def bolt():
-    return mix((clack(1500, 7, 0.016, 0.14), 0, 0.6), (scrape(0.07, 900, 5200, 110), 0.015, 0.8), (clack(1100, 8, 0.022, 0.18), 0.095, 0.8), (scrape(0.06, 1000, 6000, 110), 0.17, 0.7), (clack(980, 9, 0.028, 0.22, 0.9), 0.225, 1.0), (lp(noise(0.07), 260) * env(0.07, 0.014), 0.225, 1.0))
+    return rec("reload-4", 1.12 * v())
 
 
-@sound(2, -3.5)
+@sound(4, -3.5)
 def pump():
-    return mix((clack(900, 8, 0.02, 0.18), 0, 0.7), (scrape(0.11, 500, 3600, 80), 0.01, 1.0), (clack(700, 9, 0.03, 0.22, 0.9), 0.115, 1.0), (lp(noise(0.08), 280) * env(0.08, 0.02), 0.115, 1.2), (scrape(0.10, 600, 4200, 80), 0.215, 0.9), (clack(800, 9, 0.03, 0.24, 0.9), 0.315, 1.0), (lp(noise(0.08), 300) * env(0.08, 0.02), 0.315, 1.3))
+    return mix(rec("reload-1", 0.92 * v()), (rec("reload-4", 0.85 * v()), 0.0, 0.5))
 
 
-@sound(3, -7.0)
+@sound(5, -7.0)
 def shell_in():
-    return mix((clack(1250, 6, 0.012, 0.1), 0, 0.5), (scrape(0.07, 800, 4000, 100), 0.01, 0.7), (clack(1700, 7, 0.014, 0.12), 0.075, 0.9))
+    return mix((rec("reload-3", 0.95 * v(0.08)), 0, 1.0), (one("impactGeneric_light", 1.2), 0.03, 0.25))
 
 
-@sound(2, -9.0, names=["raise", "swap"])
+@sound(4, -9.0, names=["raise", "swap"])
 def lift(n):
     cloth = bp(noise(0.3), 300, 2600) * np.abs(lp(noise(0.3), 24)) * swell(0.3, 0.07, 0.15) * 7
-    return mix((cloth, 0, 0.9), (clack(1300 if n == "raise" else 1000, 7, 0.016, 0.16), 0.11 if n == "raise" else 0.05, 0.45), (clack(1900, 5, 0.010, 0.1), 0.18, 0.25))
+    return mix((cloth, 0, 0.9), (rec("reload-3", (1.0 if n == "raise" else 0.8) * v()), 0.11 if n == "raise" else 0.05, 0.5))
 
 
 @sound(1, -8.0)
@@ -246,34 +306,31 @@ def pin():
 
 # ---------------------------------------------------------------- impacts
 
-@sound(3, -3.0)
+debris = lambda lo, hi, g: (grains(0.35, 26, lo, hi, 0.003), 0.02, g)
+
+
+@sound(6, -3.0)
 def hit_concrete():
-    d = 0.45
-    return mix(bp(noise(d), 500, 7000) * env(d, 0.014, 0.0003) * 1.5, lp(noise(d), 380) * env(d, 0.03) * 1.2, (grains(d, 34, 1400, 7500, 0.0026), 0.02, 0.5))
+    return mix(one("impactMining", 1.15, 0.12), (hp(one("impactGeneric_light", 1.3), 1200), 0, 0.5), debris(1200, 6000, 0.16))
 
 
-@sound(3, -4.0)
+@sound(6, -4.0)
 def hit_metal():
-    d = 0.9
-    b = R.uniform(420, 760)
-    return mix(modes(d, [b, b * 1.52, b * 2.34, b * 3.17, b * 4.61, b * 6.3], 0.17, [0.7, 1, 0.8, 0.6, 0.5, 0.35]), bp(noise(d), 1800, 11000) * env(d, 0.007, 0.0002) * 1.6)
+    p = one("impactPlate_medium", 1.3, 0.12)[:int(0.3 * SR)]
+    return mix(dying(p, 0.06), (hp(noise(0.03), 2500) * env(0.03, 0.003, 0.0002), 0, 0.5), (one("impactMining", 1.3), 0, 0.5))
 
 
-@sound(3, -4.0)
+@sound(6, -4.0)
 def hit_wood():
-    d = 0.3
-    b = R.uniform(210, 320)
-    return mix(modes(d, [b, b * 1.7, b * 2.9, b * 4.4], 0.035) * 1.1, bp(noise(d), 700, 5200) * env(d, 0.010, 0.0003) * 1.1, (grains(d, 14, 900, 4200, 0.003), 0.01, 0.4))
+    return mix(one("impactPlank_medium", 1.15, 0.12), (one("twig_snap", 1.3, 0.15)[:int(0.2 * SR)], 0, 0.45))
 
 
-@sound(3, -4.0)
+@sound(6, -4.0)
 def hit_glass():
-    d = 0.9
-    sh = sum(modes(d, [R.uniform(2200, 9500)], R.uniform(0.03, 0.16), [1]) * R.uniform(0.2, 0.6) for _ in range(16))
-    return mix(hp(noise(d), 2600) * env(d, 0.016, 0.0002) * 1.4, sh * 0.6, (grains(d, 50, 3000, 11000, 0.005), 0.03, 0.5))
+    return mix(one("impactGlass_medium", 1.1, 0.12), debris(3000, 9000, 0.14))
 
 
-@sound(3, -2.0)
+@sound(4, -2.0)
 def shatter():
     """A window gives way: crack, the sheet bursting, big pieces landing, then small ones ringing out on the floor."""
     d = 2.3
@@ -288,22 +345,19 @@ def shatter():
     return out
 
 
-@sound(3, -5.0)
+@sound(6, -5.0)
 def hit_flesh():
-    d = 0.25
-    return mix(lp(noise(d), 750) * env(d, 0.024) * 1.6, glide(210, 70, d, 0.02) * env(d, 0.04), bp(noise(d), 1200, 3800) * np.abs(lp(noise(d), 130)) * env(d, 0.045) * 9)
+    return mix(one("impactPunch_medium", 1.1, 0.1), (one("squish", 1.3, 0.15)[:int(0.16 * SR)], 0.004, 0.45))
 
 
-@sound(3, -5.0)
+@sound(6, -5.0)
 def hit_dirt():
-    d = 0.35
-    return mix(lp(noise(d), 480) * env(d, 0.03) * 1.6, (grains(d, 60, 500, 3200, 0.003), 0.004, 0.55))
+    return mix(one("impactSoft_heavy", 1.2, 0.1), (one("footstep_grass", 1.1, 0.1), 0, 0.7), debris(500, 3000, 0.12))
 
 
-@sound(3, -6.0)
+@sound(6, -6.0)
 def hit_snow():
-    d = 0.35
-    return mix(lp(noise(d), 620) * env(d, 0.035, 0.003) * 1.3, (grains(d, 90, 1600, 6000, 0.0016), 0.004, 0.45))
+    return mix(one("impactSoft_heavy", 1.1, 0.1), (one("footstep_snow", 1.15, 0.1), 0, 0.8))
 
 
 @sound(3, -5.0)
@@ -317,38 +371,30 @@ def hit_water():
 
 # ---------------------------------------------------------------- moving about
 
-@sound(4, -6.0, names=["step_concrete", "step_metal", "step_wood", "step_dirt", "step_snow", "step_water"])
+@sound(8, -6.0, names=["step_concrete", "step_metal", "step_wood", "step_dirt", "step_snow", "step_water"])
 def step(n):
-    d = 0.32
+    """Recorded boots and shoes; the ground decides what is laid over them."""
+    boot = one("footstep0", 0.92, 0.07)
+    gear = (one("footstep_carpet", 1.1, 0.1), 0.05, 0.16)
     s = n[5:]
-    v = R.uniform(0.85, 1.15)
-    heel = lp(noise(d), 210 * v) * env(d, 0.020, 0.002) * 2.0
-    toe = lp(noise(d), 300 * v) * env(d, 0.016, 0.002) * 1.1
-    scuff = lambda lo, hi, tau: bp(noise(d), lo, hi) * env(d, tau, 0.004)
-    gap = R.uniform(0.055, 0.085)
     if s == "concrete":
-        return mix(heel, scuff(1100, 4200, 0.007) * 0.9, (toe, gap, 0.8), (scuff(1700, 6500, 0.030), gap * 0.7, 0.28), (grains(0.2, 7, 2000, 7000, 0.002), 0.02, 0.18))
+        return mix(boot, (one("footstep_concrete", 1.0, 0.08), 0, 0.5), gear)
     if s == "metal":
-        b = R.uniform(170, 260)
-        return mix(heel, modes(d, [b, b * 1.63, b * 2.71, b * 4.1, b * 6.2], 0.075, [0.8, 0.9, 0.6, 0.4, 0.25]) * 0.75, scuff(1500, 6000, 0.006) * 0.9, (toe, gap, 0.7), (modes(0.25, [b * 1.3, b * 2.2, b * 3.6], 0.05), gap, 0.35))
+        ring = lp(one("impactPlate_light", 0.8, 0.1), 2600)[:int(0.3 * SR)]
+        return mix(boot, (dying(ring, 0.07), 0, 0.55), (lp(one("impactMetal_light", 0.6), 1800)[:int(0.15 * SR)], 0.07, 0.15), gear)
     if s == "wood":
-        b = R.uniform(105, 150)
-        return mix(heel * 1.1, modes(d, [b, b * 1.9, b * 3.1, b * 4.6], 0.038) * 0.9, scuff(800, 3200, 0.008) * 0.6, (toe, gap, 0.8), (modes(0.2, [b * 1.25, b * 2.4], 0.03), gap, 0.5))
+        return mix((one("footstep_wood", 0.95, 0.07), 0, 1.0), (boot, 0, 0.4), gear)
     if s == "dirt":
-        return mix(heel * 0.9, (grains(d, 40, 500, 2800, 0.003), 0.004, 0.4), scuff(300, 1500, 0.035) * 0.7, (toe, gap, 0.6), (grains(0.2, 24, 600, 3200, 0.003), gap, 0.3))
+        return mix((one("footstep_grass", 0.92, 0.08), 0, 1.0), (lp(boot, 900), 0, 0.5), gear)
     if s == "snow":
-        sq = bp(noise(d), 900, 4200) * np.abs(lp(noise(d), 160)) ** 1.5 * swell(d, 0.03, 0.2)
-        return mix(heel * 0.6, sq / (np.abs(sq).max() + 1e-9) * 0.9, (grains(d, 90, 1500, 5200, 0.0018, lambda k: R.beta(1.6, 2.2, k)), 0.0, 0.35))
-    out = mix(heel * 0.7, bp(noise(d), 500, 5200) * env(d, 0.045, 0.006) * 0.9)
-    for f, t0 in zip(R.uniform(500, 1400, 5), R.uniform(0.03, 0.2, 5)):
-        out = mix(out, (glide(f, f * 1.8, 0.06, 0.03) * env(0.06, 0.012), t0, 0.3))
-    return out
+        return mix((one("footstep_snow", 0.95, 0.07), 0, 1.0), (lp(boot, 500), 0, 0.3), gear)
+    sp = one("splash", 1.2, 0.1)[:int(0.35 * SR)]
+    return mix(dying(sp, 0.12), (lp(boot, 1400), 0, 0.5))
 
 
-@sound(2, -4.0)
+@sound(5, -4.0)
 def land():
-    d = 0.4
-    return mix(lp(noise(d), 170) * env(d, 0.045, 0.002) * 2.4, glide(120, 52, d, 0.03) * env(d, 0.06), (bp(noise(d), 900, 4000) * env(d, 0.014), 0.004, 0.6), (clack(1100, 6, 0.014, 0.14), 0.03, 0.25), (bp(noise(0.25), 400, 2200) * swell(0.25, 0.05, 0.16), 0.04, 0.25))
+    return mix(one("impactSoft_heavy", 0.85, 0.08), (one("footstep0", 0.8), 0, 0.9), (one("footstep_concrete", 0.85), 0.035, 0.6), (one("footstep_carpet", 0.9), 0.05, 0.3))
 
 
 @sound(2, -7.0)
@@ -455,7 +501,7 @@ def boom_far():
 @sound(1, -5.0)
 def smoke_pop():
     d = 2.2
-    return mix(shot((500, 4000), 0.01, 0.03, 1200, (160, 60), 0.6, 0.05, 0.1, 0.6, 1.8, 0)[:int(0.6 * SR)] * 0.7, (bp(noise(d), 900, 6500) * swell(d, 0.10, 1.7), 0.03, 0.35))
+    return mix(shot(0.8, 0.5, 0.6, (160, 60), 0.3, 0.1, 0.6, 1.8, 0)[:int(0.6 * SR)] * 0.7, (bp(noise(d), 900, 6500) * swell(d, 0.10, 1.7), 0.03, 0.35))
 
 
 @sound(1, -0.5)
@@ -489,10 +535,9 @@ def throw():
     return mix((swing(), 0.02, 1.0), (bp(noise(0.3), 300, 2200) * swell(0.3, 0.06, 0.2), 0, 0.35))
 
 
-@sound(3, -6.0)
+@sound(5, -6.0)
 def clink():
-    b = R.uniform(1500, 2100)
-    return mix(modes(0.4, [b, b * 1.47, b * 2.31, b * 3.4], 0.05), bp(noise(0.1), 1500, 8000) * env(0.1, 0.005) * 0.8, lp(noise(0.1), 400) * env(0.1, 0.012))
+    return mix(dying(one("impactTin_medium", 1.2, 0.1), 0.07), (one("impactGeneric_light"), 0, 0.5))
 
 
 # ---------------------------------------------------------------- the facility
@@ -644,19 +689,20 @@ def ui_no():
     return lp(mix((b, 0, 0.8), (b, 0.12, 0.8)), 1400)
 
 
-@sound(1, -13.0)
+@sound(4, -11.0)
 def mark():
-    return mix(modes(0.05, [2350, 3520], 0.009) * 0.8, hp(noise(0.02), 3000) * env(0.02, 0.002) * 0.5)
+    """Hits are felt, not rung: dry knocks without a note."""
+    return mix(one("impactSoft_medium", 1.9, 0.06)[:int(0.07 * SR)], (hp(noise(0.02), 2500) * env(0.02, 0.003, 0.0003), 0, 0.5))
 
 
-@sound(1, -11.0)
+@sound(4, -8.0)
 def mark_head():
-    return mix(modes(0.16, [3136, 4699, 6272], 0.035) * 0.8, hp(noise(0.02), 3500) * env(0.02, 0.002) * 0.5)
+    return mix(one("impactPunch_medium", 1.5, 0.06)[:int(0.14 * SR)], (one("twig_snap", 1.5, 0.08)[:int(0.08 * SR)], 0, 0.8))
 
 
-@sound(1, -8.0)
+@sound(4, -6.0)
 def mark_kill():
-    return mix((lp(noise(0.12), 380) * env(0.12, 0.020, 0.001), 0, 1.6), (modes(0.14, [1174, 1760, 2637], 0.028), 0.004, 0.55), (modes(0.16, [1568, 2349], 0.035), 0.055, 0.4))
+    return mix(one("impactPunch_heavy", 1.0, 0.05), (one("impactSoft_heavy", 1.1), 0.05, 0.7), (one("twig_snap", 1.2)[:int(0.1 * SR)], 0.0, 0.4))
 
 
 @sound(1, -11.0)

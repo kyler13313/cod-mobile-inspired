@@ -16,6 +16,8 @@ var _over := 0.0  ## leaning while going through a window
 var _dip := 0.0
 var _dipv := 0.0
 var _trauma := 0.0
+var _pop := 0.0  ## each shot pushes the picture out for a moment
+var _jerk := 0.0  ## and tips it, degrees
 var _flinch := Vector2.ZERO
 var _zoom := 1.0
 var _shot := -1
@@ -110,28 +112,34 @@ func _living(a: Actor, dt: float, jit: Vector3) -> void:
 		if a.gun.shot > _shot and _shot >= 0:
 			c.recoil(a.gun.recoil())
 			vm.kick()
-			shake(0.05 * a.gun.stats.get("kick", 1.0))
+			var k_: float = a.gun.stats.get("kick", 1.0)
+			shake(0.07 * k_)
+			k_ = minf(k_, 2.0) * float(Settings.v.shake)
+			_pop = minf(_pop + 0.014 * k_, 0.05)
+			_jerk += randf_range(0.3, 0.6) * (1.0 if a.gun.shot % 2 else -1.0) * k_
 		_shot = a.gun.shot
 	c.frame(dt, a, m, cam)
 	_dipv += (-_dip * 190.0 - _dipv * 17.0) * dt
 	_dip += _dipv * dt
 	_flinch *= exp(-11.0 * dt)
+	_pop *= exp(-16.0 * dt)
+	_jerk *= exp(-15.0 * dt)
 	var speed := Vector2(a.velocity.x, a.velocity.z).length()
 	var on := a.move in [Actor.Move.WALK, Actor.Move.SPRINT, Actor.Move.TAC]
 	_walk += dt * (5.6 + speed * 0.95) if on else 0.0
 	var bob: float = (clampf(speed / 6.5, 0.0, 1.2) if on else 0.0) * (1.0 - 0.75 * a.gun.ads) * float(Settings.v.shake)
-	_roll = lerpf(_roll, -_lean * 5.5 + (2.8 if a.move == Actor.Move.SLIDE else 0.0), 1.0 - exp(-12.0 * dt))
+	_roll = lerpf(_roll, _lean * 7.0 + (2.8 if a.move == Actor.Move.SLIDE else 0.0), 1.0 - exp(-12.0 * dt))
 	# out of a window: over the shoulder and back on the feet. With camera shake turned off only the eye goes down and up.
 	var k := clampf((a.move_t + f / 60.0) / Actor.ROLL_TIME, 0.0, 1.0) if a.move == Actor.Move.ROLL else 0.0
 	var turn := smoothstep(0.0, 1.0, k) if Settings.v.shake > 0.05 else 0.0
 	_over = lerpf(_over, 1.0 if a.vault and a.move != Actor.Move.ROLL else 0.0, 1.0 - exp(-14.0 * dt))
 	var basis_ := Basis.from_euler(Vector3(c.pitch * (1.0 - sin(PI * k)) + _flinch.x + jit.x - 0.12 * _over, c.yaw + _flinch.y + jit.y, 0)) * Basis(Vector3.RIGHT, -TAU * turn) * Basis(Vector3.FORWARD, 0.16 * _over * float(Settings.v.shake))
-	cam.global_position = Vector3(p.x, _y + _eye + _dip - 0.42 * sin(PI * k), p.z) + Basis(Vector3.UP, c.yaw).x * _lean * 0.42 - Vector3(0, absf(_lean) * 0.06, 0) + basis_ * Vector3(sin(_walk * 0.5) * 0.014, -absf(sin(_walk * 0.5)) * 0.020, 0) * bob
-	cam.global_basis = basis_ * Basis(Vector3.FORWARD, deg_to_rad(_roll) + jit.z * 0.7 + sin(_walk * 0.5) * 0.0035 * bob)
+	cam.global_position = Vector3(p.x, _y + _eye + _dip - 0.42 * sin(PI * k), p.z) + Basis(Vector3.UP, c.yaw).x * _lean * Actor.LEAN - Vector3(0, absf(_lean) * 0.06, 0) + basis_ * Vector3(sin(_walk * 0.5) * 0.014, -absf(sin(_walk * 0.5)) * 0.020, 0) * bob
+	cam.global_basis = basis_ * Basis(Vector3.FORWARD, deg_to_rad(_roll + _jerk) + jit.z * 0.7 + sin(_walk * 0.5) * 0.0035 * bob)
 	var ads := smoothstep(0.0, 1.0, a.gun.ads)
 	_zoom = lerpf(1.0, a.gun.stats.zoom, ads)
 	_rush = lerpf(_rush, 1.07 if a.move == Actor.Move.TAC else (1.035 if a.move == Actor.Move.SPRINT else (1.06 if a.move == Actor.Move.SLIDE else 1.0)), 1.0 - exp(-7.0 * dt))
-	cam.fov = vertical(float(Settings.v.fov) * _rush) * _zoom
+	cam.fov = vertical(float(Settings.v.fov) * _rush) * _zoom * (1.0 + _pop)
 	c.scoped = a.gun.stats.get("scope", 0.0) > 0.0 and a.gun.ads > 0.86 and a.gun.item().get("att", {}).get("optic", "") == "scope"
 	c.zoom = _zoom
 	if cam.attributes:

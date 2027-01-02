@@ -11,7 +11,7 @@ signal ended  ## the match is over and everyone returns to the lobby
 signal closed(reason: String)  ## the session is gone for good
 
 const PORT := 27641
-const PROTOCOL := 5
+const PROTOCOL := 6
 const PORT_TRIES := 4
 const CHECKPOINT_EVERY := 5.0
 

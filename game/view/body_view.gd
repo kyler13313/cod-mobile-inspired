@@ -269,6 +269,7 @@ func revive() -> void:
 ## pos: interpolated position. near: false for distant or hidden soldiers, which are then updated less often.
 func update(dt: float, pos: Vector3, field: LightField, cam: Vector3) -> void:
 	global_position = pos
+	model.position = Basis(Vector3.UP, a.yaw).x * a.lean * 0.2  # weight on the outer foot
 	_t += dt
 	var far := pos.distance_to(cam)
 	if a.alive() and dead:
@@ -352,10 +353,11 @@ func pose() -> void:
 	var up := (into.basis * Vector3.UP).normalized()
 	var aim := Basis.from_euler(Vector3(a.pitch, a.yaw, 0))
 	var right := (into.basis * (Basis(Vector3.UP, a.yaw) * Vector3.RIGHT)).normalized()
+	var ahead := (into.basis * (Basis(Vector3.UP, a.yaw) * Vector3.FORWARD)).normalized()
 	for b: String in ["spine_01", "spine_02", "spine_03"]:
 		var i := sk.find_bone(b)
 		var g := sk.get_bone_global_pose(i)
-		var turn := Basis(up, twist / 3.0) * Basis(right, pitch / 3.0)
+		var turn := Basis(ahead, a.lean * 0.22) * Basis(up, twist / 3.0) * Basis(right, pitch / 3.0)
 		var p := sk.get_bone_global_pose(sk.get_bone_parent(i))
 		sk.set_bone_pose_rotation(i, (p.basis.orthonormalized().transposed() * (turn * g.basis.orthonormalized())).get_rotation_quaternion())
 	# head keeps looking along the aim

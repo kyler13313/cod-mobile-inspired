@@ -14,6 +14,7 @@ var world: World3D  ## for occlusion rays; set by the stage
 var _v3: Array[AudioStreamPlayer3D] = []
 var _v2: Array[AudioStreamPlayer] = []
 var _last := {}
+var _took := {}
 var _music: Array[AudioStreamPlayer] = []
 var _track := ""
 var _amb := AudioStreamPlayer.new()
@@ -58,7 +59,14 @@ func has(n: String) -> bool:
 func _stream(n: String) -> AudioStream:
 	if not bank.has(n):
 		return null
-	return load(bank[n].pick_random())
+	var takes: Array = bank[n]
+	var i := randi() % takes.size()
+	if takes.size() > 1 and i == int(_took.get(n, -1)):
+		i = (i + 1 + randi() % (takes.size() - 1)) % takes.size()  # never the same take twice in a row
+	_took[n] = i
+	if takes[i] is String:
+		takes[i] = load(takes[i])
+	return takes[i]
 
 
 func _too_soon(n: String, gap: float) -> bool:

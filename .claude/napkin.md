@@ -37,7 +37,9 @@
    Do instead: first steps of a tour `size:960x432 set:quality=0`; repeatable ones are in `game/tests/tours`, start them with `@name`.
 7. **[2027-01-02] The game on Low can look different from the tool pictures taken on High**
    Do instead: check every level on quality 0 as well; moonlight is a real lamp on Medium and High only.
-8. **[2027-01-02] A wait loop without an end hangs when the job it waits for was killed**
+8. **[2027-01-02] A `net` or `online` run that is cut off leaves its child programs behind, and they hold the ports: the next run fails in new places**
+   Do instead: give `net` 200 s and `online` 200 s, run them without picture runs beside them, and after a cut-off stop the leftover `peer.tscn`, `--hub` and `--server` processes first.
+9. **[2027-01-02] A wait loop without an end hangs when the job it waits for was killed**
    Do instead: start picture runs with `timeout`, collect them with `wait`, or count the rounds of the loop.
 
 ## Domain Behavior Guardrails

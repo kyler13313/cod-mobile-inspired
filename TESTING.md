@@ -28,25 +28,26 @@ python3 art/check.py ; python3 art/check.py levels                        # mode
 | marks | On a real level every flag, bomb site, overlook and spawn point can be walked to |
 | doors | In Zombies, closed doors really cut rooms off, open ones lead everywhere |
 | fair | How long a person who runs sideways and never shoots survives three bots, for each of the four levels of difficulty |
+| • sense | Enemies see only what would be on their own screen, do not hear somebody walking up from behind, turn late and slowly after a shot behind them; leaning finds the open side of a corner |
 | papers | Every paper has its picture, lies on a surface and can be read by somebody standing near it |
 | glass | On a real level every window cracks at the first shot and opens at the next, and a jump at it, from both sides, ends in a roll on walkable ground |
 | bench | Processor time of the simulation |
 
 ### Results
-Last full run: 2027-01-02, version 0.2.0. Version 0.2.1 only changes logo and icon; the first row, `@menus` and the APK's signature were checked again.
+Last full run: 2027-01-02, version 0.3.0. Models and levels did not change since 0.2.0, so the last row is from then. Of the walk-throughs, `@lean` and `@touch` were run again.
 
 | Run | Checks | Failed |
 |---|---|---|
-| units, moves, guns, rules, fair, papers | 162 | 0 |
+| units, moves, guns, rules, fair, papers, sense | 177 | 0 |
 | bots on the test level: tdm, dom, snd, ffa, gun, zombies | 20 | 0 |
-| Frostline: marks, five modes, glass | 52 | 0 |
-| Coldharbor: marks, five modes, glass | 87 | 0 |
-| Sublevel 9: doors, zombies | 110 | 0 |
+| Frostline: marks, four modes, glass | 48 | 0 |
+| Coldharbor: marks, three modes, glass | 80 | 0 |
+| Sublevel 9: marks, doors, zombies | 114 | 0 |
 | net | 23 | 0 |
 | online | 16 | 0 |
 | `art/check.py`: 24 models; 3 levels with 25,731 parts | all | 0 |
 
-`fair` measures seconds until a person who runs sideways and never shoots back goes down in front of three bots: Recruit 11.3, Regular 3.8, Hardened 2.1, Veteran 1.1. Before bots were slowed down it was 1.9, 0.9, 1.3 and 0.9.
+`fair` measures seconds until a person who runs sideways and never shoots back goes down in front of three bots: Recruit 14.8, Regular 4.9, Hardened 1.6, Veteran 0.9. Before bots were slowed down it was 1.9, 0.9, 1.3 and 0.9.
 
 ## Walk-throughs of the real interface
 They press real buttons with synthetic fingers, check what happens and take pictures. A failed step ends the run with an error.
@@ -54,6 +55,7 @@ They press real buttons with synthetic fingers, check what happens and take pict
 godot --path game --fixed-fps 10 res://tests/tour.tscn -- OUT @menus
 godot --path game --fixed-fps 10 res://tests/tour.tscn -- OUT --auto=ffa:coldharbor @match
 godot --path game --fixed-fps 30 res://tests/tour.tscn -- OUT --auto=tdm:coldharbor @touch
+godot --path game --fixed-fps 12 res://tests/tour.tscn -- OUT --auto=tdm:coldharbor @lean
 godot --path game --fixed-fps 30 res://tests/tour.tscn -- OUT --auto=tdm:frostline @window
 godot --path game --fixed-fps 10 res://tests/tour.tscn -- OUT --auto=tdm:coldharbor @papers
 godot --path game --fixed-fps 12 res://tests/tour.tscn -- OUT --auto=tdm:coldharbor @effects

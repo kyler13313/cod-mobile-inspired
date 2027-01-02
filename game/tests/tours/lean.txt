@@ -1,0 +1,29 @@
+# Leaning with the buttons: a tap stays leaned, the next one stands straight, running ends it; firing while leaned works.
+#   godot --path game --fixed-fps 12 res://tests/tour.tscn -- OUTDIR --auto=tdm:coldharbor @lean
+size:960x432
+set:quality=0
+until:live
+wait:1.5
+snap:1_straight:1
+down:2:0.190:0.470
+wait:0.1
+up:2
+wait:0.5
+expect:me.lean > 0.9
+snap:2_right:1
+down:1:0.881:0.703
+wait:0.25
+snap:3_firing:1
+up:1
+expect:me.lean > 0.9
+down:2:0.190:0.470
+wait:0.1
+up:2
+wait:0.5
+expect:abs(me.lean) < 0.05
+down:2:0.132:0.472
+wait:0.1
+up:2
+wait:0.5
+expect:me.lean < -0.9
+snap:4_left:1

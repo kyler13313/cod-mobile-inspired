@@ -361,7 +361,7 @@ func _shot(args: Array) -> void:
 			elif w.fire == "pump":
 				fx.casing(view.vm.eject_point(view.cam), view.cam.global_basis.x, true)
 		Sfx.flat(n, -3.0)
-		_buzz(18, 0.35)
+		_buzz(int(14 + 10 * w.kick), clampf(0.28 + 0.22 * w.kick, 0.3, 1.0))
 	else:
 		var b: BodyView = bodies.get(a.id)
 		if b:

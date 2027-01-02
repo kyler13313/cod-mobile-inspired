@@ -8,7 +8,7 @@ enum { LOW, MEDIUM, HIGH }
 
 var defaults := {
 	"quality": -1, "fps": 60, "render_scale": 1.0, "bloom": true, "bloom_strength": 1.0, "dof": true, "brightness": 1.0, "shake": 1.0, "fov": 78.0,
-	"sens_x": 1.0, "sens_y": 1.0, "sens_ads": 0.7, "sens_scope": 0.45, "accel": true, "invert_y": false, "aim_assist": true, "auto_sprint": true, "ads_toggle": true, "crouch_toggle": true, "fire_look": true, "left_handed": false, "auto_fire": false,
+	"sens_x": 1.0, "sens_y": 1.0, "sens_ads": 0.7, "sens_scope": 0.45, "accel": true, "invert_y": false, "aim_assist": true, "auto_sprint": true, "ads_toggle": true, "crouch_toggle": true, "fire_look": true, "left_handed": false, "auto_fire": false, "auto_lean": true,
 	"hud_preset": 0, "hud_scale": 1.0, "hud_opacity": 0.75, "button_scale": 1.0, "layout": {},
 	"master": 1.0, "music": 0.7, "sfx": 1.0, "voice": 1.0, "ui": 0.8, "haptics": true,
 	"name": "", "colorblind": 0, "show_net": false, "subtitles": true, "hub": "",

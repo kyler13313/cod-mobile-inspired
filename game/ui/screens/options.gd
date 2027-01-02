@@ -42,6 +42,7 @@ func _fill() -> void:
 			_switch("Aim assist", "Slows the view near a visible target. Touch only", "aim_assist")
 			_switch("Look with the fire button", "Drag from the fire button to keep turning", "fire_look")
 			_switch("Automatic sprint", "Holding the stick forward starts a sprint", "auto_sprint")
+			_switch("Automatic leaning", "Aiming beside a corner leans past it. The lean buttons work either way", "auto_lean")
 			_switch("Automatic fire", "Fires while the sights are on a visible target", "auto_fire")
 			_switch("Aim button toggles", "Off: hold to aim", "ads_toggle")
 			_switch("Crouch button toggles", "Off: hold to crouch", "crouch_toggle")

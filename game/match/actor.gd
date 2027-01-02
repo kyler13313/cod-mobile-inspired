@@ -10,6 +10,7 @@ const MAY_FIRE := 1
 const MAY_ADS := 2
 const MAY_RELOAD := 4
 const MAY_LEAN := 8
+const LEAN := 0.6  ## metres the head moves sideways
 const MAY_THROW := 16
 const MAY_TURN_LOW := 32  ## may change stance
 
@@ -139,7 +140,7 @@ func spawn(at: Vector3, face: float) -> void:
 func eye_pos() -> Vector3:
 	var p := global_position + Vector3(0, eye, 0)
 	if lean != 0.0:
-		p += Basis(Vector3.UP, yaw).x * lean * 0.42 - Vector3(0, absf(lean) * 0.06, 0)
+		p += Basis(Vector3.UP, yaw).x * lean * LEAN - Vector3(0, absf(lean) * 0.06, 0)
 	return p
 
 
@@ -326,9 +327,9 @@ func _lean_step(c: Cmd, dt: float) -> void:
 		t = (1.0 if c.has(Cmd.LEAN_R) else 0.0) - (1.0 if c.has(Cmd.LEAN_L) else 0.0)
 		if t != 0:
 			var p := global_position + Vector3(0, eye, 0)
-			var hit := ray(p, p + Basis(Vector3.UP, yaw).x * t * 0.62)
+			var hit := ray(p, p + Basis(Vector3.UP, yaw).x * t * (LEAN + 0.2))
 			if hit:
-				t *= clampf((p.distance_to(hit.position) - 0.2) / 0.42, 0, 1)
+				t *= clampf((p.distance_to(hit.position) - 0.2) / LEAN, 0, 1)
 	lean = move_toward(lean, t, 6.5 * dt)
 
 
@@ -509,7 +510,7 @@ func load_state(s: Array) -> void:
 
 ## Hit volumes for a pose: [[part, a, b, radius], ...]. Analytic, so the host can rewind them without moving physics bodies.
 static func hit_volumes(pos: Vector3, face: float, h: float, lean_: float) -> Array:
-	var side := Basis(Vector3.UP, face).x * lean_ * 0.36
+	var side := Basis(Vector3.UP, face).x * lean_ * LEAN * 0.86
 	if h < 0.95:
 		var f := Vector3(-sin(face), 0, -cos(face))
 		return [["head", pos + f * 0.34 + Vector3(0, 0.30, 0), pos + f * 0.36 + Vector3(0, 0.31, 0), 0.15], ["body", pos - f * 0.45 + Vector3(0, 0.2, 0), pos + f * 0.15 + Vector3(0, 0.24, 0), 0.25], ["limb", pos - f * 1.15 + Vector3(0, 0.14, 0), pos - f * 0.5 + Vector3(0, 0.16, 0), 0.19]]
