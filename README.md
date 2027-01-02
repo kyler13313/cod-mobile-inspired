@@ -9,6 +9,8 @@ Everything in it is made for this project. Levels, weapons, soldiers, infected, 
 ![Coldharbor](docs/img/coldharbor.webp)
 ![Sublevel 9](docs/img/sublevel9.webp)
 
+**[Download the game: iron-vesper.apk](https://github.com/kyler13313/cod-mobile-inspired/raw/main/apk/iron-vesper.apk)** (288 MB, Android 7 or newer, 64-bit). How to install it: [below](#install-the-apk).
+
 ## What is in the game
 | | |
 |---|---|
@@ -26,7 +28,7 @@ Everything in it is made for this project. Levels, weapons, soldiers, infected, 
 What has been tested, and how, is in [TESTING.md](TESTING.md). **Nothing has run on a real phone yet**; that and everything else that is missing or wrong is in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 
 ## Install the APK
-1. Download `iron-vesper.apk` from the [Releases](../../releases) of this repository on an Android phone (Android 7 or newer, 64-bit), or copy it there.
+1. Download [iron-vesper.apk](https://github.com/kyler13313/cod-mobile-inspired/raw/main/apk/iron-vesper.apk) with the phone, or from the [Releases](../../releases) once a version is published there. GitHub limits how often the first link can be used per month; a release has no such limit.
 2. Open it and allow installs from that source when asked. The build is signed with a test key, so Play Protect may ask once more.
 3. The first start picks the graphics preset for the phone. It can be changed under Settings › Graphics, where the field of view stands at the top (60 to 110 degrees; also in the pause menu).
 
@@ -40,6 +42,8 @@ godot --headless --path game --import                # first time, and after add
 godot --headless --path game res://tests/run.tscn    # automated checks
 godot --headless --path game --export-debug Android ../build/iron-vesper.apk
 ```
+To get the source without the finished app, clone with `GIT_LFS_SKIP_SMUDGE=1 git clone …`.
+
 No Android Studio and no Gradle are needed. To change the art, run `tools/setup_env.sh art` and see [ASSET_PIPELINE.md](ASSET_PIPELINE.md). For a version with your own signature, see [docs/RELEASE.md](docs/RELEASE.md).
 
 On a computer the game also runs directly: `godot --path game`. Keys: WASD and mouse, Shift sprint, C crouch or slide, Z prone, Space jump, Q and E lean, R reload, F use, 1 and 2 weapons, G and T equipment, V melee, I inspect, Tab scores.

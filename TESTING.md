@@ -72,9 +72,15 @@ godot --path game --fixed-fps 30 res://tests/tour.tscn -- OUT --auto=tdm:coldhar
 On a machine without a graphics card, Mesa's software Vulkan driver does: `VK_ICD_FILENAMES=…/lvp_icd.json xvfb-run -a godot --path game …`. Expect seconds per picture.
 
 ## Cost of a picture
-Measured in the engine on the High preset. Draw calls and triangles are the same on a phone; the time they take is not, so there are no frame rates here.
+Counted in a running match, with soldiers, weapon and interface, including shadows. Draw calls and triangles are the same on a phone; the time they take is not, so there are no frame rates here.
 
-@@COST@@
+| Level and view | Low | Medium | High |
+|---|---|---|---|
+| Coldharbor, yard with an explosion | 184 calls, 360,000 triangles | 216, 673,000 | 219, 860,000 |
+| Frostline, in front of the station | not counted | 243, 783,000 | not counted |
+| Sublevel 9, first room | 193, 261,000 | 152, 242,000 (other moment) | 195, 313,000 |
+
+Textures of the effects take about 8 MB, those of the signs about 21 MB of graphics memory.
 
 ## To be done by hand on a phone
 Write down phone, Android version, preset and result. A problem goes to [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
