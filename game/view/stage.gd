@@ -44,6 +44,10 @@ func _ready() -> void:
 	fx.setup(m.map.field, q)
 	for v: Array in MapLook.VENTS.get(m.cfg.map, []):
 		fx.vents.append([Vector3(v[0], v[2], -v[1]), v[3], v[4], randf() * 2.0])
+	get_tree().create_timer(0.5).timeout.connect(func() -> void:  # once the floor can be felt
+		if is_instance_valid(fx):
+			for f: Array in MapLook.FIRES.get(m.cfg.map, []):
+				fx.fire(Vector3(f[0], f[2], -f[1]), f[3]))
 	for l: Dictionary in m.map.look.lamps:
 		if float(l.flicker) == 1.0:
 			fx.broken.append(Vector3(l.pos[0], l.pos[1], l.pos[2]))

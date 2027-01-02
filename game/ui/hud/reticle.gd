@@ -17,6 +17,7 @@ var _mat := ShaderMaterial.new()
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	_mat.shader = load("res://shaders/screen.gdshader")
+	_mat.set_shader_parameter("drops", load("res://assets/fx/stains.webp"))
 	_veil.material = _mat
 	_veil.mouse_filter = MOUSE_FILTER_IGNORE
 	_veil.show_behind_parent = true

@@ -2,11 +2,12 @@ shader_type spatial;
 render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 // Every spark, puff, flame and tracer of the game in one draw call. The flight path is computed here from the start values,
 // so a live particle costs the CPU nothing. Instance data is not a transform:
-//   column 0: velocity      column 1: gravity, drag, spin      column 2: first size, last size, stretch along the path
+//   column 0: velocity      column 1: gravity, drag, spin      column 2: first size, last size, stretch along the path;
+//   a negative stretch is -(1000 + height of the floor): smoke thins out towards it instead of being cut off
 //   column 3: start         INSTANCE_CUSTOM: birth / 4 rounded down, rest of it, life, kind + seed      COLOR: tint and opacity
 // The engine keeps INSTANCE_CUSTOM in 16-bit floats: a birth time in one number would be off by half a second after ten minutes.
 // Smoke, fire and dust are films of 64 pictures out of a fluid simulation (art/vfx.py): shade, heat, glow of the fire inside, opacity.
-// shortcut: smoke meets walls with a visible edge, read the depth buffer on High if that bothers anyone.
+// shortcut: smoke still meets walls with a visible edge, read the depth buffer on High if that bothers anyone.
 #include "lit.gdshaderinc"
 uniform sampler2DArray books : filter_linear_mipmap;
 uniform sampler2D spark_tex : source_color, filter_linear_mipmap;
@@ -15,6 +16,7 @@ uniform float now = 0.0;
 varying flat vec4 film; // layer, first picture, second picture, mix
 varying flat float kind;
 varying float age;
+varying float above; // height over the floor
 
 const float DUST = 0.0, FIRE = 1.0, FLASH = 2.0, SPARK = 3.0, BLOOD = 4.0, GLOW = 5.0, JET = 6.0, FLARE = 7.0, FLAME = 8.0, STEAM = 9.0, RING = 10.0;
 
@@ -97,6 +99,7 @@ void vertex() {
 	film.y = floor(f);
 	film.z = mod(film.y + 1.0, 64.0);
 	film.w = is(FLASH) || is(FLARE) ? 0.0 : fract(f);
+	above = s.z < -0.5 ? (p + x * VERTEX.x * 2.0 + y * VERTEX.y * 2.0).y + s.z + 1000.0 : 9.0;
 	bool on = k >= 0.0 && k < 1.0;
 	POSITION = on ? PROJECTION_MATRIX * (VIEW_MATRIX * vec4(p + x * VERTEX.x * 2.0 + y * VERTEX.y * 2.0, 1.0)) : vec4(2.0, 2.0, 2.0, 1.0);
 }
@@ -113,7 +116,8 @@ vec3 burning(float h) {
 
 void fragment() {
 	float out_ = 1.0 - age;
-	vec3 c;
+	vec3 c; // what is added, already weighted
+	vec3 body = vec3(0.0); // colour of what covers the picture by a
 	float a;
 	if (is(SPARK)) { // spark, tracer
 		c = texture(spark_tex, UV).r * COLOR.rgb * COLOR.a * (0.35 + out_);
@@ -126,29 +130,35 @@ void fragment() {
 		float w = mix(0.30, 0.12, age);
 		float e = smoothstep(1.0 - w, 1.0 - w * 0.35, r) * smoothstep(1.0, 1.0 - w * 0.35, r);
 		a = e * COLOR.a * out_;
-		c = shown(COLOR.rgb) * a;
+		body = COLOR.rgb;
+		c = vec3(0.0);
 	} else {
 		vec4 t = book(clamp(UV, 0.004, 0.996));
 		if (is(FIRE)) {
 			a = t.a * COLOR.a * smoothstep(0.0, 0.18, out_);
-			c = (COLOR.rgb * (0.25 + 1.0 * t.r) + vec3(1.0, 0.30, 0.06) * t.b * t.b * 1.5) * a + burning(t.g) * 6.0 * (0.25 + 0.75 * out_);
+			a *= smoothstep(0.0, 0.6, above);
+			body = COLOR.rgb * (0.25 + 1.0 * t.r) + vec3(1.0, 0.30, 0.06) * t.b * t.b * 1.5;
+			c = burning(t.g) * 6.0 * (0.25 + 0.75 * out_);
 		} else if (is(FLAME)) {
 			float e = smoothstep(0.0, 0.08, age) * smoothstep(0.0, 0.25, out_);
 			a = t.a * 0.5 * COLOR.a * e;
-			c = vec3(0.02) * a + burning(t.g) * 5.0 * COLOR.rgb * e;
+			body = vec3(0.02);
+			c = burning(t.g) * 5.0 * COLOR.rgb * e;
 		} else if (is(FLASH) || is(FLARE)) {
 			c = mix(vec3(1.0, 0.55, 0.22), vec3(1.0, 0.92, 0.78), t.g) * t.g * t.g * COLOR.rgb * COLOR.a * 9.0;
 			a = 0.0;
 		} else if (is(BLOOD)) {
 			a = t.a * COLOR.a * smoothstep(0.0, 0.3, out_);
-			c = t.rgb * t.rgb * COLOR.rgb * a;
+			body = t.rgb * t.rgb * COLOR.rgb;
+			c = vec3(0.0);
 		} else { // dust, smoke, steam
 			float e = is(STEAM) ? smoothstep(0.0, 0.2, age) * smoothstep(0.0, 0.3, out_) : smoothstep(0.0, 0.35, out_) * smoothstep(0.0, 0.03, age);
-			a = t.a * COLOR.a * e;
-			c = COLOR.rgb * (0.30 + 0.98 * t.r) * a;
+			a = t.a * COLOR.a * e * smoothstep(0.0, 0.6, above);
+			body = COLOR.rgb * (0.30 + 0.98 * t.r);
+			c = vec3(0.0);
 		}
 		c = shown(c);
 	}
-	ALBEDO = c;
+	ALBEDO = shown(body) * a + c; // encoded one by one: Compatibility blends encoded colours
 	ALPHA = clamp(a, 0.0, 1.0);
 }

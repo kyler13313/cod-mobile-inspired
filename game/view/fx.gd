@@ -21,6 +21,7 @@ var field: LightField
 var quality := 1
 var wind := Vector3(0.35, 0, 0.1)
 var vents: Array = []  ## steady steam: [place, size, opacity, next puff]
+var fires: Array = []  ## small fires that burn all the time: [place, size, next flame, next smoke, lamp or null]
 var broken: Array[Vector3] = []  ## lamps with a loose contact
 var _spark_t := 3.0
 var _p: MultiMesh
@@ -33,7 +34,7 @@ var _cm: ShaderMaterial
 var _next := {}  ## ring -> last place written
 var _lights: Array[OmniLight3D] = []
 var _fade: Array[float] = []
-var _clouds: Array = []  ## smoke screens: [pos, until, next puff]
+var _clouds: Array = []  ## smoke screens: [pos, until, next puff, floor]
 
 
 func setup(f: LightField, q: int) -> void:
@@ -136,7 +137,7 @@ func _process(dt: float) -> void:
 			c[2] = now + (0.10 if quality > 0 else 0.17)
 			var a := randf() * TAU
 			var r := sqrt(randf()) * 2.5
-			spawn(SMOKE, c[0] + Vector3(cos(a) * r, randf_range(0.3, 1.8), sin(a) * r), Vector3(cos(a), 0.25, sin(a)) * 0.35, [3.0, 5.0], randf_range(3.4, 4.6), Color(_lit(c[0]), 1.0), 0.0, 0.3, 0.0, randf_range(-0.12, 0.12))
+			spawn(SMOKE, c[0] + Vector3(cos(a) * r, randf_range(0.3, 1.8), sin(a) * r), Vector3(cos(a), 0.25, sin(a)) * 0.35, [3.0, 5.0], randf_range(3.4, 4.6), Color(_lit(c[0]), 1.0), 0.0, 0.3, c[3], randf_range(-0.12, 0.12))
 	_idle(dt)
 
 
@@ -147,6 +148,22 @@ func _idle(dt: float) -> void:
 			v[3] = now + 2.2
 			if v[0].distance_squared_to(Sfx.ear) < 1200.0:
 				spawn(STEAM, v[0], wind * 0.5, [v[1], v[1] * 1.15], 4.4, Color(_lit(v[0] + Vector3.UP) * 1.25, v[2]))
+	for f: Array in fires:
+		var near: bool = f[0].distance_squared_to(Sfx.ear) < 1600.0
+		if f[4]:
+			f[4].visible = near
+			f[4].light_energy = 1.25 + 0.30 * sin(now * 11.0) + 0.22 * sin(now * 17.3 + 1.0) + 0.16 * sin(now * 31.0)
+		if not near:
+			continue
+		if now > f[2]:
+			f[2] = now + 1.9  # short turns: a busy fight overwrites old pieces
+			spawn(FLAME, f[0], Vector3.ZERO, [f[1], f[1]], 2.7)
+		if now > f[3]:
+			f[3] = now + 0.45
+			spawn(SMOKE, f[0] + Vector3.UP * f[1] * 0.75, Vector3.UP * 0.8 + wind * 0.7, [0.25, 1.5], 3.0, Color(_lit(f[0]) * 0.5, 0.32), -0.05, 0.5, 0.0, randf_range(-0.2, 0.2))
+			spawn(GLOW, f[0] + Vector3.UP * f[1] * 0.35, Vector3.ZERO, [f[1] * 2.6, f[1] * 2.4], 0.9, Color(1.0, 0.45, 0.15, 0.30))
+			if randf() < 0.5:
+				spawn(SPARK, f[0] + Vector3.UP * 0.2, Vector3(randf_range(-0.3, 0.3), 1.4, randf_range(-0.3, 0.3)) + wind, [0.016, 0.006], randf_range(0.8, 1.8), Color(1.0, 0.45, 0.14, 2.4), -0.3, 0.5, 0.012)
 	_spark_t -= dt
 	if _spark_t < 0.0:
 		_spark_t = randf_range(1.4, 5.0)
@@ -162,6 +179,22 @@ func _idle(dt: float) -> void:
 static func _born(t: float, life: float, rest: float) -> Color:
 	var part := floorf(t * 0.25)
 	return Color(part, t - part * 4.0, life, rest)
+
+
+## Burns on whatever is below this point.
+func fire(above: Vector3, size: float) -> void:
+	var at := Vector3(above.x, _ground(above) - 0.03, above.z)
+	var l: OmniLight3D = null
+	if quality > 0:
+		l = OmniLight3D.new()
+		l.light_bake_mode = Light3D.BAKE_DISABLED
+		l.light_color = Color(1.0, 0.52, 0.22)
+		l.omni_range = 6.0
+		l.omni_attenuation = 1.4
+		l.light_specular = 0.4
+		add_child(l)
+		l.position = at + Vector3.UP * (size * 0.5 + 0.25)
+	fires.append([at, size, 0.0, 0.0, l])
 
 
 ## size: [first, last]
@@ -184,6 +217,11 @@ func _lit(at: Vector3) -> Color:
 
 func _ray(from: Vector3, to: Vector3) -> Dictionary:
 	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 1))
+
+
+## The floor a cloud stands on, packed into the stretch of a particle; the shader lets smoke thin out towards it.
+static func _low(y: float) -> float:
+	return -1000.0 - y
 
 
 func _ground(at: Vector3) -> float:
@@ -343,10 +381,11 @@ func scuff(at: Vector3, kind: String, much: float, along := Vector3.ZERO) -> voi
 	var s: Array = STUFF.get(kind, STUFF.concrete)
 	var c := Color(_lit(at + Vector3.UP * 0.4) * (s[0] as Color), (0.75 if kind in ["snow", "dirt"] else 0.30) * minf(0.5 + much * 0.5, 1.0))
 	var n := 1 + int(much * 4.0)
+	var low := _low(at.y)
 	for i in n:
 		var a := randf() * TAU
 		var v := Vector3(cos(a), 0, sin(a)) * (0.5 + much) + along * 0.35 + Vector3(0, 0.4, 0)
-		spawn(SMOKE, at + Vector3(0, 0.05, 0), v, [0.10 + 0.1 * much, 0.55 + 0.75 * much], randf_range(0.6, 1.1), c, 0.5, 2.4, 0.0, randf_range(-0.4, 0.4))
+		spawn(SMOKE, at + Vector3(0, 0.05, 0), v, [0.10 + 0.1 * much, 0.55 + 0.75 * much], randf_range(0.6, 1.1), c, 0.5, 2.4, low + 0.12, randf_range(-0.4, 0.4))
 	if kind in ["snow", "dirt"] and quality > 0:
 		chips(at + Vector3(0, 0.04, 0), (Vector3.UP + along.normalized() * 0.6).normalized(), kind, 1 + int(much * 4.0), 1.2 + much, 0.014)
 
@@ -363,21 +402,22 @@ func explosion(at: Vector3, big := 1.0, kind := "concrete") -> void:
 	var soot := g * 0.42 + Color(0.010, 0.009, 0.008)
 	var dust := g * (s[0] as Color)
 	var up := Vector3.UP
+	var hit := _ray(at + up * 0.3, at - up * 1.6)
+	var low := _low(hit.position.y) if hit else 0.0
 	flash_light(at + up * 0.7, Color(1.0, 0.66, 0.34), 16.0 * big, 19.0, 5.5)
 	if quality > 0:
 		flash_light(at + up * 1.4, Color(1.0, 0.45, 0.16), 5.0 * big, 13.0, 2.2)
 	spawn(GLOW, at + up * 0.5, Vector3.ZERO, [11.0 * big, 6.0], 0.16, Color(1.0, 0.74, 0.46, 2.2))
-	spawn(FIRE, at + up * 1.15 * big, up * 0.5, [3.0 * big, 5.2 * big], 1.7, Color(soot, 0.97), 0.0, 0.8)
+	spawn(FIRE, at + up * 1.15 * big, up * 0.5, [3.0 * big, 5.2 * big], 1.7, Color(soot, 0.97), 0.0, 0.8, low)
 	for i in [1, 3, 5][quality]:
 		var d := (_rand() + up * 0.6).normalized()
-		spawn(FIRE, at + (d * 0.8 + up * 0.5) * big, d * randf_range(1.5, 3.2), [1.5 * big, randf_range(2.4, 3.6) * big], randf_range(0.8, 1.4), Color(soot, 0.9), -0.3, 2.4, 0.0, 0.0, randf_range(0.0, 0.07))
+		spawn(FIRE, at + (d * 0.8 + up * 0.5) * big, d * randf_range(1.5, 3.2), [1.5 * big, randf_range(2.4, 3.6) * big], randf_range(0.8, 1.4), Color(soot, 0.9), -0.3, 2.4, low, 0.0, randf_range(0.0, 0.07))
 	for i in [2, 4, 6][quality]:  # what stays in the air
 		var d := Vector3(randf_range(-1, 1), randf_range(0.2, 1.0), randf_range(-1, 1))
-		spawn(SMOKE, at + (d + up) * 0.9 * big, d * 0.9 + up * 0.4 + wind, [2.2 * big, randf_range(4.0, 6.0) * big], randf_range(2.8, 4.8), Color(soot * 1.25, 0.62), -0.12, 0.9, 0.0, randf_range(-0.15, 0.15), 0.25)
+		spawn(SMOKE, at + (d + up) * 0.9 * big, d * 0.9 + up * 0.4 + wind, [2.2 * big, randf_range(4.0, 6.0) * big], randf_range(2.8, 4.8), Color(soot * 1.25, 0.62), -0.12, 0.9, low, randf_range(-0.15, 0.15), 0.25)
 	for i in [3, 6, 10][quality]:  # glowing flakes that take their time
 		spawn(SPARK, at + up * 0.6, (_rand() + up * 1.3).normalized() * randf_range(2.5, 6.5), [0.024, 0.008], randf_range(1.0, 2.6), Color(1.0, 0.42, 0.12, 2.6), 0.9, 1.3, 0.010)
 	sparks(at + up * 0.2, up * 0.5, [10, 22, 40][quality], 11.0, Color(1.0, 0.62, 0.28, 3.0))
-	var hit := _ray(at + up * 0.3, at - up * 1.6)
 	if hit.is_empty():
 		return
 	var q: Vector3 = hit.position
@@ -392,7 +432,7 @@ func explosion(at: Vector3, big := 1.0, kind := "concrete") -> void:
 	var k: int = [6, 10, 16][quality]
 	for i in k:  # dust the blast drives over the ground
 		var d := Vector3(cos(i * TAU / k), 0.10, sin(i * TAU / k))
-		spawn(SMOKE, q + d * 0.5 + n * 0.25, d * randf_range(6.0, 10.0) * big, [0.7, randf_range(2.0, 3.2) * big], randf_range(1.1, 1.9), Color(dust * 0.9, 0.62), -0.05, 3.3, 0.0, randf_range(-0.3, 0.3))
+		spawn(SMOKE, q + d * 0.5 + n * 0.25, d * randf_range(6.0, 10.0) * big, [0.7, randf_range(2.0, 3.2) * big], randf_range(1.1, 1.9), Color(dust * 0.9, 0.62), -0.05, 3.3, low + 0.1, randf_range(-0.3, 0.3))
 	chips(q + n * 0.1, n, kind if kind != "metal" else "concrete", [7, 16, 34][quality], 7.5 * big, 0.045)
 	for i in [1, 3, 5][quality]:  # larger pieces draw a thread of smoke behind them
 		var v := (_rand() * Vector3(1, 0, 1) + up * randf_range(0.7, 1.6)).normalized() * randf_range(6.0, 10.5)
@@ -419,12 +459,13 @@ func stun(at: Vector3) -> void:
 
 
 func smoke_screen(at: Vector3, seconds: float) -> void:
-	_clouds.append([at, now + seconds, now])
+	var low := _low(_ground(at + Vector3.UP * 0.3))
+	_clouds.append([at, now + seconds, now, low])
 	var g := _lit(at + Vector3(0, 1, 0))
 	spawn(JET, at, Vector3.UP, [0.8, 2.6], 1.0, Color(g, 0.9))
 	for i in 10:
 		var a := i / 10.0 * TAU
-		spawn(SMOKE, at + Vector3(0, 0.4, 0), Vector3(cos(a) * 3.6, randf_range(0.3, 1.8), sin(a) * 3.6), [0.8, 4.8], 3.8, Color(g, 1.0), 0.0, 1.5)
+		spawn(SMOKE, at + Vector3(0, 0.4, 0), Vector3(cos(a) * 3.6, randf_range(0.3, 1.8), sin(a) * 3.6), [0.8, 4.8], 3.8, Color(g, 1.0), 0.0, 1.5, low)
 
 
 func arc(from: Vector3, pts: Array) -> void:

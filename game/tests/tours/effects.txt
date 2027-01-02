@@ -1,0 +1,29 @@
+# Every effect once, seen from one place on Coldharbor: fire, lightning, blood, muzzle and wall, explosion, flashbang, gas, smoke, a burning drum, a hit taken.
+#   godot --path game --fixed-fps 12 res://tests/tour.tscn -- OUTDIR --auto=tdm:coldharbor @effects
+size:960x432
+set:aim_assist=false
+until:live
+keep:s=tree.root.get_node("App").stage
+keep:f=v.s.fx
+go:-10.5:-5.2:0.1:50:-6
+wait:0.7
+expect:v.f.fires.size() == 2
+keep:l=v.f.spawn(8,Vector3(-12.6,0.02,2.2),Vector3.ZERO,[0.9,0.9],6.0)
+keep:b=v.f.blood(Vector3(-12.6,1.35,3.4),Vector3(0.7,0,0.6),Vector3(-0.7,0,-0.6).normalized())
+keep:x=v.f.arc(Vector3(-11.8,0.8,3.0),[Vector3(-13.9,1.2,1.5),Vector3(-15.0,0.6,3.4)])
+snap:1_fire_lightning_blood:2
+keep:a=v.f.explosion(Vector3(-16.2,0.05,3.0),1.0,"concrete")
+snap:2_explosion:2
+snap:3_smoke:4
+keep:n=v.f.stun(Vector3(-13.8,0.3,1.6))
+keep:g=v.s._effect(["gas",Vector3(-16.0,0.8,1.0),[]])
+snap:4_flash_gas:3
+keep:k=v.f.smoke_screen(Vector3(-15.4,0.1,1.2),4.0)
+wait:1.5
+snap:5_screen:2
+go:-6.6:-5.6:0.1:-76:-8
+keep:h=tree.root.get_node("App").hud.reticle.struck(Vector3(0,1,0),70.0)
+snap:6_hurt_drum:2
+down:1:0.881:0.703
+snap:7_shooting:3
+up:1

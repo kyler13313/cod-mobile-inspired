@@ -43,6 +43,7 @@ godot --path game --fixed-fps 10 res://tests/tour.tscn -- OUT --auto=ffa:coldhar
 godot --path game --fixed-fps 30 res://tests/tour.tscn -- OUT --auto=tdm:coldharbor @touch
 godot --path game --fixed-fps 30 res://tests/tour.tscn -- OUT --auto=tdm:frostline @window
 godot --path game --fixed-fps 10 res://tests/tour.tscn -- OUT --auto=tdm:coldharbor @papers
+godot --path game --fixed-fps 12 res://tests/tour.tscn -- OUT --auto=tdm:coldharbor @effects
 godot --path game --fixed-fps 30 res://tests/tour.tscn -- OUT --auto=tdm:coldharbor @auto
 ```
 | Tour | Checks |
@@ -52,6 +53,7 @@ godot --path game --fixed-fps 30 res://tests/tour.tscn -- OUT --auto=tdm:coldhar
 | touch | One finger walks while a second looks and a third fires; lifting one does not disturb the others |
 | window | Two shots open a window, a jump goes through it and ends in a roll; a second window is whole when somebody jumps through it |
 | papers | A paper is offered, opens, counts once, gives points and goes back; field of view 60 and 110 |
+| effects | Every effect once from the same place, to look at: fire, lightning, blood, explosion, flashbang, gas, smoke, a hit taken, shots at a wall |
 | auto | The same match as a bot would play it, with a picture every few seconds |
 
 On a machine without a graphics card, Mesa's software Vulkan driver does: `VK_ICD_FILENAMES=…/lvp_icd.json xvfb-run -a godot --path game …`. Expect seconds per picture.

@@ -4,6 +4,8 @@ extends Node3D
 
 const LAYERS := 20
 const METAL := [4, 6]  # steel, treadplate
+## Small fires in oil drums and on scorched floor: x, y, a height above it, size
+const FIRES := {"coldharbor": [[-3.5, -4.85, 3.0, 0.9], [-15.3, -19.3, 3.0, 0.9]], "frostline": [[27.9, 12.7, 6.0, 1.0]], "sublevel9": [[27.0, 15.6, 2.0, 0.8]]}
 ## Where steam comes out: x, y, z as in the level script, height of the plume, opacity
 const VENTS := {
 	"coldharbor": [[-10, 0.5, 0.02, 2.0, 0.34], [12, 2.5, 0.02, 1.7, 0.30], [-24, 3, 0.02, 2.2, 0.34], [24, 4, 0.02, 1.9, 0.30], [21, -12, 0.02, 2.1, 0.34], [3, -4.7, 0.02, 1.4, 0.24]],
