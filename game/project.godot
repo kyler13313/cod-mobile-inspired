@@ -3,7 +3,7 @@ config_version=5
 [application]
 
 config/name="Iron Vesper"
-config/version="0.2.0"
+config/version="0.2.1"
 run/main_scene="res://core/boot.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
 boot_splash/bg_color=Color(0.043, 0.055, 0.067, 1)

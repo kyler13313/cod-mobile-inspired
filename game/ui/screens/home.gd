@@ -10,12 +10,12 @@ func build() -> void:
 	var left := Kit.column(4)
 	left.set_anchors_and_offsets_preset(PRESET_LEFT_WIDE)
 	left.position = Vector2(e.x + 62, 0)
-	left.offset_top = 40
+	left.offset_top = 6
 	left.offset_bottom = -26
 	left.custom_minimum_size.x = 430
 	add_child(left)
-	left.add_child(Wordmark.make(74))
-	left.add_child(Kit.space(0, 14))
+	left.add_child(Wordmark.make(70))
+	left.add_child(Kit.space(0, 2))
 	for i: Array in [
 		["Play", "Six ways to fight, alone or together", func() -> void: App.show_screen(PlayScreen.new())],
 		["Local", "Host on this phone, or join one nearby", func() -> void: App.show_screen(JoinScreen.new())],

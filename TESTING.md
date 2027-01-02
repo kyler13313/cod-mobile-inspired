@@ -33,7 +33,7 @@ python3 art/check.py ; python3 art/check.py levels                        # mode
 | bench | Processor time of the simulation |
 
 ### Results
-Last full run: 2027-01-02, after the last change to the game.
+Last full run: 2027-01-02, version 0.2.0. Version 0.2.1 only changes logo and icon; the first row, `@menus` and the APK's signature were checked again.
 
 | Run | Checks | Failed |
 |---|---|---|
