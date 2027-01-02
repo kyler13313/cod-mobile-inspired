@@ -37,6 +37,8 @@
    Do instead: first steps of a tour `size:960x432 set:quality=0`; repeatable ones are in `game/tests/tours`, start them with `@name`.
 7. **[2027-01-02] The game on Low can look different from the tool pictures taken on High**
    Do instead: check every level on quality 0 as well; moonlight is a real lamp on Medium and High only.
+8. **[2027-01-02] A wait loop without an end hangs when the job it waits for was killed**
+   Do instead: start picture runs with `timeout`, collect them with `wait`, or count the rounds of the loop.
 
 ## Domain Behavior Guardrails
 1. **[2027-01-01] Never use an emission shader in the map bake**
@@ -57,6 +59,8 @@
    Do instead: `_impatient(peer)` in `net.gd` on both ends.
 9. **[2027-01-01] The Mobile renderer has no SSR, SSAO, volumetric fog or TAA**
    Do instead: bake the light, use reflection probes, fog cards and beam meshes.
+10. **[2027-01-02] Extra numbers of a MultiMesh instance keep 11 bits; a time stored there is half a second off after ten minutes**
+   Do instead: split times with `Fx._born`; the group `units` checks it.
 
 ## User Directives
 1. **[2026-12-31] No Call of Duty names, maps, logos, sounds or code; weapons stay fictional props**

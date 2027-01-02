@@ -26,6 +26,7 @@ RULES = [  # first match wins: (pattern, importer, params)
     (r"assets/papers/.*\.webp", "texture", {**VRAM, "compress/normal_map": 2}),
     (r"assets/fx/books\.webp", "2d_array_texture", {"compress/mode": 2, "compress/high_quality": "false", "mipmaps/generate": "true", "slices/horizontal": 1, "slices/vertical": 6}),
     (r"assets/fx/.*\.webp", "texture", {**VRAM, "compress/normal_map": 2}),
+    (r"ui/art/.*\.webp", "texture", {"compress/mode": 1, "compress/lossy_quality": 0.85, "mipmaps/generate": "true", "detect_3d/compress_to": 0}),
     (r"ui/.*\.(png|webp|svg)", "texture", {"compress/mode": 0, "mipmaps/generate": "true", "detect_3d/compress_to": 0}),
 ]
 LIMIT = {r"assets/.*_orm\.webp": 1024, r"assets/(characters|objects)/.*_normal\.webp": 1024}  # largest side where nobody sees the difference
