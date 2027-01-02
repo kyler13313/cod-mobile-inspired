@@ -106,10 +106,12 @@ func _units() -> void:
 	var p := Profile
 	var keep: Dictionary = p.v
 	p.v = p.blank()
-	p.v.xp = {"phone": 500, "tablet": 100}
-	p.merge({"xp": {"phone": 300, "tablet": 900}, "stamp": 0})
-	ok(p.xp() == 1400, "profiles merge without loss")
-	p.merge({"xp": {"phone": 300, "tablet": 900}, "stamp": 0})
+	var one := "0123456789abcdef"  # device ids are 16 characters long, anything else is not ours
+	var two := "fedcba9876543210"
+	p.v.xp = {one: 500, two: 100}
+	p.absorb({"xp": {one: 300, two: 900, "forged": 5000, 7: 1}, "stamp": 0})  # absorb() does not write, so the tests leave the save of this computer alone
+	ok(p.xp() == 1400, "profiles merge without loss, and take nothing that is not a device")
+	p.absorb({"xp": {one: 300, two: 900}, "stamp": 0})
 	ok(p.xp() == 1400, "merging twice changes nothing")
 	p.v = keep
 	ok(p.level_of(0) == 1 and p.level_of(10_000_000) == 30, "level bounds")
@@ -380,7 +382,7 @@ func _bots(mode: String, n: int, extra := {}) -> Match:
 
 
 func _mode(mode: String) -> void:
-	var cut: Dictionary = {"tdm": {"score": 14}, "dom": {"score": 30}, "snd": {"score": 2}, "ffa": {"score": 6}, "gun": {}}[mode]
+	var cut: Dictionary = {"tdm": {"score": 14}, "dom": {"score": 30}, "snd": {"score": 4}, "ffa": {"score": 6}, "gun": {}}[mode]
 	var m := _bots(mode, 6, cut)
 	var got := [{}]
 	m.finished.connect(func(r: Dictionary) -> void: got[0] = r)
@@ -413,7 +415,7 @@ func _mode(mode: String) -> void:
 			print("    visits, level %d (north up, 4 m cells)" % lv)
 			for z in range(-7, 7):
 				print("      " + "".join(range(-9, 9).map(func(x: int) -> String: return "%4d" % heat.get(Vector3i(x, lv, z), 0))))
-	print("    %s: %d s of play, %d kills, %d shots, result %s" % [mode, t / 60, seen.kills, seen.shots, str(got[0].get("winner", "none")) + " by " + str(got[0].get("why", "-"))])
+	print("    %s: %d s of play, %d kills, %d shots, %d kinds of movement, result %s" % [mode, t / 60, seen.kills, seen.shots, seen.states.size(), str(got[0].get("winner", "none")) + " by " + str(got[0].get("why", "-"))])
 	ok(not got[0].is_empty(), mode + " reaches a result")
 	ok(seen.kills > 3 and seen.shots > seen.kills * 2, mode + " has real fights")
 	ok(seen.states.size() >= 6, mode + " bots use the whole movement set (%d states)" % seen.states.size())
