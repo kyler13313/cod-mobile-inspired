@@ -17,13 +17,16 @@ Video research was not possible: video sites are blocked on the build machine. [
 - The Mobile renderer has no screen-space reflections or ambient occlusion. Reflections come from probes, occlusion is baked.
 - Phones without Vulkan get Godot's Compatibility renderer. Colours and light were compared and match; edge smoothing is missing on Low there, and halos around lamps look slightly different.
 - Graphics preset changes inside a match apply fully from the next match on.
-- Bots do not jump or climb. Every important place can be reached on foot, and a test proves it.
+- Bots do not jump, climb or go through windows, but they shoot through them and notice less behind glass. Every important place can be reached on foot, and a test proves it.
 - People on different versions of the game cannot play together; they get a message that says so.
 - A hosting phone must keep the game in the foreground. Android pauses it otherwise, and after about fourteen seconds another phone takes over.
 
 ## Open
 | Issue | Effect | Plan |
 |---|---|---|
+| Seen from outside, a rolling soldier keeps the weapon level, and gets up quickly at the end | Looks stiff for a third of a second | Let the arms follow the clip during the roll |
+| Glass walls and display cases that are not windows do not break | Bullets leave a mark only | Register them as windows, as in `mapkit.window` |
+| Some windows have a desk right behind them | The button offers no VAULT from that side | Move the furniture with the next light bake |
 | The build is signed with a test key | Cannot go to a store, Play Protect may warn | Create a key of your own, see [docs/RELEASE.md](docs/RELEASE.md) |
 | APK of almost 240 MB | Long download | Move the normal maps of the levels to a smaller format, split by texture type in an app bundle |
 | Godot reports a few leaked objects when it quits | None while playing | Look into it with the next engine update |

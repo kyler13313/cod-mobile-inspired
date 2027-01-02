@@ -1,6 +1,6 @@
 # Roadmap
 
-State of 2027-01-01. "Done" means built and checked as described in [TESTING.md](TESTING.md); nothing has been checked on a phone yet.
+State of 2027-01-02. "Done" means built and checked as described in [TESTING.md](TESTING.md); nothing has been checked on a phone yet.
 
 | Phase | State | What exists | What is missing |
 |---|---|---|---|
@@ -10,7 +10,7 @@ State of 2027-01-01. "Done" means built and checked as described in [TESTING.md]
 | 4 Bots | done | Senses, memory, utility plans, six personalities, four levels, slow adaptation | Jumping and climbing by bots |
 | 5 Local multiplayer | done, needs phones | Hosting, discovery, codes, prediction, lag compensation, bot hand-over, return after a drop, host takeover. Tested with several processes on one machine | Real Wi-Fi and hotspots |
 | 6 Zombies | done | Rounds, doors, power, perks, wall weapons, supply cache, 7 kinds of infected with two bosses among them, a secret in six steps, revive, co-op | Second Zombies level |
-| 7 Content | under way | 3 levels, 12 weapons, 13 attachments, 6 finishes, 6 modes | See below |
+| 7 Content | under way | 3 levels with breakable windows, 12 weapons, 13 attachments, 7 finishes, 6 modes, 18 papers to find | See below |
 | 8 Online | built, not hosted | Hub, queue, tickets, match servers, progress sync. Tested with real processes on one machine | A rented server, a domain with TLS, tests over the internet, store accounts |
 | 9 Polish and release | under way | Sounds, announcer, menus, three graphics presets | Measurements on phones, release signing, store listing |
 

@@ -11,10 +11,10 @@
    Do instead: run the matching group of `godot --headless --path game res://tests/run.tscn -- <group>`, then look at a picture from `tests/tour.tscn` or `tools/shot.tscn` for anything visible.
 2. **[2027-01-01] New `class_name` scripts are unknown until the next import**
    Do instead: `godot --headless --path game --import`, then `--script res://tests/parse.gd`.
-3. **[2027-01-01] Tests started with `--script` do not see autoloads**
-   Do instead: write them as scenes, or as a group in `game/tests/run.gd`.
+3. **[2027-01-02] A test can pass while the picture is wrong (a paper inside the wall, behind a door frame)**
+   Do instead: check the side of the surface, and look at one picture of every placed thing.
 4. **[2027-01-01] Navigation answers are empty until the map has been assembled on another thread**
-   Do instead: wait for `NavigationServer3D.map_get_iteration_id(nav) != 0`; after opening a door wait one real second.
+   Do instead: `await _nav(m)` in `run.gd`, or `map_get_iteration_id(nav) != 0` and a valid `map_get_closest_point_owner`; after opening a door wait one real second.
 5. **[2027-01-01] New shaders compile in the background and show nothing at first**
    Do instead: wait 20 to 30 drawn frames before taking a picture.
 6. **[2027-01-01] Network behaviour on one process proves little**
@@ -67,5 +67,7 @@
    Do instead: keep unfinished maps and modes out of the menus (`Data.meta` hides maps without a scene).
 4. **[2026-12-31] Keep working through the phases without asking for approval after every script**
    Do instead: decide, write the reason into `DEVELOPMENT_LOG.md`, go on.
-5. **[2026-12-31] Update the documents after every major phase**
+5. **[2027-01-02] The user does not know Git terms and wants to install the APK from GitHub**
+   Do instead: explain each step in plain words; sessions may not publish releases, so give them the file and the clicks.
+6. **[2026-12-31] Update the documents after every major phase**
    Do instead: README, ROADMAP, DEVELOPMENT_LOG, ASSET_PIPELINE, GAME_ARCHITECTURE, TESTING, KNOWN_ISSUES.

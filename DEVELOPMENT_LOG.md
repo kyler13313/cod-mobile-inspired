@@ -2,13 +2,22 @@
 
 Newest first. Decisions with their reasons; the details are in the commits.
 
+## 2027-01-02, morning: windows, a roll, fairer bots, papers
+- **Bots killed people too fast.** Measured instead of guessed: somebody who ran sideways in front of three bots lived 0.9 s on Regular. Now it is 3.8 s (Recruit 11.3, Hardened 2.1, Veteran 1.1). Three things changed: bullets of bots hurt people less below Veteran, the first shot at a person takes a moment longer, and fewer bots shoot at the same person at once. Test group `fair` keeps the order of the levels. Bots against bots play as before.
+- **Windows are parts of the match, not of the picture.** A pane is a body that stops soldiers but not bullets, and host and players agree on how much of it is left. So a shot-out window is open for everybody, also for somebody who joins later.
+- **One question for button and jump.** The jump button offers VAULT only when the same function that carries out the jump says yes. In a first version they used different distances, and the button promised jumps that ended on the sill.
+- **The roll keeps its speed.** Steering in the air used to brake the leap to walking pace before the ground, and nothing was left to roll with.
+- **Papers.** The levels had sheets with grey lines on them. Eighteen of them now say something, and they tell one story across three levels: nine crates, a cat with one and a half ears, and a subject who hums. Picture and transcript come from the same file, so they cannot disagree. `near()` prefers a door unless one looks straight at the paper.
+- **Field of view** existed, fifth in a list. It is on top now, wider (60 to 110 degrees), and in the pause menu, where the picture follows at once.
+- **A paper in a wall** and one behind a door frame passed the first test and failed in pictures; the test now measures on which side of the surface a sheet lies.
+- **Phones without Vulkan.** The fallback renderer passes only whole floating-point formats to shaders, so the packed light of the levels arrived as nonsense. Repacked; both renderers show the same picture.
 ## 2027-01-02: inside-out parts, light on large props, repeatable walk-throughs
 - **A tenth of everything was inside out.** A black air duct led to it: the helpers that sweep a section along a path and turn a profile on a lathe built inward faces whenever the outline was listed in one of its two directions. About 2000 parts in the levels and up to 14 % of a weapon's surface showed their far side from within. Nobody had seen it, because such a part still has the right outline. Fixed in the two helpers, counted by `art/check.py`, and every model and level built again.
 - **Light on large props.** A hangar door of six metres kept its baked light in four corners, and all four were buried in the frame: black. Long faces of props are now cut into pieces of two metres. That costs 5 to 8 % more triangles.
 - **Menus moved to Frostline's roof.** The glowing dome says more about the game than a dark harbour.
 - **A tie in Free-for-All was a victory** for whoever stood first in the list. It is a draw now.
 - **Walk-throughs that anyone can repeat.** `tests/tours` press the real buttons: every menu, a whole match, three fingers at once. A bot can play with the player's own controls, so a real fight can be watched through the player's eyes.
-- **The setup script was proven** on an empty home directory instead of assumed to work.
+- **The setup script** was run on an empty home directory for the parts that build and export the game. Its `art` part was not repeated from zero.
 
 ## 2027-01-01, night: Frostline, clean light, documents
 - **Second multiplayer level.** Frostline is a radar station on the ice: long views outside, tight rooms inside, a glowing radar dome as the landmark. It needed a snow surface that settles on everything open to the sky, including props, so the openness that the light bake already knew is now used for snow as well as rain.

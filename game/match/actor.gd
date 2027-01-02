@@ -247,7 +247,7 @@ func _locomotion(c: Cmd, dt: float) -> void:
 			_enter(Move.AIR)
 			if not muted:
 				match_.sound_at("jump", global_position, self)
-	elif move == Move.AIR and c.my > 0.2 and not vault and (_try_window(1.1) or (c.has(Cmd.JUMP) and velocity.y < 4.0 and _try_mantle())):
+	elif move == Move.AIR and c.my > 0.2 and not vault and (_try_window(1.5) or (c.has(Cmd.JUMP) and velocity.y < 4.0 and _try_mantle())):
 		return
 	# grounded state selection
 	if not floor_:

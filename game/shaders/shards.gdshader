@@ -6,6 +6,7 @@ instance uniform float since = -1.0; // seconds since the pane gave way; below z
 instance uniform vec3 light = vec3(0.3);
 varying float rim;
 varying float odd;
+varying vec2 pane;
 
 void vertex() {
 	vec3 mid = vec3(CUSTOM0.xy, 0.0);
@@ -24,6 +25,7 @@ void vertex() {
 		n = m * n;
 		mid += CUSTOM1.xyz * t - vec3(0.0, 4.9 * t * t, 0.0);
 	}
+	pane = VERTEX.xy;
 	VERTEX = mid + o;
 	NORMAL = n;
 	rim = UV.x;
@@ -33,12 +35,14 @@ void vertex() {
 void fragment() {
 	vec3 n = normalize(NORMAL);
 	float px = fwidth(rim);
-	float edge = (1.0 - smoothstep(0.001, 0.003 + max(0.002, px * 1.1), rim)) * clamp(0.008 / max(px, 0.001), 0.3, 1.0);
+	float w = min(0.005, px * 2.0); // a thin line from close by as well as from afar
+	float edge = (1.0 - smoothstep(w * 0.4, w + px * 0.6, rim)) * clamp(0.008 / max(px, 0.001), 0.3, 1.0);
+	edge *= 0.45 + 0.55 * abs(sin(pane.x * 23.0 + odd * 9.0) * cos(pane.y * 19.0 - odd * 7.0)); // broken glass catches light here and there
 	float bevel = 1.0 - smoothstep(0.0, 0.022, rim); // light bent along the broken rim
 	float f = pow(1.0 - abs(dot(n, VIEW)), 4.0);
 	vec3 up = (VIEW_MATRIX * vec4(0.2, 1.0, 0.1, 0.0)).xyz;
 	float glint = pow(abs(dot(n, normalize(VIEW + normalize(up)))), 60.0) * (0.3 + odd);
-	vec3 c = light * vec3(0.84, 0.97, 1.0) * (0.35 + 1.9 * edge + 0.5 * bevel + 3.2 * glint + 1.2 * f);
+	vec3 c = min(light, vec3(0.8)) * (vec3(0.84, 0.97, 1.0) * (0.25 + 1.7 * edge + 1.8 * glint + 0.9 * f) + vec3(0.18, 0.42, 0.34) * bevel);
 	ALBEDO = shown(c);
-	ALPHA = clamp(0.07 + 0.07 * odd + 0.55 * edge + 0.13 * bevel + 0.5 * glint + 0.45 * f, 0.0, 0.92);
+	ALPHA = clamp(0.07 + 0.07 * odd + 0.62 * edge + 0.16 * bevel + 0.4 * glint + 0.45 * f, 0.0, 0.92);
 }

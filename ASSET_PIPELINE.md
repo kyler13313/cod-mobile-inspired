@@ -25,6 +25,7 @@ Blender's Python is `/opt/bpy/bin/python` (see `tools/setup_env.sh`). Every scri
 | Flags, doors, cache, dispensers | `objects.py [--look]` | 10 min |
 | A level | `maps/coldharbor.py [--look out.png cam aim lens \| --draft \| --props]` | look 1 min, draft 4–12 min, final 40–60 min, only the props 10–15 min |
 | Signs, stains, screens | `decals.py` | 1 min |
+| Papers to read, from `game/data/papers.json` | `papers.py [id] [--sheet out.png]` (any Python with Pillow) | seconds |
 | Sounds and voice lines (`/opt/audio/bin/python`) | `audio.py [prefix] [--sheet out.png]` | minutes |
 | Interface icons, launcher icon | `icons.py`, `brand.py` | seconds |
 
@@ -45,7 +46,8 @@ After new files: `python3 game/tools/imports.py`, then `godot --headless --path 
 `mapkit.Map` collects geometry, collision, lamps and marks. `finish()` merges everything into chunks of 14 m, adds the two kinds of light and writes the files.
 
 - **Light.** Cycles renders each lightmap page four times with slightly tilted normals. From that come the brightness, the direction of the strongest light (for normal maps and highlights) and how open a place is to the sky (rain and snow). Large surfaces read this from textures (`lit="lm"`), props from their vertices (`lit="vx"`; long faces are cut into pieces of 2 m, because light can only change where there is a corner). After changes to props alone, `--props` keeps the pages and lights only the props again. A grid of light probes serves everything that moves.
-- **Marks.** `m.mark("spawns" | "flags" | "bombs" | "posts" | "zones" | "zspawns" | "uses", …)` place the game on the level.
+- **Windows.** `m.window(…)` builds frame and pane and remembers the opening; `way=False` for one that leads nowhere. `build_map.gd` takes pane and uprights out of the walls so that they can break.
+- **Marks.** `m.mark("spawns" | "flags" | "bombs" | "posts" | "zones" | "zspawns" | "uses", …)` place the game on the level. `--marks` rewrites only them, without a new bake.
 - **Navigation** is built by `build_map.gd` from the collision shapes: cells of 10 cm, 40 cm distance from walls. Passages need 1.1 m of clear width, stairs 1.3 m.
 
 Steps for a new level: plan on paper (three lanes, a landmark each, two cross-connections) → geometry with `--look` → `--draft` → scene → `tests/run.tscn -- map=<name> marks tdm dom snd ffa gun` → look at it in the engine → fix → final bake → look again.

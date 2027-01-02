@@ -36,11 +36,11 @@ static func picture(id: String) -> Texture2D:
 	return load("res://assets/papers/%s.webp" % id)
 
 
-## The paper somebody is looking at from close by, or nothing.
-func near(eye: Vector3, dir: Vector3) -> Dictionary:
+## The paper somebody is looking at from close by, or nothing. sharp: straight at it.
+func near(eye: Vector3, dir: Vector3, sharp := false) -> Dictionary:
 	for s: Array in _sheets:
 		var d: Vector3 = s[1] - eye
-		if d.length() < 2.0 and d.dot(s[2]) < 0.0 and d.normalized().dot(dir) > 0.80:
+		if d.length() < 2.0 and d.dot(s[2]) < 0.0 and d.normalized().dot(dir) > (0.97 if sharp else 0.80):
 			return s[0]
 	return {}
 

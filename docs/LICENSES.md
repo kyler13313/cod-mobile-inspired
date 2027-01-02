@@ -10,6 +10,8 @@ Everything drawn, modelled or heard in Iron Vesper comes from the scripts in `ar
 | Animation clips of Mesh2Motion | Starting material for part of the body animations (`art/anims.py`) | CC0 1.0 (the app's code is MIT, not shipped) | github.com/Mesh2Motion/mesh2motion-app, `LICENSE-CC0.MD` |
 | Barlow typeface | All interface text, level signs | SIL Open Font License 1.1, text in `game/assets/fonts/OFL.txt` | fonts.google.com/specimen/Barlow |
 | Godot Engine 4.7.2 | Engine | MIT; its text and its list of libraries stand under Settings › About › Licences | godotengine.org/license |
+| Typefaces in the pictures of the papers: Special Elite, Permanent Marker (pictures only, the fonts are not shipped) | `art/papers.py` | Apache 2.0 | fonts.google.com |
+| Typefaces in the pictures of the papers: Caveat, Courier Prime (pictures only) | `art/papers.py` | SIL Open Font License 1.1 | fonts.google.com |
 | Announcer recordings | Voice lines | Made with the Kokoro speech model (Apache 2.0) through `kokoro-onnx` (MIT); the recordings are output of the model, not the model itself | github.com/thewh1teagle/kokoro-onnx |
 
 ## Used only while building

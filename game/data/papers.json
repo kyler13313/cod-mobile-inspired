@@ -25,7 +25,7 @@
 {"id":"stew","map":"frostline","at":[9.2,-0.62,1.7625],"n":[0,0,1],"turn":172,"style":"hand","title":"Friday stew",
  "text":"Six tins of whatever has no label.\nOne onion, if there is one.\nSnow (white only, we talked about this).\nBoil until somebody complains, then ten minutes more.\n\nServes eight. We are seven. Lay the eighth place anyway.\nIt is empty every time, and so is the bowl.","sign":"Cook"},
 
-{"id":"evacuate","map":"sublevel9","at":[-12.98,-13.45,1.66],"n":[1,0,0],"turn":-4,"style":"memo","head":"HALCYON DIRECTORATE","title":"EVACUATION, SUBLEVEL 9",
+{"id":"evacuate","map":"sublevel9","at":[-12.98,-13.9,1.66],"n":[1,0,0],"turn":-4,"style":"memo","head":"HALCYON DIRECTORATE","title":"EVACUATION, SUBLEVEL 9",
  "text":"1. Walk. Do not run.\n\n2. The lift holds twelve. Count them going in. Count them coming out.\n\n3. Leave all samples where they are.\n\n4. If a colleague does not answer to their name, do not say it a second time.\n\n5. There will be no drill.","sign":"Site Director","stamp":"OVERDUE"},
 {"id":"canteen","map":"sublevel9","at":[13.42,3.35,1.62],"n":[1,0,0],"turn":3,"style":"memo","head":"HALCYON DIRECTORATE","title":"DO NOT FEED THE CAT",
  "text":"There is no cat on this level.\n\nPets are not permitted below ground.\n\nWhoever is leaving tuna by the lift shaft: please stop. You are attracting a cat that does not exist.","sign":"Site Hygiene","scrawl":"he is grey, he has 1.5 ears, he is the only one down here who still sleeps"},

@@ -159,11 +159,13 @@ func _ticks(n: int) -> void:
 		await get_tree().physics_frame
 
 
-## The navigation map is assembled on another thread, and a first version of it can still be empty.
+## The navigation map is assembled on another thread. On a busy computer it can appear, be empty once more and come back: wait until it stays.
 func _nav(m: Match) -> void:
-	while NavigationServer3D.map_get_iteration_id(m.map.nav) == 0 or not NavigationServer3D.map_get_closest_point_owner(m.map.nav, Vector3.ZERO).is_valid():
+	var since := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - since < 150:
 		await get_tree().physics_frame
-	await _ticks(3)
+		if not NavigationServer3D.map_get_closest_point_owner(m.map.nav, Vector3.ZERO).is_valid():
+			since = Time.get_ticks_msec()
 
 
 func _live(m: Match) -> void:
@@ -693,8 +695,6 @@ func _papers() -> void:
 		map_id = id
 		var m := _solo("zombies" if id == "sublevel9" else "tdm", {}, true)
 		await _live(m)
-		while NavigationServer3D.map_get_iteration_id(m.map.nav) == 0 or not NavigationServer3D.map_get_closest_point_owner(m.map.nav, Vector3.ZERO).is_valid():  # built on another thread
-			await get_tree().process_frame
 		var a := m.me()
 		var p := Papers.new()
 		add_child(p)
@@ -703,7 +703,8 @@ func _papers() -> void:
 			var name_: String = s[0].id
 			var n: Vector3 = s[2]
 			var hit := a.ray(s[1] + n * 0.3, s[1] - n * 0.12)
-			ok(not hit.is_empty() and hit.position.distance_to(s[1]) < 0.06, "%s: %s lies on something (%s)" % [id, name_, "%.3f m off" % hit.position.distance_to(s[1]) if hit else "nothing there"])
+			var off: float = (s[1] - hit.position).dot(n) if hit else 9.0  # below zero it is buried
+			ok(off > -0.002 and off < 0.02, "%s: %s lies on something (%.3f m off)" % [id, name_, off])
 			var seen := false
 			for k in 48:
 				var at: Vector3 = s[1] + Basis(Vector3.UP, k * TAU / 12.0) * Vector3(0, 0, 0.6 + 0.3 * (k / 12))

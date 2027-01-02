@@ -21,20 +21,21 @@
 `Data` loads the JSON tables once and computes their digest.
 
 **match/** A `Match` is a node that can run without a screen, which is how tests, bots-only games and dedicated servers use it.
-- `Actor` is a soldier: a movement state machine (idle, walk, sprint, tactical sprint, slide, air, mantle, mounted, downed, dead) combined with a stance (stand, crouch, prone).
+- `Actor` is a soldier: a movement state machine (idle, walk, sprint, tactical sprint, slide, air, mantle, mounted, downed, roll, dead) combined with a stance (stand, crouch, prone).
   `step(cmd)` can be replayed, which client prediction depends on.
 - `Arsenal` is the weapon state machine (ready, raise, lower, reload, inspect, melee, throw). Movement and arsenal ask each other before changing state, so reloading while sprinting works and firing while sprinting cannot happen.
 - `modes/` holds one file per rule set on top of `mode.gd`. The match asks the mode: may this one respawn, who won, what does this kill count.
 - Hits are analytic (capsules for body, head, limbs) against positions rewound to what the shooter saw.
+- **Windows.** `GameMap.windows` lists the openings, `glass` how much each pane still holds. Panes are bodies on a layer of their own (`GameMap.GLASS`): soldiers stop at them, bullets and looks do not. `Match.strike` weakens a pane, `Actor.window_way` says whether a jump would go through, and the HUD asks the same function before it offers VAULT. The state travels with welcome, checkpoint and the event `GLASS`.
 
 **ai/** `Bot` has four layers: senses, memory, choice of a plan by utility, controllers for legs and aim. It acts on what it has seen, heard, felt or been told.
-Personalities change the weights, difficulty changes reaction, aim error and memory. `Director` watches the humans' results and moves difficulty slowly; it also limits how many bots fire at one person at once.
+Personalities change the weights, difficulty changes reaction, aim error and memory. `Director` watches the humans' results and moves difficulty slowly; it also limits how many bots fire at one person at once, and how much their bullets hurt people (`MERCY`).
 `Horde` steers the infected along the navigation mesh without physics bodies, gives them slots around their target and side routes. `Buddy` is the co-op bot for Zombies.
 
 **net/** See below.
 
 **view/** Reads the simulation and never writes to it. `Stage` owns the picture of a match. `MapLook` dresses the level for the chosen graphics preset.
-`LightField` gives the baked light at any point to moving things. `BodyView` and `Viewmodel` blend clips for legs and torso, and solve both arms onto the weapon.
+`LightField` gives the baked light at any point to moving things. `Panes` breaks the glass: the cracks are cut once per pane around the first hit, and a shader flies every shard along its own arc, so a burst costs one draw call. `Papers` puts the sheets of `data/papers.json` into the level. `BodyView` and `Viewmodel` blend clips for legs and torso, and solve both arms onto the weapon.
 
 **ui/** Built in code from `kit.gd`. `hud/` draws itself with few nodes; `touch.gd` tracks each finger separately.
 
@@ -70,7 +71,7 @@ Reflections are the same on all three: probes are drawn once while loading and c
 `Settings.detect()` picks one at first start from memory, cores and GPU family. Players can change it at any time.
 
 ## Decisions worth knowing
-- **GDScript everywhere.** The simulation of ten soldiers runs about sixteen times faster than real time on one desktop core. Should a phone be too slow, `match/` and `ai/` are the parts to port, and they have no visual dependencies.
+- **GDScript everywhere.** The simulation of ten soldiers runs about twenty times faster than real time on one desktop core. Should a phone be too slow, `match/` and `ai/` are the parts to port, and they have no visual dependencies.
 - **Generated art.** No artist and no licensed asset packs were available, so modelling is code. It keeps every asset original, consistent and repeatable.
 - **No planar reflection.** Rendering a level twice is the most expensive thing one can do on a phone, and wet ground and water already reflect the probes and the lamps. The decision is open for a single mirror-like hero surface.
 - **No physics bodies for infected.** Two dozen of them cost about as much as two soldiers.

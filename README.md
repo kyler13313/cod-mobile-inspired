@@ -13,8 +13,10 @@ Everything in it is made for this project. Levels, weapons, soldiers, infected, 
 |---|---|
 | Modes | Team Deathmatch, Domination, Search & Destroy, Free-for-All, Gun Game, Zombies |
 | Levels | **Coldharbor** (container port, rain), **Frostline** (Arctic radar station, snow), **Sublevel 9** (flooded research level, Zombies only) |
-| Weapons | 11 to choose from in 8 classes, 1 prototype found only in Zombies, 13 attachments, 6 finishes, 4 pieces of equipment |
+| Weapons | 11 to choose from in 8 classes, 1 prototype found only in Zombies, 13 attachments, 7 finishes, 4 pieces of equipment |
 | Movement | Walk, sprint, tactical sprint, slide, crouch, prone, jump, climb, lean, rest the weapon on cover, reload while running |
+| Windows | Shots crack a pane, then it bursts and the shards stay on the floor. Jump at a window, whole or broken, and you go through it and roll on the other side |
+| Papers | 18 notes, logs and posters with a story of their own lie around the levels. Walk up, tap **READ**; the menu keeps what you found, and all of them together open a weapon finish |
 | Bots | Six personalities, four levels, and a director that slowly fits them to the players |
 | Together | One phone hosts for the others on the same Wi-Fi or its own hotspot. Bots fill empty seats and hand them over. If the host disappears, another phone carries on |
 | Online | Own hub and match servers, ready to be put on a rented machine ([docs/ONLINE.md](docs/ONLINE.md)) |
@@ -24,7 +26,7 @@ What has been tested, and how, is in [TESTING.md](TESTING.md). **Nothing has run
 ## Install the APK
 1. Download `iron-vesper.apk` from the [Releases](../../releases) of this repository on an Android phone (Android 7 or newer, 64-bit), or copy it there.
 2. Open it and allow installs from that source when asked. The build is signed with a test key, so Play Protect may ask once more.
-3. The first start picks the graphics preset for the phone. It can be changed under Settings › Graphics.
+3. The first start picks the graphics preset for the phone. It can be changed under Settings › Graphics, where the field of view stands at the top (60 to 110 degrees; also in the pause menu).
 
 To play together: **Local › Host a game** on one phone, **Local** on the others. If the game does not appear in the list, type the code from the host's lobby.
 

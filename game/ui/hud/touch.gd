@@ -89,8 +89,8 @@ func _process(dt: float) -> void:
 	var a := m.me()
 	var was: String = _use.get("key", "")
 	_use = m.mode.best_use(a) if a and a.alive() and a.move != Actor.Move.DOWNED and m.phase == Match.Phase.LIVE else {}
-	if _use.is_empty() and stage and a and a.alive():
-		var d := stage.papers.near(stage.view.cam.global_position, -stage.view.cam.global_basis.z)
+	if stage and a and a.alive():  # a door nearby gives way only to somebody who looks straight at the paper
+		var d := stage.papers.near(stage.view.cam.global_position, -stage.view.cam.global_basis.z, not _use.is_empty())
 		if d:
 			_use = {"key": "paper", "text": "READ", "hold": 0.0, "paper": d}
 	_pop += dt

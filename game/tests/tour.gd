@@ -171,10 +171,10 @@ func _step(s: String) -> bool:
 
 func _calc(t: String) -> Variant:
 	var e := Expression.new()
-	if e.parse(t, ["m", "me", "c", "v"]) != OK:
+	if e.parse(t, ["m", "me", "c", "v", "profile", "tree"]) != OK:
 		printerr(e.get_error_text())
 		return null
-	return e.execute([App.match_, App.match_.me(), App.controls, _kept], self)
+	return e.execute([App.match_, App.match_.me(), App.controls, _kept, Profile.v, get_tree()], self)
 
 
 func _px(at: Vector2) -> Vector2:

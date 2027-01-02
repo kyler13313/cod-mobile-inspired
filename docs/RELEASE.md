@@ -1,7 +1,7 @@
 # Making a release
 
 ## The APK on GitHub
-GitHub keeps files for download under **Releases**. Put the APK there and never into the repository itself: a file of 200 MB is over GitHub's limit for a commit.
+GitHub keeps files for download under **Releases**. Put the APK there: a normal commit takes no file over 100 MB.
 
 1. Open the repository, click **Releases**, then **Draft a new release** or the pencil next to an existing draft.
 2. **Choose a tag**, type the version, for example `v0.2.0`, and click **Create new tag on publish**.

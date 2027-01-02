@@ -182,7 +182,7 @@ func _sheet(im: Array, path: String) -> void:
 	s.save_png(path)
 
 
-## body out.png faction weapon pose ...     pose: stand walk run sprint back left right crouch crawl air slide reload:0.4 melee:0.3 throw:0.5 die:0.8 up down ads
+## body out.png faction weapon pose ...     pose: stand walk run sprint back left right crouch crawl air slide reload:0.4 melee:0.3 throw:0.5 die:0.8 roll:0.3 up down ads
 func _body(a: PackedStringArray) -> void:
 	var cam := _stage()
 	cam.fov = 38
@@ -215,6 +215,10 @@ func _body(a: PackedStringArray) -> void:
 		var at := Vector3((i % 6 - (mini(n, 6) - 1) * 0.5) * 1.5, -2.3 * (i / 6), 0)
 		for f in 40:
 			b.update(0.033, at, null, Vector3.ZERO)
+		if p == "roll":
+			act.move = Actor.Move.ROLL
+			for f in int(t * 30):
+				b.update(0.033, at, null, Vector3.ZERO)
 		if p == "die":
 			act.move = Actor.Move.DEAD
 			b.die(Vector3(0, 0, 1), false)

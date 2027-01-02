@@ -4,6 +4,11 @@ size:960x432
 set:quality=0
 wait:3
 snap:home:5
+tap:PAPERS
+wait:0.3
+snap:papers:2
+tap:back
+wait:0.3
 tap:PLAY
 wait:0.3
 snap:play:2
@@ -35,6 +40,9 @@ wait:0.3
 tap:SETTINGS
 wait:0.3
 snap:settings:2
+tap:Graphics
+wait:0.3
+snap:graphics:2
 tap:Edit
 wait:0.3
 snap:hud_edit:2

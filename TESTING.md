@@ -27,6 +27,9 @@ python3 art/check.py ; python3 art/check.py levels                        # mode
 | • online | Six real programs: hub, match server, players. Sign-in, queue, tickets, return after a drop, progress on a second device, a crashed server |
 | marks | On a real level every flag, bomb site, overlook and spawn point can be walked to |
 | doors | In Zombies, closed doors really cut rooms off, open ones lead everywhere |
+| fair | How long a person who runs sideways and never shoots survives three bots, for each of the four levels of difficulty |
+| papers | Every paper has its picture, lies on a surface and can be read by somebody standing near it |
+| glass | On a real level every window cracks at the first shot and opens at the next, and a jump at it, from both sides, ends in a roll on walkable ground |
 | bench | Processor time of the simulation |
 
 ### Results
@@ -38,12 +41,18 @@ They press real buttons with synthetic fingers, check what happens and take pict
 godot --path game --fixed-fps 10 res://tests/tour.tscn -- OUT @menus
 godot --path game --fixed-fps 10 res://tests/tour.tscn -- OUT --auto=ffa:coldharbor @match
 godot --path game --fixed-fps 30 res://tests/tour.tscn -- OUT --auto=tdm:coldharbor @touch
+godot --path game --fixed-fps 30 res://tests/tour.tscn -- OUT --auto=tdm:frostline @window
+godot --path game --fixed-fps 10 res://tests/tour.tscn -- OUT --auto=tdm:coldharbor @papers
+godot --path game --fixed-fps 30 res://tests/tour.tscn -- OUT --auto=tdm:coldharbor @auto
 ```
 | Tour | Checks |
 |---|---|
-| menus | Every page opens and closes: play, local, host, lobby, switching sides, online, armory, settings, the layout editor with its three presets, about |
+| menus | Every page opens and closes: papers, play, local, host, lobby, switching sides, online, armory, settings, the layout editor with its three presets, about |
 | match | Start, scoreboard, pause, end, results with experience and unlocks, next match |
 | touch | One finger walks while a second looks and a third fires; lifting one does not disturb the others |
+| window | Two shots open a window, a jump goes through it and ends in a roll; a second window is whole when somebody jumps through it |
+| papers | A paper is offered, opens, counts once, gives points and goes back; field of view 60 and 110 |
+| auto | The same match as a bot would play it, with a picture every few seconds |
 
 On a machine without a graphics card, Mesa's software Vulkan driver does: `VK_ICD_FILENAMES=…/lvp_icd.json xvfb-run -a godot --path game …`. Expect seconds per picture.
 
@@ -71,12 +80,16 @@ Write down phone, Android version, preset and result. A problem goes to [KNOWN_I
 | 12 | Leave with one phone, come back | A bot takes the seat and gives it back with the score |
 | 13 | Close the app on the hosting phone | After about fourteen seconds the match goes on without it |
 | 14 | Zombies for ten rounds with a friend | Doors, power, perks, revival; find the secret |
-| 15 | Headphones | Steps and shots come from the right side, the announcer is understandable, nothing crackles |
+| 15 | Run at a window and press jump when the button says VAULT; shoot one out first and do it again | The pane bursts, you land rolling, nothing stutters |
+| 16 | Read a paper, put it back | The text is readable on your screen, the match goes on |
+| 17 | Pause menu, field of view from end to end | The picture behind the menu follows |
+| 18 | Headphones | Steps and shots come from the right side, the announcer is understandable, nothing crackles |
 
 ## Online setups that were tested
 | Setup | Result |
 |---|---|
-| Hub, match server and three players, six programs on one computer, 2027-01-01 | works |
+| Hub, match server and three players, six programs on one computer, 2027-01-02 | works |
+| The same, signed in and joined through the buttons of the Online page, 2027-01-02 | works |
 | Anything over the internet | **not tested, must not be called working** |
 
 Before calling more than that working: put the hub on a rented server ([docs/ONLINE.md](docs/ONLINE.md)), play from two phones on different mobile networks for half an hour, then add the setup to this table.

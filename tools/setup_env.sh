@@ -87,6 +87,12 @@ source_at() {  # folder, repository, commit
 }
 source_at "$OPT/mpfb2" makehumancommunity/mpfb2 "$MPFB"
 source_at "$OPT/mesh2motion" Mesh2Motion/mesh2motion-app "$M2M"
+for f in special-elite-6.0.0 caveat-6.0.3 permanent-marker-6.0.0 courier-prime-6.0.2; do  # handwriting and typewriter for art/papers.py
+	n="${f%-*}"
+	[ -d "$OPT/fonts/$n/files" ] && continue
+	mkdir -p "$OPT/fonts/$n"
+	curl -fsSL --retry 4 "https://registry.npmjs.org/@fontsource/$n/-/$f.tgz" | tar -xz -C "$OPT/fonts/$n" --strip-components=1
+done
 mkdir -p "$OPT/kokoro"
 for f in kokoro-v1.0.onnx voices-v1.0.bin; do
 	[ -f "$OPT/kokoro/$f" ] || curl -fsSL --retry 4 "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/$f" -o "$OPT/kokoro/$f"
