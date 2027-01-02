@@ -15,6 +15,7 @@ Video research was not possible: video sites are blocked on the build machine. [
 
 ## Limits by design
 - The Mobile renderer has no screen-space reflections or ambient occlusion. Reflections come from probes, occlusion is baked.
+- Phones without Vulkan get Godot's Compatibility renderer. Colours and light were compared and match; edge smoothing is missing on Low there, and halos around lamps look slightly different.
 - Graphics preset changes inside a match apply fully from the next match on.
 - Bots do not jump or climb. Every important place can be reached on foot, and a test proves it.
 - People on different versions of the game cannot play together; they get a message that says so.
@@ -23,6 +24,6 @@ Video research was not possible: video sites are blocked on the build machine. [
 ## Open
 | Issue | Effect | Plan |
 |---|---|---|
-| The build is signed with a test key | Cannot go to a store, Play Protect may warn | Create a release key that stays with the owner |
-| APK of about 200 MB | Long download | Move the normal maps of the levels to a smaller format, split by texture type in an app bundle |
+| The build is signed with a test key | Cannot go to a store, Play Protect may warn | Create a key of your own, see [docs/RELEASE.md](docs/RELEASE.md) |
+| APK of almost 240 MB | Long download | Move the normal maps of the levels to a smaller format, split by texture type in an app bundle |
 | Godot reports a few leaked objects when it quits | None while playing | Look into it with the next engine update |

@@ -115,6 +115,11 @@ func _units() -> void:
 	ok(p.xp() == 1400, "merging twice changes nothing")
 	p.v = keep
 	ok(p.level_of(0) == 1 and p.level_of(10_000_000) == 30, "level bounds")
+	# the preset a phone starts with
+	var chips := {"Adreno (TM) 750": 2, "Adreno (TM) 830": 2, "Adreno (TM) 730": 1, "Adreno (TM) 619": 1, "Adreno (TM) 610": 0, "Mali-G78 MP20": 1, "Mali-G710 MC10": 1, "Mali-G715": 2, "Mali-G57 MC2": 0, "Mali-T880": 0, "Mali-G720-Immortalis MC12": 2, "Samsung Xclipse 940": 2, "PowerVR Rogue GE8320": 0, "Somebody's next chip": 1}
+	var wrong := chips.keys().filter(func(g: String) -> bool: return Settings.tier_for(g, 7.3, 8, true) != chips[g])
+	ok(wrong.is_empty(), "graphics preset per chip %s" % [wrong])
+	ok(Settings.tier_for("Adreno (TM) 750", 3.6, 8, true) == 0 and Settings.tier_for("Adreno (TM) 750", 11.0, 8, false) == 0, "little memory or no Vulkan means Low")
 
 
 # ---------------------------------------------------------------- one soldier under a microscope

@@ -36,6 +36,7 @@ python3 art/check.py ; python3 art/check.py levels                      # after 
 - Every soldier, human or bot, is driven by a `Cmd`. Nothing else moves an actor.
 - Numbers live in `game/data/*.json`. Two devices only play together when the digest of these tables and `Net.PROTOCOL` match.
 - Settings and saves go through `Settings` and `Profile`, files through `Store`.
+- Spatial shaders compute in linear light: wrap colour textures in `from_srgb()` and ALBEDO and EMISSION in `shown()` (`shaders/lit.gdshaderinc`), and look at both renderers (`--rendering-driver opengl3 --rendering-method gl_compatibility` is what phones without Vulkan get).
 - Level scripts use Blender axes (x east, y north, z up, metres). `build_map.gd` converts.
 - Known limits are marked in code as `shortcut: <limit>, <when to upgrade>`.
 - After a finished phase update README, ROADMAP, DEVELOPMENT_LOG, TESTING and KNOWN_ISSUES.

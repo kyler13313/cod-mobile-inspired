@@ -1,0 +1,23 @@
+# Automatic fire: an enemy in the crosshair draws fire without a finger on the glass, an empty view or a team mate does not.
+# godot --path game --fixed-fps 10 res://tests/tour.tscn -- OUT --auto=tdm:coldharbor @auto
+size:960x432
+set:quality=0
+set:auto_fire=true
+until:live
+wait:0.3
+keep:ammo=me.gun.item().ammo
+wait:0.3
+expect:me.gun.item().ammo==v.ammo
+keep:foe=m.actors[3-int(m.hostile(me,m.actors[2]))]
+keep:mate=m.actors[2+int(m.hostile(me,m.actors[2]))]
+expect:m.hostile(me,v.foe)
+expect:!m.hostile(me,v.mate)
+keep:_=v.mate.set('global_position',me.global_position+Basis(Vector3(0,1,0),c.yaw)*Vector3(0,0,-4))
+wait:0.2
+expect:me.gun.item().ammo==v.ammo
+keep:_=v.mate.set('global_position',me.global_position+Basis(Vector3(0,1,0),c.yaw)*Vector3(3,0,2))
+keep:_=v.foe.set('global_position',me.global_position+Basis(Vector3(0,1,0),c.yaw)*Vector3(0,0,-5))
+wait:0.3
+expect:me.gun.item().ammo<v.ammo
+snap:auto:2
+set:auto_fire=false

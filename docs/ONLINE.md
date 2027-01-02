@@ -52,6 +52,8 @@ For a public server put a reverse proxy with a certificate in front of port 2765
 `godot --headless --path game res://tests/run.tscn -- online` starts a real hub, its match server and three players as six separate programs on one computer and checks:
 sign-in, a lone player's match with bots, a second player joining it, refusal without a ticket, returning after a dropped connection, progress on a second device, waiting for a free server, a crashed match server, and a clean stop.
 
+The stand-alone program was exported and run on 2027-01-02: two players signed in, queued and met in one match on it. It is 145 MB, because the export leaves pictures out.
+
 **Not tested:** a server on the internet, phones on mobile data, `wss://` through a proxy, more than three players, and long running time. Nobody operates a public server yet, so the Online page stays empty until somebody enters an address.
 
 ## Known limits

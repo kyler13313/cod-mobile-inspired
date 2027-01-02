@@ -1,8 +1,26 @@
 # Making a release
 
-The APKs built so far are signed with Android's well-known test key. They install on any phone, but no store takes them, and an app signed with one key cannot be updated by a build signed with another. So the real key should exist before the first public version.
+## The APK on GitHub
+GitHub keeps files for download under **Releases**. Put the APK there and never into the repository itself: a file of 200 MB is over GitHub's limit for a commit.
 
-## The key
+1. Open the repository, click **Releases**, then **Draft a new release** or the pencil next to an existing draft.
+2. **Choose a tag**, type the version, for example `v0.2.0`, and click **Create new tag on publish**.
+3. Drag `iron-vesper.apk` into the box that says *Attach binaries*, and wait until the bar is full.
+4. Tick **Set as a pre-release** as long as nobody has tested the version on a phone, then **Publish release**.
+
+## The test key
+The APKs so far are signed with a test key that was made on the build machine. They install on any phone, but no store takes them.
+
+Android only updates an installed app when the new APK carries **the same key**. The owner of this repository has the file `iron-vesper-test.keystore`. Before building an update, put it at `~/.android/debug.keystore`; with any other key players have to uninstall the game first and lose their progress. The file does not belong into the repository: whoever has it can build "updates" of the game.
+
+A build with it that runs as fast as a store version:
+```bash
+export GODOT_ANDROID_KEYSTORE_RELEASE_PATH=~/.android/debug.keystore GODOT_ANDROID_KEYSTORE_RELEASE_USER=androiddebugkey GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=android
+godot --headless --path game --export-release Android ../build/iron-vesper.apk
+```
+For a store, and best before many people play, switch to a key of your own:
+
+## A key of your own
 Create it once, on your own computer, and keep two copies in different places. Whoever loses it can never update the app again; whoever finds it can publish in your name. It never goes into the repository.
 ```bash
 keytool -genkeypair -v -keystore iron-vesper.keystore -alias vesper -keyalg RSA -keysize 4096 -validity 10000

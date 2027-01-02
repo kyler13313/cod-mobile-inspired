@@ -22,7 +22,7 @@ Everything in it is made for this project. Levels, weapons, soldiers, infected, 
 What has been tested, and how, is in [TESTING.md](TESTING.md). **Nothing has run on a real phone yet**; that and everything else that is missing or wrong is in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 
 ## Install the APK
-1. Copy `iron-vesper.apk` to an Android phone (Android 7 or newer, 64-bit).
+1. Download `iron-vesper.apk` from the [Releases](../../releases) of this repository on an Android phone (Android 7 or newer, 64-bit), or copy it there.
 2. Open it and allow installs from that source when asked. The build is signed with a test key, so Play Protect may ask once more.
 3. The first start picks the graphics preset for the phone. It can be changed under Settings › Graphics.
 

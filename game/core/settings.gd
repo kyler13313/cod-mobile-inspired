@@ -41,26 +41,29 @@ func save() -> void:
 	Store.write(FILE, v)
 
 
-## First-run preset. Conservative: memory, cores and GPU family decide, and the player can always override it.
+## First-run preset. The player can always override it.
 func detect() -> int:
 	if OS.get_name() != "Android":
 		return HIGH
-	var gpu := RenderingServer.get_video_adapter_name().to_lower()
-	var ram := OS.get_memory_info().get("physical", 0) as float / 1073741824.0
-	var tier := MEDIUM
-	if ram < 4.6 or OS.get_processor_count() < 8 or not RenderingServer.get_rendering_device():
-		tier = LOW
-	else:
-		var re := RegEx.create_from_string("(\\d{3,4})")
-		var m := re.search(gpu)
-		var n := int(m.get_string()) if m else 0
-		if gpu.contains("adreno"):
-			tier = HIGH if n >= 740 or n in [825, 830, 840, 850] else (MEDIUM if n >= 618 else LOW)
-		elif gpu.contains("immortalis") or gpu.contains("xclipse"):
-			tier = HIGH
-		elif gpu.contains("mali"):
-			tier = HIGH if n in [715, 720, 725, 925] else (MEDIUM if n in [77, 78, 610, 615, 710] or n >= 600 else LOW)
-	return tier
+	return tier_for(RenderingServer.get_video_adapter_name(), OS.get_memory_info().get("physical", 0) as float / 1073741824.0, OS.get_processor_count(), RenderingServer.get_rendering_device() != null)
+
+
+## Conservative: little memory, few cores or no Vulkan means Low, otherwise the family and number of the graphics chip decide.
+static func tier_for(gpu: String, ram: float, cores: int, vulkan: bool) -> int:
+	if ram < 4.6 or cores < 8 or not vulkan:
+		return LOW
+	gpu = gpu.to_lower()
+	var m := RegEx.create_from_string("\\d{2,4}").search(gpu)
+	var n := int(m.get_string()) if m else 0
+	if gpu.contains("adreno"):
+		return HIGH if n >= 740 else (MEDIUM if n >= 618 else LOW)
+	if gpu.contains("immortalis") or gpu.contains("xclipse"):
+		return HIGH
+	if gpu.contains("mali-t") or gpu.contains("rogue"):
+		return LOW
+	if gpu.contains("mali"):
+		return HIGH if n in [715, 720, 725, 925] else (MEDIUM if n in [77, 78] or n >= 600 else LOW)
+	return MEDIUM
 
 
 func apply() -> void:
