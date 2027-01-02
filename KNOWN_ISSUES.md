@@ -29,6 +29,7 @@ Video research was not possible: video sites are blocked on the build machine. [
 | Muzzle flashes do not light up smoke | Only surfaces and weapons answer to the flash | Give smoke the nearest short light |
 | Glass walls and display cases that are not windows do not break | Bullets leave a mark only | Register them as windows, as in `mapkit.window` |
 | Some windows have a desk right behind them | The button offers no VAULT from that side | Move the furniture with the next light bake |
+| "Invalid polygon data" in the log when a teammate stands exactly beside the camera | None to be seen: the name marker is far outside the picture then | Skip markers outside the picture in `ui/hud/tags.gd` |
 | The build is signed with a test key | Cannot go to a store, Play Protect may warn | Create a key of your own, see [docs/RELEASE.md](docs/RELEASE.md) |
 | APK of almost 240 MB | Long download | Move the normal maps of the levels to a smaller format, split by texture type in an app bundle |
 | Godot reports a few leaked objects when it quits | None while playing | Look into it with the next engine update |
