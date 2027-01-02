@@ -23,11 +23,12 @@ CLOTH = {
     "shell_h": ((0.050, 0.046, 0.042), 0.50, 0.0, (0.22, 0.20, 0.18), 0.9, 0.25, 900, 0),
     "knit": ((0.030, 0.032, 0.034), 0.92, 0.0, (0.07, 0.07, 0.07), 0.2, 0.9, 700, 0),
     "glove": ((0.036, 0.036, 0.037), 0.74, 0.0, (0.12, 0.12, 0.11), 0.5, 0.6, 900, 0),
-    "glove_v": ((0.082, 0.091, 0.099), 0.84, 0.0, (0.20, 0.21, 0.22), 0.5, 0.7, 1300, 0),
-    "glove_h": ((0.064, 0.054, 0.042), 0.84, 0.0, (0.17, 0.15, 0.12), 0.5, 0.7, 1300, 0),
+    "glove_v": ((0.034, 0.039, 0.044), 0.84, 0.0, (0.11, 0.12, 0.13), 0.5, 0.7, 1300, 0),
+    "glove_h": ((0.046, 0.034, 0.023), 0.84, 0.0, (0.14, 0.11, 0.08), 0.5, 0.7, 1300, 0),
     "palm_v": ((0.024, 0.026, 0.029), 0.54, 0.0, (0.11, 0.11, 0.12), 0.8, 0.6, 420, 0),
     "palm_h": ((0.022, 0.020, 0.019), 0.54, 0.0, (0.11, 0.10, 0.09), 0.8, 0.6, 420, 0),
-    "guard": ((0.030, 0.031, 0.033), 0.40, 0.0, (0.12, 0.12, 0.12), 0.8, 0.12, 900, 0),
+    "guard_v": ((0.088, 0.096, 0.104), 0.44, 0.0, (0.20, 0.21, 0.22), 0.8, 0.12, 900, 0),
+    "guard_h": ((0.120, 0.096, 0.064), 0.44, 0.0, (0.24, 0.21, 0.16), 0.8, 0.12, 900, 0),
     "leather": ((0.050, 0.038, 0.030), 0.55, 0.0, (0.17, 0.13, 0.10), 0.8, 0.5, 500, 0),
     "rust": ((0.30, 0.050, 0.026), 0.78, 0.0, (0.40, 0.14, 0.09), 0.5, 0.5, 1100, 0),
     "teal": ((0.13, 0.26, 0.32), 0.78, 0.0, (0.3, 0.4, 0.42), 0.4, 0.5, 1100, 0),
@@ -461,6 +462,7 @@ def fp_arms(h, sk, fac):
     N1, N2 = noise(256, 1.6, 31), noise(256, 2.2, 32)
     tap = lambda a, u, v: a[(np.asarray(v) * 256).astype(int) % 256, (np.asarray(u) * 256).astype(int) % 256]
     v = fac == "vesper"
+    guard = "guard_v" if v else "guard_h"
     camo, web, cord, palm, cloth, col = ("camo_v", "web_v", "cord_v", "palm_v", "glove_v", "teal") if v else ("camo_h", "web_h", "cord_h", "palm_h", "glove_h", "rust")
     jac, _ = clothes(h, camo)
     for s in ("l", "r"):
@@ -510,21 +512,21 @@ def fp_arms(h, sk, fac):
         # ---- moulded knuckles, finger plates and ribs on the back of the hand
         frame = lambda g_, at, ax=y: (lambda a_, b_, c_: g_.map(lambda c: at + np.outer(c[:, 0], a_) + np.outer(c[:, 1], b_) + np.outer(c[:, 2], c_)))(*(lambda b_: (lambda c_: (np.cross(b_, c_), b_, c_))(z - b_ * z.dot(b_)))(ax / np.linalg.norm(ax)))
         k = [h.j(f"{f}_01_{s}") for f in FINGERS]
-        domes = [frame(cyl(0.0098, 0.010, "guard", seg=20, r2=0.0068, bevel=0.0028), q + z * 0.0105 - y * 0.002, h.j(f"{f}_02_{s}") - q) for f, q in zip(FINGERS, k)]
-        bars = [sweep([tuple(a + z * 0.0085 - y * 0.006), tuple(b + z * 0.0085 - y * 0.006)], circle(0.0052, 12), "guard") for a, b in zip(k, k[1:])]
+        domes = [frame(cyl(0.0098, 0.010, guard, seg=20, r2=0.0068, bevel=0.0028), q + z * 0.0105 - y * 0.002, h.j(f"{f}_02_{s}") - q) for f, q in zip(FINGERS, k)]
+        bars = [sweep([tuple(a + z * 0.0085 - y * 0.006), tuple(b + z * 0.0085 - y * 0.006)], circle(0.0052, 12), guard) for a, b in zip(k, k[1:])]
         shell = solid_union([*domes, *bars], 0.0011, 3)
         sk.add(decimate(shell, 760), "knuckle" + s, hi=shell, bones={"hand_" + s: 1})
         for f in FINGERS:
             for i, size in ((1, (0.0130, 0.0210, 0.0042)), (2, (0.0112, 0.0125, 0.0036))):
                 a, b = h.j(f"{f}_0{i}_{s}"), h.j(f"{f}_0{i + 1}_{s}")
-                sk.add(frame(box(size, "guard", bevel=0.0016, seg=3, taper=(0.82, 0.86)), a * 0.42 + b * 0.58 + z * (0.0098 if i == 1 else 0.0090), b - a), f"fp{f}{i}{s}", bones={f"{f}_0{i}_{s}": 1})
+                sk.add(frame(box(size, guard, bevel=0.0016, seg=3, taper=(0.82, 0.86)), a * 0.42 + b * 0.58 + z * (0.0098 if i == 1 else 0.0090), b - a), f"fp{f}{i}{s}", bones={f"{f}_0{i}_{s}": 1})
         bvh = BVHTree.FromPolygons(hi.co.tolist(), faces_of(hi))
 
         def drape(g_, at, up):  # lay a flat piece on the curved back of the hand
             p_ = at + np.outer(g_.co[:, 0], np.cross(y, z)) + np.outer(g_.co[:, 1], y)
             top = np.array([(bvh.ray_cast(Vector(q + z * 0.05), Vector(-z), 0.1)[0] or Vector(q)) for q in p_])
             return g_.map(lambda c: top + np.outer(c[:, 2] + up, z))
-        ribs = [drape(densify(box((0.040 - 0.004 * i, 0.0052, 0.0034), "guard", bevel=0.0014, seg=2), 0.008), o + y * (0.040 + 0.0085 * i), 0.0034) for i in range(3)]
+        ribs = [drape(densify(box((0.040 - 0.004 * i, 0.0052, 0.0034), guard, bevel=0.0014, seg=2), 0.008), o + y * (0.040 + 0.0085 * i), 0.0034) for i in range(3)]
         sk.add(merge([drape(densify(box((0.047, 0.032, 0.0026), cord, bevel=0.0009), 0.008), o + y * 0.0485, 0.0009), *ribs]), "back" + s, bones={"hand_" + s: 1})
         # ---- strap with pull tab
         w = Wrap([hi], o - A * 0.030, o + A * 0.018, 0.09, 40, 10, 2, front=tuple(z))

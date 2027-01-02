@@ -16,6 +16,7 @@ var headless := DisplayServer.get_name() == "headless"
 var last := {}  ## result of the last match, with what the player earned
 var _layer := CanvasLayer.new()
 var _over := CanvasLayer.new()
+var _pages: Array[Control] = []  ## open overlays, the newest last
 var _curtain := ColorRect.new()
 var _tally := {}  ## weapon -> experience earned with it
 var _busy := false
@@ -212,8 +213,15 @@ func _play() -> void:
 		show_screen(hud)
 
 
-## Opens a screen on top of whatever is there, for example settings during a match.
+## Opens a whole page on top of whatever is there, for example settings during a match. What is below stays as it is but does not shine through.
 func overlay(s: Control) -> void:
+	var under: Control = _pages.back() if _pages else screen
+	under.hide()
+	_pages.append(s)
+	s.tree_exited.connect(func() -> void:
+		_pages.erase(s)
+		if is_instance_valid(under):
+			under.show())
 	s.process_mode = PROCESS_MODE_ALWAYS
 	_over.add_child(Kit.fill(s))
 	_over.move_child(_curtain, -1)

@@ -1,0 +1,29 @@
+# Three fingers at once: one walks, one looks, one fires. Each must keep working while the others move or lift.
+# godot --path game --fixed-fps 30 res://tests/tour.tscn -- OUT --auto=tdm:coldharbor @touch
+size:960x432
+set:quality=0
+until:live
+wait:0.3
+keep:pos=me.global_position
+keep:yaw=c.yaw
+keep:ammo=me.gun.item().ammo
+down:0:0.123:0.727
+drag:0:0.123:0.52:0.15
+down:1:0.60:0.35
+drag:1:0.70:0.35:0.4
+down:2:0.89:0.70
+wait:0.35
+expect:me.velocity.length()>2.0
+expect:abs(c.yaw-v.yaw)>0.1
+expect:me.gun.item().ammo<v.ammo
+snap:multi:2
+up:2
+keep:ammo2=me.gun.item().ammo
+drag:1:0.62:0.35:0.3
+expect:me.velocity.length()>2.0
+up:1
+up:0
+wait:0.6
+expect:me.velocity.length()<0.6
+expect:me.gun.item().ammo==v.ammo2
+expect:me.global_position.distance_to(v.pos)>1.0

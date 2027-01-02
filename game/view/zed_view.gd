@@ -68,6 +68,9 @@ func _make() -> void:
 		m.extra_cull_margin = 0.8
 		_meshes.append(m)
 	var sk: Skeleton3D = model.find_children("*", "Skeleton3D", true, false)[0]
+	var hands := Rig.new(sk)
+	hands.fingers(0, "claw")  # no clip moves the fingers: once is enough
+	hands.fingers(1, "claw")
 	ap = AnimationPlayer.new()
 	model.add_child(ap)
 	ap.root_node = NodePath("..")

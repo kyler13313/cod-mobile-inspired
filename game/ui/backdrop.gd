@@ -1,12 +1,12 @@
 class_name Backdrop
 extends Node3D
-## The place behind the menus: the quay of Coldharbor in the rain, with an operator on watch. In the armory the camera moves to the weapon.
+## The place behind the menus: the roof of Frostline under the northern lights, with an operator on watch. In the armory the camera moves to the weapon.
 
-const MAP := "res://maps/coldharbor/coldharbor.scn"
-## Camera and subject, in level coordinates (x east, y north, z up)
-const VIEW := {"home": [Vector3(-3.1, -23.5, 1.45), Vector3(3.5, -14.0, 1.75), 46.0], "weapon": [Vector3(0, 0, 0), Vector3(0, 0, 0), 30.0]}
-const POST := Vector3(-0.35, -20.6, 0.0)  ## where the operator stands
-const STAND := Vector3(0.4, -21.5, 30.0)  ## the armory's weapon hangs out of sight of the quay
+const MAP := "frostline"
+## Camera, subject and angle of view, in level coordinates (x east, y north, z up)
+const HOME := [Vector3(-13.7, -2.5, 5.85), Vector3(-7.6, 2.3, 6.75), 47.0]
+const POST := Vector3(-9.9, -1.1, 4.7)  ## where the operator stands
+const STAND := Vector3(0.4, -21.5, 30.0)  ## the armory's weapon hangs out of sight of the level
 
 var cam := Camera3D.new()
 var look: MapLook
@@ -28,7 +28,7 @@ func _ready() -> void:
 	cam.near = 0.05
 	cam.far = 420.0
 	add_child(cam)
-	ResourceLoader.load_threaded_request(MAP)
+	ResourceLoader.load_threaded_request(_path())
 
 
 ## Plain dark backing with a soft pool of light: in the armory nothing competes with the weapon.
@@ -56,13 +56,17 @@ func _studio() -> MeshInstance3D:
 	return q
 
 
+func _path() -> String:
+	return "res://maps/%s/%s.scn" % [MAP, MAP]
+
+
 func _level(p: Vector3) -> Vector3:
 	return Vector3(p.x, p.z, -p.y)
 
 
 func _build(s: PackedScene) -> void:
 	_ready_ = true
-	App.maps["coldharbor"] = s
+	App.maps[MAP] = s
 	var m: GameMap = s.instantiate()
 	m.process_mode = PROCESS_MODE_DISABLED
 	add_child(m)
@@ -133,8 +137,8 @@ func _show() -> void:
 
 func _process(dt: float) -> void:
 	if not _ready_:
-		if ResourceLoader.load_threaded_get_status(MAP) == ResourceLoader.THREAD_LOAD_LOADED:
-			_build(ResourceLoader.load_threaded_get(MAP))
+		if ResourceLoader.load_threaded_get_status(_path()) == ResourceLoader.THREAD_LOAD_LOADED:
+			_build(ResourceLoader.load_threaded_get(_path()))
 		return
 	_t += dt
 	_idle -= dt
@@ -157,7 +161,7 @@ func _process(dt: float) -> void:
 		_gun = null
 		_key = ""
 	_body.visible = true
-	var v: Array = VIEW.home
+	var v := HOME
 	var drift := Vector3(sin(_t * 0.11) * 0.25, 0, sin(_t * 0.17) * 0.05)
 	cam.fov = v[2]
 	cam.look_at_from_position(_level(v[0]) + drift, _level(v[1]), Vector3.UP)

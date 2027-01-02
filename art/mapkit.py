@@ -277,6 +277,8 @@ class Map:
         load_means()
         chunks = {}
         for geo, lit, zone, dens in s.parts:
+            if lit == "vx" and zone != "far":
+                geo = fine(geo)
             c = (geo.co.min(0) + geo.co.max(0)) / 2
             cell = s.opt["cell"]
             k = (zone, int(c[0] // cell), int(c[1] // cell), lit)
@@ -306,17 +308,16 @@ class Map:
         spp = (20, 10, 8, 24) if draft else (40, 24, 10, 40)
         bk = Bake(s, obs, [o for o in (decal, glass, mesh) if o], res, spp, s.opt["pages"])
         bk.atlas()
-        light, direc = bk.pages()
+        again = "--props" in sys.argv  # only small parts changed: walls and floors keep the light they have
+        light, direc = (None, None) if again else bk.pages()
         bk.vertices()
         soup = np.concatenate([t for k in s.soup.values() for t in k])
         bvh = BVHTree.FromPolygons(soup.reshape(-1, 3).tolist(), np.arange(len(soup) * 3).reshape(-1, 3).tolist(), all_triangles=True)
         probes = bk.probe_grid(bvh)
         s.survey(bvh)
-        light = np.concatenate(light, 1)
-        direc = np.concatenate(direc, 1)
-        rng = s.opt["range"]
-        save_img(f"{out}/light.webp", np.sqrt(np.clip(light / rng, 0, 1)))
-        save_img(f"{out}/dir.webp", direc, lossless=False)
+        if not again:
+            save_img(f"{out}/light.webp", np.sqrt(np.clip(np.concatenate(light, 1) / s.opt["range"], 0, 1)))
+            save_img(f"{out}/dir.webp", np.concatenate(direc, 1), lossless=False)
         write(raw, s, obs, dict(decals=decal, glass=glass, mesh=mesh), probes)
         s.radar(f"{out}/radar.webp")
         print(f"{s.name}: done in {time.time() - t0:.0f}s", flush=True)
@@ -486,6 +487,78 @@ def strip(a, b, h, mat, tint=1.0):
     q = [bm.verts.new(p) for p in (a, b, (b[0], b[1], b[2] + h), (a[0], a[1], a[2] + h))]
     bm.faces.new(q)
     return _emit(bm, mat, tint=tint)
+
+
+def fine(g, size=2.0):
+    """Cuts long four-sided faces into pieces: light that is stored in corners can only change where there is a corner."""
+    st = np.concatenate([[0], np.cumsum(g.fs)[:-1]])
+    nxt = np.arange(1, len(g.li) + 1)
+    nxt[st + g.fs - 1] = st
+    _, ei = np.unique(np.sort(np.stack([g.li, g.li[nxt]], 1), 1), axis=0, return_inverse=True)  # the edge that starts at each loop
+    ei = ei.ravel()
+    n = np.ones(ei.max() + 1, int)
+    n[ei] = np.ceil((np.linalg.norm(g.co[g.li] - g.co[g.li[nxt]], axis=1) - 0.05) / size).clip(1)
+    q = st[g.fs == 4]
+    while True:  # opposite sides of a face get the same number of pieces, all the way round
+        was = n.copy()
+        for a, b in ((q, q + 2), (q + 1, q + 3)):
+            m = np.maximum(n[ei[a]], n[ei[b]])
+            np.maximum.at(n, ei[a], m)
+            np.maximum.at(n, ei[b], m)
+        if (n == was).all():
+            break
+    todo = np.maximum.reduceat(n[ei], st) > 1
+    if not todo.any():
+        return g
+    co, at = list(g.co), {}
+
+    def point(l, k):
+        """Vertex k / n along the edge that starts at loop l, shared with the face on the other side."""
+        a, b, m = int(g.li[l]), int(g.li[nxt[l]]), int(n[ei[l]])
+        if k in (0, m):
+            return b if k else a
+        key = (a, b, k) if a < b else (b, a, m - k)
+        if key not in at:
+            at[key] = len(co)
+            co.append(g.co[key[0]] + (g.co[key[1]] - g.co[key[0]]) * (key[2] / m))
+        return at[key]
+
+    keep = ~np.repeat(todo, g.fs)
+    li, uv, lc, fs, fm = [g.li[keep]], [g.uv[keep]], [g.lc[keep]], [g.fs[~todo]], [g.fm[~todo]]
+    for f in np.flatnonzero(todo):
+        a, c = int(st[f]), int(g.fs[f])
+        if c != 4:  # only gets the extra corners of its neighbours
+            L = [(l, k) for l in range(a, a + c) for k in range(n[ei[l]])]
+            t = np.array([k / n[ei[l]] for l, k in L])[:, None]
+            l = np.array([l for l, _ in L])
+            li.append([point(*x) for x in L])
+            uv.append(g.uv[l] * (1 - t) + g.uv[nxt[l]] * t)
+            lc.append(g.lc[l] * (1 - t) + g.lc[nxt[l]] * t)
+            fs.append([len(L)])
+            fm.append([g.fm[f]])
+            continue
+        nu, nv = int(n[ei[a]]), int(n[ei[a + 1]])
+        id_ = np.empty((nu + 1, nv + 1), int)
+        u, v = np.meshgrid(np.arange(nu + 1) / nu, np.arange(nv + 1) / nv, indexing="ij")
+        w = np.stack([(1 - u) * (1 - v), u * (1 - v), u * v, (1 - u) * v], 2)
+        P = w @ g.co[g.li[a:a + 4]]
+        for i in range(nu + 1):
+            for j in range(nv + 1):
+                if j in (0, nv):
+                    id_[i, j] = point(a, i) if j == 0 else point(a + 2, nu - i)
+                elif i in (0, nu):
+                    id_[i, j] = point(a + 3, nv - j) if i == 0 else point(a + 1, j)
+                else:
+                    id_[i, j] = len(co)
+                    co.append(P[i, j])
+        cell = lambda x: np.stack([x[:-1, :-1], x[1:, :-1], x[1:, 1:], x[:-1, 1:]], 2).reshape(nu * nv * 4, *x.shape[2:])
+        li.append(cell(id_))
+        uv.append(cell(w @ g.uv[a:a + 4]))
+        lc.append(cell(w @ g.lc[a:a + 4]))
+        fs.append([4] * (nu * nv))
+        fm.append([g.fm[f]] * (nu * nv))
+    join = lambda x, like: np.concatenate(x).astype(like.dtype)
+    return Geo(np.array(co, np.float32), join(li, g.li), join(fs, g.fs), join(uv, g.uv), join(fm, g.fm), join(lc, g.lc))
 
 
 def tris_of(g):

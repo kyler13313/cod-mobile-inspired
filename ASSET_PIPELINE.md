@@ -16,13 +16,14 @@ Blender's Python is `/opt/bpy/bin/python` (see `tools/setup_env.sh`). Every scri
 | What | Command | Time on 4 cores |
 |---|---|---|
 | Tiling surfaces, then the two arrays for levels | `textures.py [name]`, then `pack.py` | minutes |
-| A weapon | `weapons.py corvid [--look \| --draft]` | 1–3 min |
+| A weapon | `weapons.py corvid [--look \| --draft]` | 1–4 min |
 | Attachments and equipment | `attachments.py` | minutes |
-| Soldiers and their first-person arms | `soldier.py vesper halcyon` | 10 min each |
+| Soldiers | `soldier.py vesper halcyon [--look]` | 5–6 min each |
+| Their first-person arms | `soldier.py vesper halcyon --arms [--look]` | 8 min each |
 | Infected | `infected.py [name] [--look]` | 5–10 min each |
 | Animations | `anims.py soldier zombie bloater brute zero` | 1 min |
 | Flags, doors, cache, dispensers | `objects.py [--look]` | 10 min |
-| A level | `maps/coldharbor.py [--look out.png cam aim lens \| --draft]` | look 1 min, draft 5–9 min, final 50–60 min |
+| A level | `maps/coldharbor.py [--look out.png cam aim lens \| --draft \| --props]` | look 1 min, draft 4–12 min, final 40–60 min, only the props 10–15 min |
 | Signs, stains, screens | `decals.py` | 1 min |
 | Sounds and voice lines (`/opt/audio/bin/python`) | `audio.py [prefix] [--sheet out.png]` | minutes |
 | Interface icons, launcher icon | `icons.py`, `brand.py` | seconds |
@@ -43,14 +44,14 @@ After new files: `python3 game/tools/imports.py`, then `godot --headless --path 
 ## Levels
 `mapkit.Map` collects geometry, collision, lamps and marks. `finish()` merges everything into chunks of 14 m, adds the two kinds of light and writes the files.
 
-- **Light.** Cycles renders each lightmap page four times with slightly tilted normals. From that come the brightness, the direction of the strongest light (for normal maps and highlights) and how open a place is to the sky (rain and snow). Large surfaces read this from textures (`lit="lm"`), props from their vertices (`lit="vx"`). A grid of light probes serves everything that moves.
+- **Light.** Cycles renders each lightmap page four times with slightly tilted normals. From that come the brightness, the direction of the strongest light (for normal maps and highlights) and how open a place is to the sky (rain and snow). Large surfaces read this from textures (`lit="lm"`), props from their vertices (`lit="vx"`; long faces are cut into pieces of 2 m, because light can only change where there is a corner). After changes to props alone, `--props` keeps the pages and lights only the props again. A grid of light probes serves everything that moves.
 - **Marks.** `m.mark("spawns" | "flags" | "bombs" | "posts" | "zones" | "zspawns" | "uses", …)` place the game on the level.
 - **Navigation** is built by `build_map.gd` from the collision shapes: cells of 10 cm, 40 cm distance from walls. Passages need 1.1 m of clear width, stairs 1.3 m.
 
 Steps for a new level: plan on paper (three lanes, a landmark each, two cross-connections) → geometry with `--look` → `--draft` → scene → `tests/run.tscn -- map=<name> marks tdm dom snd ffa gun` → look at it in the engine → fix → final bake → look again.
 
 ## Inspection
-`python3 art/check.py` measures every exported model: triangles against the budget, collapsed faces, normals that point the wrong way, UVs used twice, texels per metre, colour range. It fails when a rule is broken. What a program cannot judge is ticked off by looking at pictures; `docs/ASSET_CHECKLIST.md` has the list and the state of every asset.
+`python3 art/check.py` measures every exported model: triangles against the budget, collapsed faces, normals that point the wrong way, parts that are inside out, UVs used twice, texels per metre, colour range. `python3 art/check.py levels` looks for parts that are inside out in the built levels. Both fail when a rule is broken. What a program cannot judge is ticked off by looking at pictures; `docs/ASSET_CHECKLIST.md` has the list and the state of every asset.
 
 Pictures from the real engine, without a graphics card:
 ```bash
@@ -62,5 +63,6 @@ godot --path game --rendering-method mobile res://tools/shot.tscn -- map out col
 - An emissive material in the light bake makes it unusably noisy. Glowing parts are painted in the game; the light comes from a real lamp next to them.
 - Two faces in one plane flicker and bake black. Keep 2–3 cm between skins.
 - A lamp closer than 20 cm to a prop burns out its vertices.
+- A part whose faces point inwards looks almost right: one sees its far side from within, and its baked light is black. `sweep()` and `lathe()` turn closed shapes the right way by themselves since a tenth of everything had been inside out; for hand-made faces, run `check.py levels`.
 - Smoothing is decided per object, so ground must be one single piece or its seams show.
 - `sweep()` sections are (sideways, up), `Pillow.resize` mixes colour with transparency: resize channels one by one.

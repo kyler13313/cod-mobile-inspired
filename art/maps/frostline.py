@@ -363,7 +363,7 @@ sign("t_radar", -4.90, 0.5, S0 + 2.75, (1, 0), 1.6, 0.3); m.decal("t_exit", (2.0
 m.decal("halcyon", (4.895, 4.6, S0 + 1.9), 0.9, n=(-1, 0, 0), alpha=0.8)
 
 # ================================================================ roof and radome
-skin, frame_ = radome(5.8, 1.8, 0.0, holes=((14, -6, 9), (200, -5, 9), (120, 38, 8)), doors=((90, 1.8, 2.3), (270, 1.8, 2.3)), glow=(1.0, 0.30), light="#ffcf96")
+skin, frame_ = radome(5.8, 1.8, 0.0, holes=((14, -6, 9), (200, -5, 9), (120, 38, 8)), doors=((90, 1.8, 2.3), (270, 1.8, 2.3)), glow=(1.6, 0.42), light="#ffcf96")
 m.add(skin.at((DX, DY, SR)), lit="vx", col="mesh", surf="fabric")
 m.add(frame_.at((DX, DY, SR)), lit="vx")
 m.add(lathe([(5.40, 0.0), (5.62, 0.0), (5.62, 0.14), (5.40, 0.14)], "concrete", (DX, DY, SR), seg=40, c="#6d7476"), lit="vx")
@@ -376,7 +376,10 @@ for a in (38, 142, 218, 322):  # work lamps on the floor, turned to the skin
 for a in range(0, 360, 45):  # light that comes through the skin
     r = 6.6
     m.lamp((DX + math.sin(math.radians(a)) * r, DY + math.cos(math.radians(a)) * r, SR + 1.9), "warm", 16, "point", size=0.5, glow=0)
-m.lamp((DX, DY, SR + 4.9), "warm", 120, "point", size=0.6, glow=7.0)
+for a in (25, 145, 265):  # bulbs on cables
+    x, y = DX + math.sin(math.radians(a)) * 2.5, DY + math.cos(math.radians(a)) * 2.5
+    m.add([cyl(0.008, 1.5, "rubber", (x, y, SR + 6.15), seg=6), cyl(0.035, 0.10, "rubber", (x, y, SR + 5.42), seg=10), lathe([(0.0, -0.09), (0.05, -0.07), (0.07, -0.02), (0.05, 0.04), (0.03, 0.06)], "smooth:glow=22", (x, y, SR + 5.32), seg=12, c="#ffdca8")], lit="vx")
+    m.lamp((x - math.sin(math.radians(a)) * 0.25, y - math.cos(math.radians(a)) * 0.25, SR + 5.2), "warm", 110, "point", size=0.25, glow=1.4)
 for s in (-1, 1):
     m.add([box((0.34, 0.08, 2.36), "paint", (DX + s * 5.52, DY + k * 0.93, SR + 1.18), c="#71797a", bevel=0.01) for k in (-1, 1)] + [box((0.34, 1.94, 0.08), "paint", (DX + s * 5.62, DY, SR + 2.34), c="#71797a", bevel=0.01)], lit="vx")
 # head of the stairs

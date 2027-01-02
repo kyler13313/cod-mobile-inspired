@@ -200,9 +200,13 @@ def radome(R, zc, z0, holes=(), doors=(), glow=(0.5, 0.22), c="#dfe2dc", light="
         q = [mid + (k - mid) * (1 - 0.03 / R) for k in p]
         for i in range(1, len(p) - 1):
             skin.append(_tri(p[0], p[i], p[i + 1], out, light))
-            a, b, d = q[0], q[i + 1], q[i]  # inside in quarters: the light is kept in the corners
-            ab, bd, da = (a + b) / 2, (b + d) / 2, (d + a) / 2
-            skin += [_tri(*k, "canvas", c) for k in ((a, ab, da), (ab, b, bd), (da, bd, d), (ab, bd, da))]
+            a = [q[0], q[i + 1], q[i]]  # inside: light is kept in the corners, and those of the panel lie under the struts, so it gets inner ones
+            c0 = sum(a) / 3
+            n = [k + (c0 - k) * 0.17 for k in a]
+            skin.append(_tri(*n, "canvas", c))
+            for k in range(3):
+                j = (k + 1) % 3
+                skin += [_tri(a[k], a[j], n[j], "canvas", c), _tri(a[k], n[j], n[k], "canvas", c)]
     bm.free()
     return merge(skin), merge(frame)
 

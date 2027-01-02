@@ -3,7 +3,7 @@ extends Node
 ## or some groups with:             ... res://tests/run.tscn -- units guns
 ## Everything is simulated faster than real time: more ticks per second, each one still worth 1/60 s.
 
-var groups := {"units": _units, "moves": _moves, "guns": _guns, "tdm": _mode.bind("tdm"), "dom": _mode.bind("dom"), "snd": _mode.bind("snd"), "ffa": _mode.bind("ffa"), "gun": _mode.bind("gun"), "zombies": _zombies, "rules": _rules, "net": _net_test, "online": _online_test, "doors": _doors, "marks": _marks, "probe": _probe}
+var groups := {"units": _units, "moves": _moves, "guns": _guns, "tdm": _mode.bind("tdm"), "dom": _mode.bind("dom"), "snd": _mode.bind("snd"), "ffa": _mode.bind("ffa"), "gun": _mode.bind("gun"), "zombies": _zombies, "rules": _rules, "net": _net_test, "online": _online_test, "doors": _doors, "marks": _marks, "bench": _bench, "probe": _probe}
 var fails := 0
 var checks := 0
 var map_id := ""  ## "map=coldharbor" on the command line plays the bot matches on that map instead of the test yard
@@ -18,7 +18,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_speed(16)
 	for g: String in groups:
-		if (want.is_empty() and not g in ["probe", "doors", "marks"]) or g in want:
+		if (want.is_empty() and not g in ["probe", "bench", "doors", "marks"]) or g in want:
 			var t := Time.get_ticks_msec()
 			await groups[g].call()
 			print("  %s: %.1f s" % [g, (Time.get_ticks_msec() - t) / 1000.0])
@@ -562,6 +562,16 @@ func _rules() -> void:
 		await get_tree().physics_frame
 	ok(s.round_n == 2 and s.bomb == s.CARRIED and m.actors[2].alive(), "next round starts clean")
 	m.free()
+	# two people level at the top: nobody wins
+	m = _solo("ffa")
+	m.add_actor({"id": 2, "name": "Rival", "team": 0, "bot": false, "peer": 99, "loadout": {}})
+	await _live(m)
+	m.me().kills = 3
+	m.actors[2].kills = 3
+	ok(m.mode.leader() == 0, "a tie is a draw")
+	m.actors[2].kills = 4
+	ok(m.mode.leader() == 2, "the better one wins")
+	m.free()
 	# domination capture maths
 	m = _solo("dom", {"score": 200})
 	await _live(m)
@@ -576,6 +586,31 @@ func _rules() -> void:
 
 
 ## Not a check: prints what every bot is doing, for tuning. run.sh probe
+## Processor time of the simulation alone, on one core. Only by name, and only on an otherwise idle computer.
+func _bench() -> void:
+	_speed(1000)
+	var spent := {}
+	for what: String in ["an empty level", "10 soldiers", "1 soldier, 24 infected"]:
+		var m := _solo("zombies", {}, true) if what != "10 soldiers" else _bots("tdm", 10, {"score": 999})
+		await _live(m)
+		if what.ends_with("infected"):
+			m.mode.rest = 9999
+			for i in 24:
+				m.horde.spawn(["walker", "runner"][i % 2], m.map.snap(m.me().global_position + Vector3(6, 0, 0).rotated(Vector3.UP, i * TAU / 24.0)))
+		elif what.begins_with("an"):
+			m.mode.rest = 9999
+		var t := Time.get_ticks_usec()
+		for i in 1800:
+			await get_tree().physics_frame
+			for a: Actor in m.actors.values():
+				if a.move == Actor.Move.DOWNED or not m.brains.has(a.id):
+					a.hp = 100.0
+		spent[what] = (Time.get_ticks_usec() - t) / 1800.0
+		print("    %s: %.0f microseconds a tick, %.0f times real time" % [what, spent[what], 1e6 / 60.0 / spent[what]])
+		m.free()
+	_speed(16)
+
+
 func _probe() -> void:
 	var m := _bots("tdm", 6)
 	await _ticks(5)

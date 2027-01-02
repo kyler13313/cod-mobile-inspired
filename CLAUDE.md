@@ -15,7 +15,7 @@ Original first-person shooter for Android. Godot 4.7.2, GDScript, Mobile rendere
 | `game/` | The Godot project. `core/` app flow, saves, sound · `match/` simulation · `ai/` bots and infected · `net/` sessions · `view/` picture of a match · `ui/` menus and HUD · `data/` tables · `maps/` built levels |
 | `art/` | Python that models, unwraps, bakes and packs every asset. Output goes to `game/assets` and `game/maps` |
 | `docs/` | Decisions, research, identity, online hosting, licences, asset checklist |
-| `tools/setup_env.sh` | Installs the toolchain on a clean Ubuntu 24.04 |
+| `tools/setup_env.sh [art]` | Installs the toolchain on a clean Ubuntu 24.04; `art` adds Blender and the sources for models and voices |
 
 Read `GAME_ARCHITECTURE.md` before touching `match/`, `net/` or `view/`; `ASSET_PIPELINE.md` before touching `art/`.
 
@@ -28,6 +28,7 @@ godot --headless --path game res://tests/run.tscn -- net                # severa
 python3 game/tools/imports.py                                           # texture compression rules, after adding textures
 godot --headless --path game --script res://tools/build_map.gd -- coldharbor
 godot --headless --path game --export-debug Android ../build/iron-vesper.apk
+python3 art/check.py ; python3 art/check.py levels                      # after building models or a level
 ```
 
 ## Conventions

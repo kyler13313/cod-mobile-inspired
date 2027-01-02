@@ -21,7 +21,7 @@ SETS = {
         "hit": ("hit-chest", 0), "death_a": ("death-a", 0), "death_b": ("death-b", 0), "death_c": ("death-c", 0), "death_d": ("death-d", 0), "use": ("fixing-kneeling", 1), "downed": ("crawl", 1), "victory": ("victory-fist-pump", 0), "menu": ("idle-foldarms", 1)}),
     "zombie": ("infected", {
         "idle": ("zombie-idle", 1), "idle2": ("zombie-idle-2", 1), "walk": ("zombie-walk", 1), "walk2": ("zombie-walk-2", 1), "walk3": ("zombie-walk-3", 1), "run": ("zombie-run", 1), "attack": ("zombie-scratch", 0), "attack2": ("two-handed-overhead-slam", 0),
-        "rise": ("zombie-rise", 0), "yell": ("zombie-yell", 0), "crawl": ("crawl", 1), "hit": ("hit-chest", 0), "stagger": ("hit-knockback", 0), "death_a": ("death-a", 0), "death_b": ("death-b", 0), "death_c": ("death-c", 0), "slam": ("attack-ground-pound", 0), "charge": ("run-anime", 1), "climb": ("climbup-1m-rm", 0)}),
+        "rise": ("zombie-rise", 0), "yell": ("zombie-yell", 0), "crawl": ("crawl", 1), "hit": ("hit-chest", 0), "stagger": ("idle-shield-break", 0), "death_a": ("death-a", 0), "death_b": ("death-b", 0), "death_c": ("death-c", 0), "slam": ("attack-ground-pound", 0), "charge": ("run-anime", 1), "climb": ("climbup-1m-rm", 0)}),
 }
 for big in ("bloater", "brute", "zero"):  # same clips, other proportions
     SETS[big] = (big, SETS["zombie"][1])

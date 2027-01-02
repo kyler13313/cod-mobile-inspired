@@ -1,0 +1,27 @@
+# A whole match from start to results and into the next one; pause and scoreboard on the way.
+# godot --path game --fixed-fps 10 res://tests/tour.tscn -- OUT --auto=ffa:coldharbor @match
+size:960x432
+set:quality=0
+until:live
+wait:1
+snap:hud:2
+tap:board
+wait:0.2
+snap:scores:2
+tap:board
+tap:pause
+wait:0.3
+snap:pause:2
+tap:Resume
+wait:0.3
+keep:x=me.set('kills',3)
+clock:0.5
+until:over
+wait:1
+snap:over:2
+until:results
+wait:0.5
+snap:results:2
+tap:Play again
+until:live
+snap:again:2

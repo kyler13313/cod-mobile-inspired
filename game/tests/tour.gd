@@ -2,10 +2,27 @@ extends Node
 ## Uses the real interface with synthetic fingers and takes pictures of it.
 ##   godot --path game --fixed-fps 30 res://tests/tour.tscn -- OUTDIR step step ...
 ## wait:S  until:live|over|results  snap:NAME[:FRAMES]  tap:TEXT  down:ID:X:Y  drag:ID:X:Y:S  up:ID  set:KEY=VALUE  call:METHOD  log  size:WxH  go:X:Y:Z:YAW:PITCH  rich  use:ID
+## keep:NAME=EXPRESSION  expect:EXPRESSION (they know m = match, me = own soldier, c = controls, v = kept values)  clock:S (seconds left)
+## pilot: a bot plays with the player's own controls from here on, so a real fight can be seen through the player's eyes
+## watch:S waits with the 3D picture on; with --write-movie OUT.avi that part is a film with sound, and its place in the film is printed
+## @FILE reads steps from a file, one per line; the tours in tests/tours say at the top what they check and how to start them.
 ## X and Y are shares of the screen (0..1). A failed step ends the run with an error, so this doubles as an interface test.
+
+
+class Pilot extends Controls:
+	var brain: Bot
+
+	func sample(_a: Actor) -> Cmd:
+		var k := brain.think(1.0 / 60.0)
+		yaw = wrapf(k.yaw, -PI, PI)
+		pitch = k.pitch
+		ads = k.btn & Cmd.ADS != 0
+		return k
+
 
 var dir := ""
 var _at := {}
+var _kept := {}
 
 
 func _ready() -> void:
@@ -14,9 +31,13 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	get_window().size = Vector2i(1600, 720)
 	App.start()
+	var steps: Array[String] = []
 	for s in a.slice(1):
-		if s.begins_with("--"):
-			continue
+		if s.begins_with("@"):
+			steps.append_array(Array(FileAccess.get_file_as_string("res://tests/tours/%s.txt" % s.substr(1)).split("\n", false)).filter(func(l: String) -> bool: return not l.begins_with("#")))
+		elif not s.begins_with("--"):
+			steps.append(s)
+	for s in steps:
 		if not await _step(s):
 			printerr("FAIL step ", s)
 			get_tree().quit(1)
@@ -30,8 +51,8 @@ func _draw3d(on: bool) -> void:
 	get_viewport().disable_3d = not on
 
 
-func _wait(t: float) -> void:
-	_draw3d(false)
+func _wait(t: float, draw := false) -> void:
+	_draw3d(draw)
 	while t > 0.0:
 		await get_tree().process_frame
 		t -= get_process_delta_time()
@@ -104,6 +125,26 @@ func _step(s: String) -> bool:
 		"use":
 			App.match_.mode.use(App.match_.me(), p[1])
 			await _wait(1.5)
+		"keep":
+			var k := s.trim_prefix("keep:").split("=", true, 1)
+			_kept[k[0]] = _calc(k[1])
+		"expect":
+			var e := s.trim_prefix("expect:")
+			if _calc(e) != true:
+				return false
+			print("ok ", e)
+		"pilot":
+			var m := App.match_
+			App.controls.set_script(Pilot)
+			App.controls.brain = (Buddy if m.horde else Bot).new(m, m.me())
+			App.controls.brain.on_spawn()
+			m.brains[m.local_id] = App.controls.brain
+		"watch":
+			var from := Engine.get_process_frames()
+			await _wait(float(p[1]), true)
+			print("watched frames ", from, " to ", Engine.get_process_frames())
+		"clock":
+			App.match_.clock = float(p[1])
 		"rich":
 			App.match_.mode.money[App.match_.local_id] = 50000
 		"call":
@@ -119,6 +160,14 @@ func _step(s: String) -> bool:
 			printerr("unknown step ", s)
 			return false
 	return true
+
+
+func _calc(t: String) -> Variant:
+	var e := Expression.new()
+	if e.parse(t, ["m", "me", "c", "v"]) != OK:
+		printerr(e.get_error_text())
+		return null
+	return e.execute([App.match_, App.match_.me(), App.controls, _kept], self)
 
 
 func _px(at: Vector2) -> Vector2:

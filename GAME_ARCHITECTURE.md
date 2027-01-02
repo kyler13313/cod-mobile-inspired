@@ -44,7 +44,7 @@ Personalities change the weights, difficulty changes reaction, aim error and mem
 - Twenty snapshots a second go out unreliably, 15 bytes per soldier plus the full state of the receiver's own soldier; events such as kills are reliable.
 - **Seats.** Every seat has an occupant. A joining person replaces a bot on the side with fewer people; a leaving person's seat is played by a bot until its owner, known by a secret token, returns.
 - **Losing the host.** Every five seconds clients receive a checkpoint with the whole match and an agreed line of successors. If the host is gone, the first successor restores the checkpoint and the others join it. If that fails, the match ends with a message.
-- **Finding games.** UDP broadcast on the local network, or a five to eight character join code that carries the address.
+- **Finding games.** UDP broadcast on the local network, or a join code of five or eight characters that carries the address.
 - **Online.** `net/hub.gd` signs players in, stores progress, queues them and hands out single-use tickets for match servers, which it starts itself. Details in `docs/ONLINE.md`.
 
 ## Lighting
@@ -63,8 +63,9 @@ At run time there is one shadow-casting moon (Medium and High) and a few short-l
 | Edge smoothing | FXAA | MSAA 2x | MSAA 4x |
 | Shadows | baked only | moon | moon, larger |
 | Textures of weapons and people | 1024 or smaller | full | full |
-| Reflections | sky | probes | probes |
 | Model detail switches | early | normal | late |
+
+Reflections are the same on all three: probes are drawn once while loading and cost next to nothing afterwards.
 
 `Settings.detect()` picks one at first start from memory, cores and GPU family. Players can change it at any time.
 

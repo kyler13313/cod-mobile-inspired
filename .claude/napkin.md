@@ -29,10 +29,14 @@
    Do instead: do documents, code and headless tests while a bake runs.
 3. **[2027-01-01] `/opt/bpy` has no pip, and bpy prints a blocked huggingface.co on every run**
    Do instead: `uv pip install --python /opt/bpy/bin/python …`; ignore the notice.
-4. **[2027-01-01] Models can break without anybody noticing**
-   Do instead: `python3 art/check.py` after every model build (triangles, normals, UVs, texels, colour range).
+4. **[2027-01-02] Models can break without anybody noticing; black baked light often means a part is inside out**
+   Do instead: `python3 art/check.py` after every model build, `python3 art/check.py levels` after every level.
 5. **[2027-01-01] Output paths for `--write-movie` in an exported build must be absolute**
    Do instead: pass `$PWD/...`.
+6. **[2027-01-02] Pictures of the interface are slow without a graphics card**
+   Do instead: first steps of a tour `size:960x432 set:quality=0`; repeatable ones are in `game/tests/tours`, start them with `@name`.
+7. **[2027-01-02] The game on Low can look different from the tool pictures taken on High**
+   Do instead: check every level on quality 0 as well; moonlight is a real lamp on Medium and High only.
 
 ## Domain Behavior Guardrails
 1. **[2027-01-01] Never use an emission shader in the map bake**
