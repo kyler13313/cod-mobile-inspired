@@ -50,6 +50,7 @@ func hit(i: int, at: Vector3, dir: Vector3, left: float) -> void:
 	for k in [4, 9, 16][fx.quality]:
 		var q: Vector3 = mid + Vector3.UP.cross(w[1]) * randf_range(-0.45, 0.45) * w[2] + Vector3(0, randf_range(-0.4, 0.4) * w[3], 0)
 		fx.spawn(Fx.SPARK, q, w[1] * way * randf_range(0.5, 3.2) + Vector3(randf_range(-0.7, 0.7), randf_range(0.0, 2.2), randf_range(-0.7, 0.7)), [0.022, 0.012], randf_range(0.4, 0.9), Color(c.r, c.g, c.b) * 4.0, 9.8, 0.4, 0.01)
+	fx.chips(mid, w[1] * way, "glass", [8, 18, 34][fx.quality], 2.6, 0.020)
 	for k in 1 + fx.quality:
 		fx.spawn(Fx.SMOKE, mid + Vector3.UP.cross(w[1]) * randf_range(-0.3, 0.3) * w[2], w[1] * way * 0.8, [0.3, 1.3], randf_range(0.5, 0.9), Color(c, 0.14), 0.3, 1.6, 0.0, randf_range(-0.5, 0.5))
 

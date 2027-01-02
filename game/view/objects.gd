@@ -314,4 +314,4 @@ func effect(kind: String, at: Vector3, _list: Array) -> void:
 		"power", "box", "core":
 			stage.fx.flash_light(at + Vector3(0, 1.2, 0), COPPER if kind == "box" else Color(0.4, 0.8, 1.0), 4.0, 8.0, 4.0)
 			for i in 14:
-				stage.fx.spawn(Fx.SPARK, at + Vector3(0, 1.0, 0), Fx._rand() * 4.0, [0.02, 0.01], randf_range(0.3, 0.8), Color(0.6, 0.85, 1.0, 2.5) if kind != "box" else Color(1.0, 0.6, 0.3, 2.5), 6.0, 1.0, 0.014)
+				stage.fx.spawn(Fx.SPARK, at + Vector3(0, 1.0, 0), Fx._rand() * randf_range(1.0, 5.0), [0.02, 0.01], randf_range(0.3, 0.8), Color(0.6, 0.85, 1.0, 2.5) if kind != "box" else Color(1.0, 0.6, 0.3, 2.5), 6.0, 1.0, 0.014)
