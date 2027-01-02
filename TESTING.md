@@ -69,7 +69,7 @@ godot --path game --fixed-fps 30 res://tests/tour.tscn -- OUT --auto=tdm:coldhar
 | effects | Every effect once from the same place, to look at: fire, lightning, blood, explosion, flashbang, gas, smoke, a hit taken, shots at a wall |
 | auto | The same match as a bot would play it, with a picture every few seconds |
 
-On a machine without a graphics card, Mesa's software Vulkan driver does: `VK_ICD_FILENAMES=…/lvp_icd.json xvfb-run -a godot --path game …`. Expect seconds per picture.
+Use at least 12 frames a second. On a machine without a graphics card, Mesa's software Vulkan driver does: `VK_ICD_FILENAMES=…/lvp_icd.json xvfb-run -a godot --path game …`. Expect seconds per picture.
 
 ## Cost of a picture
 Counted in a running match, with soldiers, weapon and interface, including shadows. Draw calls and triangles are the same on a phone; the time they take is not, so there are no frame rates here.
@@ -77,7 +77,7 @@ Counted in a running match, with soldiers, weapon and interface, including shado
 | Level and view | Low | Medium | High |
 |---|---|---|---|
 | Coldharbor, yard with an explosion | 184 calls, 360,000 triangles | 216, 673,000 | 219, 860,000 |
-| Frostline, in front of the station | not counted | 243, 783,000 | not counted |
+| Frostline, in front of the station | 214, 380,000 | 278, 821,000 | not counted |
 | Sublevel 9, first room | 193, 261,000 | 152, 242,000 (other moment) | 195, 313,000 |
 
 Textures of the effects take about 8 MB, those of the signs about 21 MB of graphics memory.

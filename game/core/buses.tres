@@ -1,15 +1,8 @@
-[gd_resource type="AudioBusLayout" load_steps=4 format=3]
+[gd_resource type="AudioBusLayout" format=3 uid="uid://bv2aeatc1q6yk"]
 
 [sub_resource type="AudioEffectHardLimiter" id="limit"]
-ceiling_db = -0.6
 pre_gain_db = 1.0
-
-[sub_resource type="AudioEffectReverb" id="room"]
-room_size = 0.45
-damping = 0.65
-hipass = 0.12
-dry = 1.0
-wet = 0.08
+ceiling_db = -0.6
 
 [sub_resource type="AudioEffectCompressor" id="glue"]
 threshold = -14.0
@@ -17,13 +10,13 @@ ratio = 3.0
 attack_us = 400.0
 release_ms = 120.0
 
+[sub_resource type="AudioEffectReverb" id="room"]
+room_size = 0.45
+damping = 0.65
+hipass = 0.12
+wet = 0.08
+
 [resource]
-bus/0/name = &"Master"
-bus/0/solo = false
-bus/0/mute = false
-bus/0/bypass_fx = false
-bus/0/volume_db = 0.0
-bus/0/send = &""
 bus/0/effect/0/effect = SubResource("limit")
 bus/0/effect/0/enabled = true
 bus/1/name = &"music"

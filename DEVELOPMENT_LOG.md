@@ -9,6 +9,7 @@ Newest first. Decisions with their reasons; the details are in the commits.
 - **Effects came late after some minutes.** The engine keeps the four extra numbers of an instance with 11 bits. The time of birth was one of them: after ten minutes of play a flash of 0.05 s could start half a second off. It travels in two parts now and stays exact for hours; `units` checks that.
 - **The places do something on their own.** Steam over drains and pipes, sparks out of lamps with a loose contact, rain that bursts on the ground, snow that runs over it, dust in the air of rooms.
 - **Small print.** All signs are twice as sharp, and loose sheets, notice boards, the whiteboard and the calendar say something instead of showing grey lines.
+- **The camera flew away at very low frame rates.** Found by counting draw calls at 3 frames a second: after a landing, the springs of camera and weapon grew with every step. A weak phone could have met that at 12. One step of the picture is now 0.05 s at most.
 - **A walk-through without steps passed.** A wrong file name counted as success. It is an error now.
 
 ## 2027-01-02, morning: windows, a roll, fairer bots, papers

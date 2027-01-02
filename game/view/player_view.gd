@@ -76,6 +76,7 @@ func reborn(a: Actor) -> void:
 
 
 func update(dt: float) -> void:
+	dt = minf(dt, 0.05)  # below 20 frames a second the springs of camera and weapon would swing higher with every step
 	var a := m.me()
 	if a == null:
 		return
