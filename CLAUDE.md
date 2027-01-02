@@ -31,6 +31,7 @@ godot --headless --path game --export-debug Android ../build/iron-vesper.apk
 python3 art/check.py ; python3 art/check.py levels                      # after building models or a level
 /opt/bpy/bin/python art/maps/<map>.py --marks                           # only marks and windows, no new bake; then build_map
 python3 art/papers.py                                                   # after changing game/data/papers.json
+/opt/bpy/bin/python art/vfx.py pack                                     # films for effects; name one (boom dust flame steam ...) to film it again first
 ```
 
 ## Conventions
@@ -39,6 +40,7 @@ python3 art/papers.py                                                   # after 
 - Numbers live in `game/data/*.json`. Two devices only play together when the digest of these tables and `Net.PROTOCOL` match.
 - Settings and saves go through `Settings` and `Profile`, files through `Store`.
 - Spatial shaders compute in linear light: wrap colour textures in `from_srgb()` and ALBEDO and EMISSION in `shown()` (`shaders/lit.gdshaderinc`), and look at both renderers (`--rendering-driver opengl3 --rendering-method gl_compatibility` is what phones without Vulkan get).
+- Extra numbers of a MultiMesh instance keep only 11 bits: never put a time in one of them, use `Fx._born`. Look at effects with the `effects` walk-through, on both renderers.
 - Level scripts use Blender axes (x east, y north, z up, metres). `build_map.gd` converts.
 - Windows: `GameMap.windows` and `GameMap.GLASS`; the HUD and the jump ask the same `Actor.window_way`. Papers: `game/data/papers.json` is the only source, `art/papers.py` draws them, test group `papers` checks their places.
 - Known limits are marked in code as `shortcut: <limit>, <when to upgrade>`.

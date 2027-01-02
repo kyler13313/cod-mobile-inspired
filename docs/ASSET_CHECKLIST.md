@@ -56,7 +56,16 @@ Levels (`python3 art/check.py levels`, and the build):
 ## Looked at
 In the engine, with the shaders, textures and compression of the game.
 
-@@LOOKED@@
+| What | Seen | Not seen |
+|---|---|---|
+| Levels | All three on Low and High, Coldharbor and Frostline also on Medium and with the renderer for phones without Vulkan | |
+| Weapons | In the hands and through the sight, in the armory | Finish "Last Edition" |
+| Soldiers | Both factions standing, running, rolling, in the snow and in the port | |
+| Infected | Walking, attacking, falling | Two boss attacks from close by |
+| Effects | Each one on Coldharbor with both renderers, snow on Frostline, gas and lightning in Sublevel 9 | |
+| Windows | Whole, cracked, falling, empty, on both levels | |
+| Signs, boards, papers | As image sheets and in the levels; all 18 papers opened by hand | |
+| Interface | Every page and the three button layouts | |
 
 ## What a new asset needs
 1. Script it, look at it with `--look`, correct the shape before anything is baked.

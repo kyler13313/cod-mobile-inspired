@@ -4,6 +4,7 @@ An original first-person shooter for Android phones: dark, modern-day military, 
 
 Everything in it is made for this project. Levels, weapons, soldiers, infected, sounds and interface come out of the scripts in `art/`; weapons are fictional props. It uses nothing from Call of Duty or any other game. The few outside sources are listed in [docs/LICENSES.md](docs/LICENSES.md).
 
+![A fight on Frostline, Medium preset](docs/img/fight.webp)
 ![Frostline](docs/img/frostline.webp)
 ![Coldharbor](docs/img/coldharbor.webp)
 ![Sublevel 9](docs/img/sublevel9.webp)

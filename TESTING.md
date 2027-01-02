@@ -17,7 +17,7 @@ python3 art/check.py ; python3 art/check.py levels                        # mode
 
 | Group | What it proves |
 |---|---|
-| • units | Commands and join codes survive being packed, wrong codes are refused, broken loadouts and names are repaired, a damaged save falls back to its copy, two copies of a profile merge without loss |
+| • units | Effects start on time after hours of play. Commands and join codes survive being packed, wrong codes are refused, broken loadouts and names are repaired, a damaged save falls back to its copy, two copies of a profile merge without loss |
 | • moves | Walk, sprint, tactical sprint, slide, crouch, prone, jump, climb, lean; forbidden combinations stay impossible; the same commands always lead to the same place |
 | • guns | Time to kill, headshots, reload, switching, recoil, walls, grenades, melee, and hits judged by what the shooter saw |
 | • tdm, dom, snd, ffa, gun | A whole match between bots reaches a result, with real fights and every kind of movement |
@@ -33,7 +33,20 @@ python3 art/check.py ; python3 art/check.py levels                        # mode
 | bench | Processor time of the simulation |
 
 ### Results
-@@RESULTS@@
+Last full run: 2027-01-02, after the last change to the game.
+
+| Run | Checks | Failed |
+|---|---|---|
+| units, moves, guns, rules, fair, papers | 162 | 0 |
+| bots on the test level: tdm, dom, snd, ffa, gun, zombies | 20 | 0 |
+| Frostline: marks, five modes, glass | 52 | 0 |
+| Coldharbor: marks, five modes, glass | 87 | 0 |
+| Sublevel 9: doors, zombies | 110 | 0 |
+| net | 23 | 0 |
+| online | 16 | 0 |
+| `art/check.py`: 24 models; 3 levels with 25,731 parts | all | 0 |
+
+`fair` measures seconds until a person who runs sideways and never shoots back goes down in front of three bots: Recruit 11.3, Regular 3.8, Hardened 2.1, Veteran 1.1. Before bots were slowed down it was 1.9, 0.9, 1.3 and 0.9.
 
 ## Walk-throughs of the real interface
 They press real buttons with synthetic fingers, check what happens and take pictures. A failed step ends the run with an error.
