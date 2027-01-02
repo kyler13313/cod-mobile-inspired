@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, shadows_disabled;
 // Spent cases: ballistic path and tumble computed from the start values. Columns: velocity, spin axis and rate, size.
+#include "lit.gdshaderinc"
 uniform float now = 0.0;
 varying vec3 n;
 
@@ -19,5 +20,5 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = COLOR.rgb * (0.35 + 0.65 * max(n.y, 0.0)) + COLOR.rgb * pow(max(dot(normalize(n), vec3(0.3, 0.8, 0.5)), 0.0), 12.0) * 2.0;
+	ALBEDO = shown(COLOR.rgb * (0.35 + 0.65 * max(n.y, 0.0)) + COLOR.rgb * pow(max(dot(normalize(n), vec3(0.3, 0.8, 0.5)), 0.0), 12.0) * 2.0);
 }

@@ -175,25 +175,34 @@ func _mesh(r: Dictionary, lods: bool) -> ArrayMesh:
 	arr[Mesh.ARRAY_TANGENT] = _bytes(r.tan).to_float32_array()
 	arr[Mesh.ARRAY_TEX_UV] = _bytes(r.uv).to_vector2_array()
 	arr[Mesh.ARRAY_COLOR] = _bytes(r.col).to_color_array()
-	arr[Mesh.ARRAY_CUSTOM0] = _bytes(r.c0)
+	# The Compatibility renderer hands a shader only the first number of the byte formats and the first two of RGBA_HALF (4.7.2, gles3/storage/mesh_storage.cpp),
+	# so bytes travel as one whole number below 2^24, which a float holds exactly. world.gdshaderinc, glass and mesh take them apart.
+	var b := _bytes(r.c0)
+	var c0 := PackedFloat32Array()
+	c0.resize(n)
+	for i in n:
+		c0[i] = b[i * 4] | b[i * 4 + 3] << 5 | b[i * 4 + 1] << 8 | b[i * 4 + 2] << 16  # layer, light page, glow, bare
+	arr[Mesh.ARRAY_CUSTOM0] = c0
 	arr[Mesh.ARRAY_INDEX] = _bytes(r.idx).to_int32_array()
-	var flags: int = Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+	var flags: int = Mesh.ARRAY_CUSTOM_R_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 	if r.lit == "lm":
 		arr[Mesh.ARRAY_TEX_UV2] = _bytes(r.uv2).to_vector2_array()
 	else:
 		var li := _bytes(r.light).to_float32_array()
 		var ra := _bytes(r.ratio).to_float32_array()
-		var c1 := PackedByteArray()
-		var c2 := PackedByteArray()
-		c1.resize(n * 8)
-		c2.resize(n * 4)
+		var c2 := PackedFloat32Array()
+		c2.resize(n)
+		var half := PackedByteArray([0, 0])
 		for i in n:
+			var w := 0
 			for k in 3:
-				c1.encode_half(i * 8 + k * 2, li[i * 3 + k])
-				c2.encode_s8(i * 4 + k, int(clampf(ra[i * 3 + k] * 0.5, -1.0, 1.0) * 127.0))
-		arr[Mesh.ARRAY_CUSTOM1] = c1
+				half.encode_half(0, li[i * 3 + k])  # the zeros this leaves behind keep the file small
+				li[i * 3 + k] = half.decode_half(0)
+				w |= (roundi(clampf(ra[i * 3 + k] * 0.5, -1.0, 1.0) * 127.0) + 127) << 8 * k
+			c2[i] = w
+		arr[Mesh.ARRAY_CUSTOM1] = li
 		arr[Mesh.ARRAY_CUSTOM2] = c2
-		flags |= (Mesh.ARRAY_CUSTOM_RGBA_HALF << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA8_SNORM << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT)
+		flags |= (Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT) | (Mesh.ARRAY_CUSTOM_R_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT)
 	flags |= Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES
 	var im := ImporterMesh.new()
 	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, null, r.name, flags)

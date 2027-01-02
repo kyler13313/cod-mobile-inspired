@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, shadows_disabled;
 // Bullet holes, scorch marks and stains. INSTANCE_CUSTOM: atlas cell, birth, life. Colour: light at that spot.
+#include "lit.gdshaderinc"
 uniform sampler2D atlas : source_color, filter_linear_mipmap;
 uniform sampler2D blood_tex : source_color, filter_linear_mipmap;
 uniform sampler2D scorch_tex : source_color, filter_linear_mipmap;
@@ -22,6 +23,6 @@ void vertex() {
 void fragment() {
 	vec2 uv = (UV + cell) * 0.5;
 	vec4 t = kind > 7.5 ? texture(scorch_tex, UV) : (kind > 3.5 ? texture(blood_tex, uv) : texture(atlas, uv));
-	ALBEDO = t.rgb * COLOR.rgb;
+	ALBEDO = shown(from_srgb(t.rgb) * COLOR.rgb);
 	ALPHA = t.a * fade * COLOR.a;
 }

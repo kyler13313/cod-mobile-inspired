@@ -81,7 +81,7 @@ func _build() -> void:
 	for k: String in thin:
 		var n: MeshInstance3D = map.get_node_or_null(k)
 		if n:
-			n.material_override = _mat(thin[k][0], (thin[k][1] as Dictionary).merged({"gain": look.gain, "wet": wet}))
+			n.material_override = _mat(thin[k][0], (thin[k][1] as Dictionary).merged({"gain": look.gain, "wet": wet, "moon": shared.get("moon", Vector3.ZERO), "moon_dir": shared.get("moon_dir", Vector3.UP)}))
 			n.material_override.render_priority = thin[k][2]
 			n.sorting_offset = -50.0 if k == "Decals" else 0.0
 	_sky(e)

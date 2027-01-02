@@ -491,7 +491,8 @@ def main():
             d.ellipse((w * x - 12, h * y - 12, w * x + 12, h * y + 12), fill=(28, 30, 32))
     d.rounded_rectangle((w * 0.4, h * 0.78, w * 0.6, h * 0.86), 10, fill=(24, 26, 28))
     put("hatch", im, 0.2)
-    im, d, w, h = new("drain", (40, 42, 44, 255))
+    im, d, w, h = new("drain", (112, 114, 112, 255))
+    d.rectangle((w * 0.02, h * 0.02, w * 0.98, h * 0.98), outline=(58, 60, 60), width=K * 3)
     for i in range(7):
         d.rounded_rectangle((w * 0.1, h * (0.10 + i * 0.118), w * 0.9, h * (0.17 + i * 0.118)), 8, fill=(6, 7, 8))
     put("drain", im, 0.1)

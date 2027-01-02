@@ -24,10 +24,11 @@ void fragment() {
 	vec3 n = NORMAL;
 	float m = side > 0.5 ? texture(emblem, vec2(UV.x * 0.5 + (side > 1.5 ? 0.5 : 0.0), UV.y)).r : 0.0;
 	float hem = smoothstep(0.0, 0.05, min(UV.y, 1.0 - UV.y)) * smoothstep(1.0, 0.96, UV.x);
-	ALBEDO = mix(tint.rgb, vec3(0.74, 0.72, 0.66), m) * mix(0.72, 1.0, hem);
+	vec3 albedo = mix(from_srgb(tint.rgb), vec3(0.74, 0.72, 0.66), m) * mix(0.72, 1.0, hem);
+	ALBEDO = shown(albedo);
 	ROUGHNESS = 0.85;
 	SPECULAR = 0.25;
 	vec3 nw = (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz;
 	IRRADIANCE = vec4(probe(sh_r, sh_g, sh_b, nw) + probe(sh_r, sh_g, sh_b, -nw) * 0.35, 1.0);
-	EMISSION = ALBEDO * 0.10;
+	EMISSION = shown(albedo * 0.10);
 }

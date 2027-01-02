@@ -4,6 +4,7 @@ render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shado
 // so a live particle costs the CPU nothing. Instance data is not a transform:
 //   column 0: velocity      column 1: gravity, drag, spin      column 2: first size, last size, stretch along the path
 //   column 3: start         INSTANCE_CUSTOM: birth, life, kind, seed      COLOR: tint and opacity
+#include "lit.gdshaderinc"
 uniform sampler2D smoke_tex : source_color, filter_linear_mipmap;
 uniform sampler2D fire_tex : source_color, filter_linear_mipmap;
 uniform sampler2D flash_tex : source_color, filter_linear_mipmap;
@@ -55,15 +56,16 @@ void fragment() {
 	if (kind < 0.5) { // smoke and dust
 		vec4 t = texture(smoke_tex, uv);
 		a = t.a * COLOR.a * out_ * smoothstep(0.0, 0.12, age);
-		c = t.rgb * COLOR.rgb * a;
+		c = shown(from_srgb(t.rgb) * COLOR.rgb) * a;
 	} else if (kind < 1.5) { // fire
 		vec4 t = texture(fire_tex, uv);
 		float burn = smoothstep(age * 1.1 - 0.25, age * 1.1 + 0.1, t.a);
-		c = t.rgb * t.rgb * COLOR.rgb * burn * out_ * 5.0;
+		vec3 hot = from_srgb(t.rgb);
+		c = shown(hot * hot * COLOR.rgb * burn * out_ * 5.0);
 		a = t.a * burn * out_ * 0.55;
 	} else if (kind < 2.5) { // muzzle flash
 		vec4 t = texture(flash_tex, uv);
-		c = t.rgb * t.a * COLOR.rgb * 7.0;
+		c = shown(from_srgb(t.rgb) * t.a * COLOR.rgb * 7.0);
 		a = 0.0;
 	} else if (kind < 3.5) { // spark, tracer
 		c = texture(spark_tex, UV).r * COLOR.rgb * COLOR.a * (0.35 + out_);
@@ -71,7 +73,7 @@ void fragment() {
 	} else if (kind < 4.5) { // blood
 		vec4 t = texture(blood_tex, uv);
 		a = t.a * COLOR.a * out_;
-		c = t.rgb * COLOR.rgb * a;
+		c = shown(from_srgb(t.rgb) * COLOR.rgb) * a;
 	} else { // glow
 		c = texture(glow_tex, UV).rgb * COLOR.rgb * COLOR.a * out_ * out_;
 		a = 0.0;

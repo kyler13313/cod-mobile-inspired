@@ -10,6 +10,7 @@ boot_splash/bg_color=Color(0.043, 0.055, 0.067, 1)
 boot_splash/show_image=false
 config/icon="res://ui/icon.png"
 run/max_fps=60
+run/flush_stdout_on_print.dedicated_server=true
 
 [audio]
 
