@@ -34,20 +34,20 @@ python3 art/check.py ; python3 art/check.py levels                        # mode
 | bench | Processor time of the simulation |
 
 ### Results
-Last full run: 2027-01-02, version 0.2.0. Version 0.2.1 only changes logo and icon; the first row, `@menus` and the APK's signature were checked again.
+Last full run: 2027-01-02, version 0.3.0. Models and levels did not change since 0.2.0, so the last row is from then. Of the walk-throughs, `@lean` and `@touch` were run again.
 
 | Run | Checks | Failed |
 |---|---|---|
-| units, moves, guns, rules, fair, papers | 162 | 0 |
+| units, moves, guns, rules, fair, papers, sense | 177 | 0 |
 | bots on the test level: tdm, dom, snd, ffa, gun, zombies | 20 | 0 |
-| Frostline: marks, five modes, glass | 52 | 0 |
-| Coldharbor: marks, five modes, glass | 87 | 0 |
-| Sublevel 9: doors, zombies | 110 | 0 |
+| Frostline: marks, four modes, glass | 48 | 0 |
+| Coldharbor: marks, three modes, glass | 80 | 0 |
+| Sublevel 9: marks, doors, zombies | 114 | 0 |
 | net | 23 | 0 |
 | online | 16 | 0 |
 | `art/check.py`: 24 models; 3 levels with 25,731 parts | all | 0 |
 
-`fair` measures seconds until a person who runs sideways and never shoots back goes down in front of three bots: Recruit 11.3, Regular 3.8, Hardened 2.1, Veteran 1.1. Before bots were slowed down it was 1.9, 0.9, 1.3 and 0.9.
+`fair` measures seconds until a person who runs sideways and never shoots back goes down in front of three bots: Recruit 14.8, Regular 4.9, Hardened 1.6, Veteran 0.9. Before bots were slowed down it was 1.9, 0.9, 1.3 and 0.9.
 
 ## Walk-throughs of the real interface
 They press real buttons with synthetic fingers, check what happens and take pictures. A failed step ends the run with an error.
