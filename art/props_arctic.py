@@ -102,7 +102,7 @@ def dish(R=5.0, tilt=42.0, h=5.4, c="#c3c6c0"):
     f = 0.42 * 2 * R
     prof = [(r, r * r / (4 * f)) for r in np.linspace(0, R, 9)]
     dk = "#4d565a"
-    bowl = [lathe(prof, "panel", seg=40, c=c), lathe([(r, z - 0.07) for r, z in prof][::-1], "panel", seg=40, c="#8b9192"), lathe([(R, prof[-1][1] - 0.07), (R + 0.03, prof[-1][1] - 0.03), (R, prof[-1][1])], "paint", seg=40, c=dk)]
+    bowl = [lathe(prof[::-1], "panel", seg=40, c=c), lathe([(r, z - 0.07) for r, z in prof], "panel", seg=40, c="#8b9192"), lathe([(R, prof[-1][1] - 0.07), (R + 0.03, prof[-1][1] - 0.03), (R, prof[-1][1])], "paint", seg=40, c=dk)]
     for k in range(20):
         a = k * 2 * math.pi / 20
         pts = [(r * math.cos(a), r * math.sin(a), r * r / (4 * f) - 0.10 - 0.42 * (1 - r / R) ** 1.0 - 0.02) for r in (0.5, R * 0.38, R * 0.7, R * 0.985)]
@@ -380,7 +380,7 @@ def parkas(n=5, seed=0):
         k = 0.95 + rng.random() * 0.12
         ring = lambda z, a, b, off=0.0: [(x + a * math.cos(t) + rng.normal() * 0.004, -0.15 + off + b * math.sin(t) + rng.normal() * 0.004, z) for t in np.linspace(0, 2 * math.pi, 13)[:-1]]
         rings = [ring(1.72 - 0.90 * k, 0.235, 0.10), ring(1.72 - 0.60 * k, 0.215, 0.105), ring(1.72 - 0.30 * k, 0.225, 0.115), ring(1.56, 0.225, 0.095), ring(1.63, 0.12, 0.08, 0.01), ring(1.67, 0.07, 0.06, 0.02)]
-        g += [loft(rings, "canvas", c=col), loft([ring(1.72 - 0.52 * k, 0.222, 0.110), ring(1.72 - 0.47 * k, 0.222, 0.112)], "smooth", c="#cfd2c4")]
+        g += [loft(rings, "canvas", c=col, flip=True), loft([ring(1.72 - 0.52 * k, 0.222, 0.110), ring(1.72 - 0.47 * k, 0.222, 0.112)], "smooth", c="#cfd2c4", flip=True)]
         for s in (-1, 1):
             g.append(sweep([(x + s * 0.17, -0.15, 1.55), (x + s * 0.245, -0.155, 1.36), (x + s * 0.255, -0.17, 1.08), (x + s * 0.245, -0.18, 0.94)], circle(0.062, 8, 0.85), "canvas", c=col, up=(0, 1, 0), scale=[1.1, 1.05, 0.95, 0.85]))
         g += [blob((0.24, 0.16, 0.26), "canvas", (x, -0.15, 1.66), (16, 0, 0), e=(0.8, 0.8), seg=(10, 6), c=col), lathe([(0.075, -0.02), (0.11, -0.025), (0.115, 0.01), (0.08, 0.02), (0.075, -0.02)], "canvas", (x, -0.235, 1.67), (72, 0, 0), seg=12, c="#8a7a66")]

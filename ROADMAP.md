@@ -1,6 +1,6 @@
 # Roadmap
 
-State of 2027-01-02. "Done" means built and checked as described in [TESTING.md](TESTING.md); nothing has been checked on a phone yet.
+State of 2027-01-02. "Done" means built and checked as described in [TESTING.md](TESTING.md); one phone has run it so far, see there.
 
 | Phase | State | What exists | What is missing |
 |---|---|---|---|

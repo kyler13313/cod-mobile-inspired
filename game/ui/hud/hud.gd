@@ -98,7 +98,9 @@ func _place() -> void:
 func _notification(what: int) -> void:
 	match what:
 		NOTIFICATION_WM_GO_BACK_REQUEST:
-			if _paper:
+			if not is_visible_in_tree():  # a page lies over the match and takes this one
+				pass
+			elif _paper:
 				_paper.shut()
 			else:
 				toggle_pause()
@@ -152,7 +154,7 @@ func _read(doc: Dictionary) -> void:
 	_paper = Reader.create(doc, func() -> void:
 		_paper = null
 		c.frozen = m.phase == Match.Phase.OVER
-		get_tree().paused = false)
+		get_tree().paused = false, new)
 	add_child(_paper)
 	Sfx.ui("paper")
 	if new:

@@ -5,7 +5,8 @@ extends Screen
 
 func build() -> void:
 	shade(0.90)
-	frame("Papers", "%d of %d found. They lie and hang around the levels." % [Profile.v.papers.size(), Data.papers.size()])
+	var left: int = Data.papers.size() - Profile.v.papers.size()
+	frame("Papers", "%d of %d collected. %s" % [Profile.v.papers.size(), Data.papers.size(), "That is all of them." if left == 0 else "%d left to find: walk up to a sheet in a level and tap COLLECT." % left])
 	var s := ScrollContainer.new()
 	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	s.size_flags_vertical = SIZE_EXPAND_FILL
@@ -45,4 +46,11 @@ func build() -> void:
 
 
 func back() -> void:
+	var open := get_children().filter(func(n: Node) -> bool: return n is Reader)
+	if open:
+		open[0].shut()
+		return
+	if App.screen != self:  # opened from the pause menu, over a match
+		queue_free()
+		return
 	App.show_screen(HomeScreen.new())

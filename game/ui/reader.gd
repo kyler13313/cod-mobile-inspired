@@ -3,9 +3,10 @@ extends Control
 ## A paper held close: the sheet itself, and its words again in plain type for small screens and tired eyes.
 
 var _close: Callable
+var _born := Time.get_ticks_msec()
 
 
-static func create(doc: Dictionary, on_close: Callable) -> Reader:
+static func create(doc: Dictionary, on_close: Callable, new := false) -> Reader:
 	var r := Reader.new()
 	r._close = on_close
 	r.process_mode = PROCESS_MODE_ALWAYS
@@ -32,7 +33,9 @@ static func create(doc: Dictionary, on_close: Callable) -> Reader:
 	col.size_flags_vertical = SIZE_SHRINK_CENTER
 	col.mouse_filter = MOUSE_FILTER_IGNORE
 	row.add_child(col)
-	col.add_child(Kit.kicker("Paper %d of %d   %s" % [Profile.v.papers.size(), Data.papers.size(), Data.meta.maps[doc.map].name]))
+	if new:
+		col.add_child(Kit.label("ADDED TO YOUR COLLECTION", 26, Kit.COPPER, Kit.title))
+	col.add_child(Kit.kicker("%d of %d collected   %s" % [Profile.v.papers.size(), Data.papers.size(), Data.meta.maps[doc.map].name]))
 	col.add_child(Kit.label(doc.title, 34, Kit.BONE, Kit.title, true))
 	var words: String = doc.text
 	var long := words.length() > 330
@@ -40,8 +43,10 @@ static func create(doc: Dictionary, on_close: Callable) -> Reader:
 	col.add_child(Kit.label(doc.sign, 18, Kit.FOG, Kit.text))
 	if doc.has("scrawl"):
 		col.add_child(Kit.label("In red: " + str(doc.scrawl), 18, Kit.COPPER, Kit.text, true))
+	if new:
+		col.add_child(Kit.label("Read it again any time under Papers, in the main menu or the pause menu.", 17, Kit.FOG, Kit.text, true))
 	col.add_child(Kit.space(0, 4))
-	var b := Kit.button("Put it back", r.shut, "main", "back", 24)
+	var b := Kit.button("Keep it" if new else "Done", r.shut, "main", "check", 24)
 	b.size_flags_horizontal = SIZE_SHRINK_BEGIN
 	col.add_child(b)
 	return r
@@ -54,7 +59,7 @@ func shut() -> void:
 
 
 func _gui_input(e: InputEvent) -> void:
-	if e is InputEventMouseButton and e.pressed:
+	if e is InputEventMouseButton and e.pressed and Time.get_ticks_msec() - _born > 400:  # thumbs still busy with the fight must not close it
 		shut()
 
 

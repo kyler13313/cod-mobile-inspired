@@ -2,7 +2,7 @@
 
 A feature counts as done when it was run, not when it was written. This page says what runs by itself, what was looked at, and what somebody with a phone still has to do.
 
-**Nothing here was done on a phone yet.** Every result below comes from one computer without a graphics card.
+**One phone so far.** On 2027-01-02 the owner played Coldharbor on theirs; three screenshots show a running match with 60 fps on the counter. Model, heat and longer play are not known. Every result below comes from one computer without a graphics card.
 
 ## Automated checks
 ```bash
@@ -13,6 +13,7 @@ godot --headless --path game res://tests/run.tscn -- units guns           # sing
 godot --headless --path game res://tests/run.tscn -- map=frostline marks tdm dom snd ffa gun    # bots on a real level
 godot --headless --path game res://tests/run.tscn -- map=sublevel9 doors zombies
 python3 art/check.py ; python3 art/check.py levels                        # models, then the parts of the levels
+/opt/bpy/bin/python art/check.py holes                                    # what can be looked through from where soldiers stand
 ```
 
 | Group | What it proves |
@@ -34,7 +35,7 @@ python3 art/check.py ; python3 art/check.py levels                        # mode
 | bench | Processor time of the simulation |
 
 ### Results
-Last full run: 2027-01-02, version 0.3.0. Models and levels did not change since 0.2.0, so the last row is from then. Of the walk-throughs, `@lean` and `@touch` were run again.
+Last full run: 2027-01-02, version 0.3.1. Models did not change since 0.2.0, so their part of the last row is from then. Of the walk-throughs, `@menus` was run again, and `@papers` up to the collection in the pause menu; its pictures of the field of view are from 0.2.0.
 
 | Run | Checks | Failed |
 |---|---|---|
@@ -45,7 +46,8 @@ Last full run: 2027-01-02, version 0.3.0. Models and levels did not change since
 | Sublevel 9: marks, doors, zombies | 114 | 0 |
 | net | 23 | 0 |
 | online | 16 | 0 |
-| `art/check.py`: 24 models; 3 levels with 25,731 parts | all | 0 |
+| `art/check.py`: 24 models; 3 levels with 26,042 parts | all | 0 |
+| `art/check.py holes`: looks that meet the back of something, from where soldiers stand | Coldharbor 0.10 %, Frostline 0.07 %, Sublevel 9 0.03 % (before: 1.02, 0.74, 0.03) | 0 |
 
 `fair` measures seconds until a person who runs sideways and never shoots back goes down in front of three bots: Recruit 14.8, Regular 4.9, Hardened 1.6, Veteran 0.9. Before bots were slowed down it was 1.9, 0.9, 1.3 and 0.9.
 
@@ -67,7 +69,7 @@ godot --path game --fixed-fps 30 res://tests/tour.tscn -- OUT --auto=tdm:coldhar
 | match | Start, scoreboard, pause, end, results with experience and unlocks, next match |
 | touch | One finger walks while a second looks and a third fires; lifting one does not disturb the others |
 | window | Two shots open a window, a jump goes through it and ends in a roll; a second window is whole when somebody jumps through it |
-| papers | A paper is offered, opens, counts once, gives points and goes back; field of view 60 and 110 |
+| papers | A paper is offered, collected, counts once, gives points and stands in the collection opened from the pause menu; field of view 60 and 110 |
 | effects | Every effect once from the same place, to look at: fire, lightning, blood, explosion, flashbang, gas, smoke, a hit taken, shots at a wall |
 | auto | The same match as a bot would play it, with a picture every few seconds |
 

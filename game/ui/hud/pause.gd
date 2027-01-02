@@ -39,6 +39,7 @@ static func create(hud: Hud) -> PauseMenu:
 		Settings.put("fov", v)
 		hud.stage.view.refit(), "%d°", 1.0, 1.0))  # the picture behind the menu follows at once
 	col.add_child(fov)
+	col.add_child(Kit.button("Papers   %d of %d" % [Profile.v.papers.size(), Data.papers.size()], func() -> void: App.overlay(ArchiveScreen.new()), "", "board"))
 	col.add_child(Kit.button("Settings", func() -> void: hud.settings_pressed.emit(), "", "settings"))
 	col.add_child(Kit.button("Leave match", func() -> void:
 		hud.toggle_pause()

@@ -147,6 +147,10 @@ def container(c=RUST, opened=False, L=6.06):
             g.append(prism([(0, 0), (0.45, 0), (0, 0.16)], W - 0.5, "treadplate", axis="x").at((s * L / 2, 0, 0), (0, 0, -90 if s > 0 else 90)))
             solids.append(((0.5, W - 0.5, 0.02), (s * (L / 2 + 0.22), 0, 0.075), (0, s * 19.6, 0)))
         return Prop(g, solids)
+    # stacked and hanging ones are seen from below
+    g += [plane(-L / 2 + 0.1, L / 2 - 0.1, -W / 2 + 0.06, W / 2 - 0.06, 0.15, "planks", 6, 3, c="#4a4038", up=False)]
+    g += [box((0.05, W - 0.16, 0.11), "paint", (x, 0, 0.095), c=c, bevel=0.0) for x in np.linspace(-L / 2 + 0.35, L / 2 - 0.35, 12)]
+    g.append(box((0.02, W - 0.2, H - 0.16), "rubber", (L / 2 - 0.105, 0, H / 2), c="#15171a", bevel=0.0))  # the seal behind the doors
     back = sheet(waves(W - 0.26), 0.16, H - 0.1, "paint", c=c, nz=2).at((-L / 2 + 0.03, 0, 0), (0, 0, -90))
     g.append(back)
     for s in (-1, 1):
@@ -754,7 +758,7 @@ def truck(c="#4a503a"):
     for i, x in enumerate(np.linspace(-1.22, 3.42, 15)):
         sag = 0.035 * (1 - abs((i % 3) - 0) * 0.0) if i % 3 else 0.0
         rings.append([(px, y * (1 - sag * 0.6) + rng.normal() * 0.004, z - sag * (z > 2.6)) for px, y, z in hoop(x)])
-    g.append(loft(rings, "canvas", c="#4a4e3b", closed=False, flip=True))
+    g.append(loft(rings, "canvas", c="#4a4e3b", closed=False))
     for x in (-1.22, 3.42):
         pts = [(y, z) for _, y, z in hoop(0)]
         g.append(prism(pts, 0.02, "canvas", (x, 0, 0), c="#40442f"))
@@ -797,11 +801,19 @@ def airframe(c="#5a6468", removed=True):
     door = lambda i, j: i in (6, 7) and mid_y(i, j) < -1.0 and 0.75 < mid_z(i, j) < 2.6
     ramp = lambda i, j: i >= 10 and mid_z(i, j) < rings[i][0][2] + 0.0 and mid_z(i, j) < (S[i][2] + S[i][3]) / 2 - 0.02 and i < 13
     glass = lambda i, j: i in (2, 3) and mid_z(i, j) > (1.55 if i == 2 else 1.95)
-    g = [loft(rings, "paint", c=c, skip=lambda i, j: door(i, j) or ramp(i, j) or glass(i, j)), prism([(y, z) for _, y, z in rings[0]], 0.01, "paint", (-6.3, 0, 0), c=dk), prism([(y, z) for _, y, z in rings[-1]], 0.01, "paint", (6.4, 0, 0), c=dk)]
-    g.append(loft([[(x - 0.004, y * 1.006, (z - 1.8) * 1.006 + 1.8) for x, y, z in r] for r in rings[2:5]], "smooth", c="#0a0f12", skip=lambda i, j: not glass(i + 2, j)))
-    inner = [ring(s[0], s[1] - 0.10, s[2] + 0.1, s[3] - 0.10, s[4]) for s in S[4:13]]
-    g.append(loft(inner, "panel", c="#5b605c", flip=True, skip=lambda i, j: door(i + 4, j) or ramp(i + 4, j)))
-    g.append(prism([(y, z) for _, y, z in inner[0]], 0.02, "panel", (-4.0, 0, 0), c="#4c524f"))
+    g = [loft(rings, "paint", c=c, flip=True, skip=lambda i, j: door(i, j) or ramp(i, j) or glass(i, j)), prism([(y, z) for _, y, z in rings[0]], 0.01, "paint", (-6.3, 0, 0), c=dk), prism([(y, z) for _, y, z in rings[-1]], 0.01, "paint", (6.4, 0, 0), c=dk)]
+    g.append(loft([[(x - 0.004, y * 1.006, (z - 1.8) * 1.006 + 1.8) for x, y, z in r] for r in rings[2:5]], "smooth", c="#0a0f12", flip=True, skip=lambda i, j: not glass(i + 2, j)))
+    inner = [ring(s[0], s[1] - 0.10, s[2] + 0.1, s[3] - 0.10, s[4]) for s in S[4:]]
+    g.append(loft(inner, "panel", c="#5b605c", skip=lambda i, j: door(i + 4, j) or ramp(i + 4, j)))
+    g += [prism([(y, z) for _, y, z in inner[k]], 0.02, "panel", (S[4 + k][0] - 0.02 * (k < 0), 0, 0), c="#4c524f") for k in (0, -1)]
+    # the cut edge of the skin around door and ramp, closed between outer and inner sheet
+    cut = lambda i, j: door(i, j % M) or ramp(i, j % M)
+    for i in range(4, len(S) - 1):
+        for j in range(M):
+            for e, o in ((((i, j), (i, j + 1)), (i - 1, j)), (((i, j), (i + 1, j)), (i, j - 1))):
+                if cut(i, j) != cut(*o):
+                    q = [(rings if k else inner)[a - (0 if k else 4)][b % M] for k, (a, b) in ((1, e[0]), (1, e[1]), (0, e[1]), (0, e[0]))]
+                    g += [quad(*q, "paint", c=dk), quad(*q[::-1], "paint", c=dk)]
     g += [plane(-4.0, 2.6, -1.1, 1.1, 0.80, "treadplate", 6, 2), box((6.6, 2.1, 0.1), "paint", (-0.7, 0, 0.74), c=dk, bevel=0)]
     # door edge, ribs and seats inside
     for x in (-1.72, 0.62):
@@ -823,6 +835,7 @@ def airframe(c="#5a6468", removed=True):
     g.append(loft([sec(-3.1, -1.1, 1.9, 3.12), sec(-1.2, -1.45, 2.5, 3.10), sec(1.2, -1.45, 2.5, 3.10), sec(3.1, -1.1, 1.9, 3.12)], "paint", c=c, flip=True))
     g.append(prism([(-1.6, 3.0), (-1.1, 3.38), (0.9, 3.42), (1.6, 3.0)], 2.2, "paint", axis="y", bevel=0.08, seg=2, c=c))
     g.append(loft([sec(-2.3, 5.2, 1.0, 3.5), sec(0, 5.0, 1.5, 3.5), sec(2.3, 5.2, 1.0, 3.5)], "paint", c=c, flip=True))
+    g += [prism([(x, z) for x, _, z in sec(0, 5.2, 1.0, 3.5)], 0.01, "paint", (0, s * 2.3, 0), axis="y", c=c) for s in (-1, 1)]
     for s in (-1, 1):
         g.append(prism([(5.0, 2.7), (6.1, 2.9), (6.75, 4.6), (6.1, 4.6)], 0.10, "paint", (0, s * 2.2, 0), axis="y", bevel=0.03, c=c))
     g.append(beam((6.2, 0, 2.8), (5.9, 0, 3.5), 0.12, 0.9, "paint", c, 0.03))
@@ -835,7 +848,7 @@ def airframe(c="#5a6468", removed=True):
         q += [box((R * 2, 0.07, 0.22), "paint", (0, 0, -0.18), (0, 0, a), c=mid, bevel=0.02) for a in (20, 110)]
         for b in range(5 if whole else 3):
             blade = [[(r, -w / 2, math.tan(t) * -w / 2), (r, 0, 0.018), (r, w / 2, math.tan(t) * w / 2), (r, 0, -0.018)] for r, w, t in ((0.26, 0.16, 0.6), (0.6, 0.26, 0.45), (1.0, 0.24, 0.3), (1.43, 0.17, 0.2))]
-            q.append(loft(blade, "smooth", c="#1c2022", flip=True).at((0, 0, 0.16), (0, 0, b * 72 + 11)))
+            q.append(loft(blade, "smooth", c="#1c2022").at((0, 0, 0.16), (0, 0, b * 72 + 11)))
         return merge(q).at((-0.2, y, 3.0))
     g += [rotor(-5.2, True), rotor(5.2, False)]
     g += [box((2.1, 0.62, 0.46), "paint", (-0.15, s * 3.25, 3.2), c=mid, bevel=0.16, seg=3) for s in (-1, 1)]

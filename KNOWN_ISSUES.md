@@ -5,7 +5,7 @@ State of 2027-01-02.
 ## Not tested, and why
 | What | Why | What was done instead |
 |---|---|---|
-| Anything on a physical phone: start, frame rate, heat, memory, touch feel, vibration | No device is attached to the build machine, and it has no hardware virtualisation for an emulator | The exported contents were run with Godot's Linux player of the same version and the same renderer; APK structure, signature, alignment and manifest were checked with Google's tools |
+| Most things on a physical phone: heat, memory, touch feel, vibration, long play. One phone ran Coldharbor with 60 fps on three screenshots | No device is attached to the build machine, and it has no hardware virtualisation for an emulator | The exported contents were run with Godot's Linux player of the same version and the same renderer; APK structure, signature, alignment and manifest were checked with Google's tools |
 | Real Wi-Fi, hotspots, routers that isolate devices | One machine | Several real processes over the network stack, with a relay that loses and delays packets |
 | Online play over the internet, TLS, more than three people | Needs a rented server | Hub, match servers and clients as real processes on one machine |
 | How anything sounds | The build machine has no ears | Levels, spectra and lengths were measured and compared with the recordings; nothing clips |
