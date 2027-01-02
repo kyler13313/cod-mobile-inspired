@@ -155,6 +155,8 @@ m.decal("air1", (3.0, 16.3 + 1.25, 2.0), (1.1, 0.33), n=(0, 1, 0), alpha=0.9)
 m.decal("nostep", (-0.4, 16.3 - 2.4, 3.56), (0.8, 0.27), 0, (0, 0, 1), alpha=0.8)
 m.lamp((-0.6, 16.3, 2.7), "red", 26, "point", size=0.05, glow=0.3)
 m.add([box((0.3, 0.12, 0.03), "smooth:glow=5", (-0.6, 16.3, 2.86), c="#ff3b22", bevel=0)], lit="vx")
+m.lamp((1.7, 16.3, 2.72), "warm", 30, "point", size=0.08, glow=0.3)  # so that the cabin is seen from the ramp
+m.add([box((0.5, 0.14, 0.03), "smooth:glow=4", (1.7, 16.3, 2.87), c="#ffdcae", bevel=0)], lit="vx")
 m.put(engine_stand(), (-2.6, 21.0), 24)
 m.put(platform(), (-8.6, 15.0), 0)
 m.put(scaffold(2.4, 1.2, 3.0), (3.2, 20.9), 0)
@@ -490,7 +492,7 @@ m.solid((0.9, 47, 0.28), (33.0, 2.5, 0.05)); m.solid((0.3, 48, 14), (33.35, 2.5,
 for y in (-16, -8, 0, 8, 16, 23):
     m.put(mooring(), (32.3, y))
     m.add(cyl(0.45, 1.7, "rubber", (33.75, y + 2.5, -0.35), seg=14), lit="vx")
-cont(20.4, 6.8, 0, 90, TEAL, "c_orrin", "c_code3"); cont(20.7, 6.6, 2.6, 88, RUST, "c_hesper", "c_code2")
+cont(20.4, 6.8, 0, 90, TEAL, "c_orrin", "c_code3"); cont(20.43, 6.77, 2.6, 89.5, RUST, "c_hesper", "c_code2")
 cont(27.0, 21.5, 0, -6, GREEN, "c_north", "c_code1"); cont(27.2, 24.2, 0, 0, SAND, "c_hesper", "c_code2")
 cont(25.0, -4.3, 0, 12, NAVY, "c_orrin", "c_code3")
 for a, b, r in ((19.2, 12.4, 0), (29.5, 10.9, -40), (27.6, 2.9, 90), (18.9, -9.4, 0), (30.2, -2.4, 88)):

@@ -1,5 +1,6 @@
 """Measured half of the asset inspection: geometry, normals, UVs, materials and cost of every exported model. The other half is looking at pictures.
 Run: python3 art/check.py [folder ...] -> a Markdown table of the models, or "levels" for the parts of the baked levels. Exits with 1 when something breaks a rule.
+/opt/bpy/bin/python art/check.py holes [map ...] looks around in the baked levels for surfaces that are seen from behind, where the game draws nothing.
 """
 import glob
 import json
@@ -97,7 +98,52 @@ def levels():
     return 1 if bad else 0
 
 
+def holes(maps):
+    """Look in all directions from wherever soldiers stand. The game does not draw backs, so whoever meets one first looks through the thing."""
+    bad = 0
+    for path in sorted(glob.glob(f"{HERE}/out/*/map.json")):
+        doc, b = json.load(open(path)), np.fromfile(path.replace("map.json", "mesh.bin"), np.uint8)
+        if maps and doc["name"] not in maps:
+            continue
+        col = lambda r, k, t, w: b[r[k][0]:r[k][0] + r[k][1]].view(t).reshape(-1, w)
+        P = np.concatenate([col(r, "pos", np.float32, 3)[col(r, "idx", np.uint32, 3)[:, ::-1]] for r in doc["meshes"]])[:, :, [0, 2, 1]] * (1, -1, 1)
+        bad += look_round(doc, P)
+    return 1 if bad else 0
+
+
+def look_round(doc, P):
+    """Prints where backs of the triangles P (n, 3, 3) are seen, and says whether that is too much."""
+    import bpy  # noqa: F401  brings mathutils along
+    from mathutils.bvhtree import BVHTree
+    way = np.random.default_rng(3).normal(size=(500, 3))
+    way = (way / np.linalg.norm(way, axis=1, keepdims=True)).tolist()
+    tree = BVHTree.FromPolygons(P.reshape(-1, 3).tolist(), np.arange(len(P) * 3).reshape(-1, 3).tolist(), all_triangles=True)
+    feet = [q[:3] for q in doc["cover"]] + [q[:3] for k in ("spawns", "zspawns", "posts") for q in doc["marks"].get(k, [])]
+    seen, rays = {}, 0
+    for x, y, z in feet:
+        for h in (0.4, 1.6):
+            back = 0
+            for d in way[:60]:  # on top of a ceiling or inside a cupboard there are backs all around, and nobody gets there
+                at, n, _, _ = tree.ray_cast((x, y, z + h), d)
+                back += bool(at) and n.x * d[0] + n.y * d[1] + n.z * d[2] > 0
+            if back > 15:
+                continue
+            for d in way:
+                at, n, _, far = tree.ray_cast((x, y, z + h), d)
+                rays += 1
+                if at and n.x * d[0] + n.y * d[1] + n.z * d[2] > 0.02:
+                    q = seen.setdefault((round(at.x / 2), round(at.y / 2), round(at.z / 2)), [0, at, n, (x, y, z + h)])
+                    q[0] += 1
+    n = sum(q[0] for q in seen.values())
+    print(f"{doc['name']}: {n / rays:.3%} of {rays:,} looks meet a back, in {len(seen)} places")
+    for k, at, n_, eye in sorted(seen.values(), key=lambda q: -q[0])[:25]:
+        print("  %4d at (%.2f, %.2f, %.2f) facing (%.1f, %.1f, %.1f), seen from (%.1f, %.1f, %.1f)" % (k, *at, *n_, *eye))
+    return n > rays * 0.0005
+
+
 def main():
+    if "holes" in sys.argv:
+        return holes(sys.argv[2:])
     if "levels" in sys.argv:
         return levels()
     bad = 0
