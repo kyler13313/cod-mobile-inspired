@@ -9,7 +9,7 @@ Everything in it is made for this project. Levels, weapons, soldiers, infected, 
 ![Coldharbor](docs/img/coldharbor.webp)
 ![Sublevel 9](docs/img/sublevel9.webp)
 
-**[Download the game: iron-vesper.apk](https://github.com/kyler13313/cod-mobile-inspired/raw/main/apk/iron-vesper.apk)** (288 MB, Android 7 or newer, 64-bit). How to install it: [below](#install-the-apk).
+**[Download the game: iron-vesper.apk](https://github.com/kyler13313/cod-mobile-inspired/raw/main/apk/iron-vesper.apk)** (version 0.2.1, 288 MB, Android 7 or newer, 64-bit). How to install it: [below](#install-the-apk).
 
 ## What is in the game
 | | |
@@ -30,6 +30,7 @@ What has been tested, and how, is in [TESTING.md](TESTING.md). **Nothing has run
 ## Install the APK
 1. Download [iron-vesper.apk](https://github.com/kyler13313/cod-mobile-inspired/raw/main/apk/iron-vesper.apk) with the phone, or from the [Releases](../../releases) once a version is published there. GitHub limits how often the first link can be used per month; a release has no such limit.
 2. Open it and allow installs from that source when asked. The build is signed with a test key, so Play Protect may ask once more.
+   On a Samsung phone, Auto Blocker stops every app that is not from the Play Store or Galaxy Store. Turn it off under Settings › Security and privacy › Auto Blocker, install, and turn it on again. This comes back with each update.
 3. The first start picks the graphics preset for the phone. It can be changed under Settings › Graphics, where the field of view stands at the top (60 to 110 degrees; also in the pause menu).
 
 To play together: **Local › Host a game** on one phone, **Local** on the others. If the game does not appear in the list, type the code from the host's lobby.
