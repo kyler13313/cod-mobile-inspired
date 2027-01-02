@@ -23,6 +23,12 @@ CLOTH = {
     "shell_h": ((0.050, 0.046, 0.042), 0.50, 0.0, (0.22, 0.20, 0.18), 0.9, 0.25, 900, 0),
     "knit": ((0.030, 0.032, 0.034), 0.92, 0.0, (0.07, 0.07, 0.07), 0.2, 0.9, 700, 0),
     "glove": ((0.036, 0.036, 0.037), 0.74, 0.0, (0.12, 0.12, 0.11), 0.5, 0.6, 900, 0),
+    "glove_v": ((0.034, 0.039, 0.044), 0.84, 0.0, (0.11, 0.12, 0.13), 0.5, 0.7, 1300, 0),
+    "glove_h": ((0.046, 0.034, 0.023), 0.84, 0.0, (0.14, 0.11, 0.08), 0.5, 0.7, 1300, 0),
+    "palm_v": ((0.024, 0.026, 0.029), 0.54, 0.0, (0.11, 0.11, 0.12), 0.8, 0.6, 420, 0),
+    "palm_h": ((0.022, 0.020, 0.019), 0.54, 0.0, (0.11, 0.10, 0.09), 0.8, 0.6, 420, 0),
+    "guard_v": ((0.088, 0.096, 0.104), 0.44, 0.0, (0.20, 0.21, 0.22), 0.8, 0.12, 900, 0),
+    "guard_h": ((0.120, 0.096, 0.064), 0.44, 0.0, (0.24, 0.21, 0.16), 0.8, 0.12, 900, 0),
     "leather": ((0.050, 0.038, 0.030), 0.55, 0.0, (0.17, 0.13, 0.10), 0.8, 0.5, 500, 0),
     "rust": ((0.30, 0.050, 0.026), 0.78, 0.0, (0.40, 0.14, 0.09), 0.5, 0.5, 1100, 0),
     "teal": ((0.13, 0.26, 0.32), 0.78, 0.0, (0.3, 0.4, 0.42), 0.4, 0.5, 1100, 0),
@@ -194,12 +200,11 @@ def boots(h, sk, mat, sole="rubber"):
         sk.add(merge(laces), "lace" + s, only=["calf_" + s, "foot_" + s])
 
 
-def hands(h, sk, fac, tris, full=False):
+def hands(h, sk, fac, tris):
     for s in ("l", "r"):
         hm = h.w("hand_" + s, *[f"{f}_0{i}_{s}" for f in ("index", "middle", "ring", "pinky", "thumb") for i in (1, 2, 3)])
-        g, _ = h.region((hm > 0.35), "glove", 0.0022, 2)
-        low = decimate(g, tris) if not full else None
-        sk.add(low or g, "glove" + s, hi=g if low else None, only=["hand_" + s, "lowerarm_" + s, "index*", "middle*", "ring*", "pinky*", "thumb*"])
+        g, _ = h.region((hm > 0.35), "glove_v" if fac == "vesper" else "glove_h", 0.0022, 2)
+        sk.add(decimate(g, tris), "glove" + s, hi=g, only=["hand_" + s, "lowerarm_" + s, "index*", "middle*", "ring*", "pinky*", "thumb*"])
         # knuckle guard and wrist strap, in the hand's own frame
         o, k = h.j("hand_" + s), h.j("middle_01_" + s)
         y = k - o
@@ -207,7 +212,7 @@ def hands(h, sk, fac, tris, full=False):
         x = h.j("index_01_" + s) - h.j("pinky_01_" + s)
         x -= y * x.dot(y)
         x /= np.linalg.norm(x)
-        z = np.cross(x, y) * (1 if s == "r" else -1)
+        z = np.cross(x, y) * (-1 if s == "r" else 1)  # back of the hand
         frame = lambda g_, at: g_.map(lambda c: at + np.outer(c[:, 0], x) + np.outer(c[:, 1], y) + np.outer(c[:, 2], z))
         def guard(c, size, n):
             p = frame(box(size, "polymer", bevel=min(size) * 0.45, seg=2), c)
@@ -215,9 +220,6 @@ def hands(h, sk, fac, tris, full=False):
                 p.flip()
             return p
         sk.add(merge([guard(k - y * 0.006 + z * 0.0135, (0.078, 0.026, 0.008), 0), guard(o + y * 0.045 + z * 0.0165, (0.050, 0.036, 0.004), 0)]), "knuckle" + s, bones={"hand_" + s: 1})
-        for f in ("index", "middle", "ring", "pinky") if full else ():
-            a, b = h.j(f"{f}_01_{s}"), h.j(f"{f}_02_{s}")
-            sk.add(guard((a + b) / 2 + z * 0.0115, (0.0145, 0.024, 0.005), 0), f"fp{f}{s}", bones={f"{f}_01_{s}": 1})
         e = h.j("lowerarm_" + s)
         arm = h.region(h.w("lowerarm_" + s, "hand_" + s) > 0.5, "glove", 0.004)[0]
         w = Wrap([arm], o + (o - e) * -0.16, o + (o - e) * 0.06, 0.12, 24, 8, 1, front=tuple(z))
@@ -366,6 +368,205 @@ def head_gear(h, sk, fac):
     sk.add(merge(parts), "headgear", bones={"head": 1})
 
 
+def ease(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def finer(geo, levels):
+    """Catmull-Clark subdivision."""
+    ob = to_object(geo, "f", weighted=False)
+    m = ob.modifiers.new("s", "SUBSURF")
+    m.levels = m.render_levels = levels
+    apply_mods(ob)
+    g = mesh_geo(ob)
+    bpy.data.objects.remove(ob)
+    return g
+
+
+def cut_plane(geo, at, n):
+    """Keeps the side the plane's normal points away from."""
+    import bmesh
+    ob = to_object(geo, "c", weighted=False)
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-5, plane_co=Vector(at), plane_no=Vector(n), clear_outer=True)
+    bm.to_mesh(ob.data)
+    bm.free()
+    g = mesh_geo(ob)
+    bpy.data.objects.remove(ob)
+    return g
+
+
+def split_at(geo, fields, k, at=0.0):
+    """Cuts the mesh where per-vertex field k crosses a value, so that two materials meet in a clean line."""
+    import bmesh
+    bm = bmesh.new()
+    lay = [bm.verts.layers.float.new(f"f{i}") for i in range(len(fields))]
+    vs = [bm.verts.new(c) for c in geo.co.tolist()]
+    for i, f in enumerate(fields):
+        for v, x in zip(vs, f):
+            v[lay[i]] = float(x)
+    for q in faces_of(geo):
+        bm.faces.new([vs[i] for i in q])
+    bmesh.ops.triangulate(bm, faces=bm.faces[:])
+    new = []
+    for e in bm.edges[:]:
+        a, b = (v[lay[k]] - at for v in e.verts)
+        if a * b < 0 and 0.06 < a / (a - b) < 0.94:
+            new.append(bmesh.utils.edge_split(e, e.verts[0], a / (a - b))[1])
+            new[-1][lay[k]] = at
+    bmesh.ops.connect_verts(bm, verts=new)
+    bmesh.ops.triangulate(bm, faces=bm.faces[:])
+    bm.verts.index_update()
+    g = from_faces([v.co[:] for v in bm.verts], [[v.index for v in f.verts] for f in bm.faces], "glove")
+    f = [np.array([v[l] for v in bm.verts]) for l in lay]
+    bm.free()
+    return g, f
+
+
+def soften(x, faces, it):
+    """Laplacian smoothing of a per-vertex value."""
+    e = neighbours(faces, len(x))
+    deg = np.bincount(e.ravel(), minlength=len(x))
+    for _ in range(it):
+        x = 0.5 * x + 0.5 * (np.bincount(e[:, 0], x[e[:, 1]], len(x)) + np.bincount(e[:, 1], x[e[:, 0]], len(x))) / np.maximum(deg, 1)
+    return x
+
+
+def tris_(g):
+    return np.array([(f[0], f[i], f[i + 1]) for f in faces_of(g) for i in range(1, len(f) - 1)])
+
+
+def ring(w, sec, mat, n=40):
+    """Closed band around a Wrap surface; sec lists (height, distance outwards) from one edge to the other, seen from outside."""
+    t = 2 * math.pi * np.arange(n) / n
+    A, F, R = np.array(w.axis), np.array(w.f), np.array(w.r)
+    co = [np.array(w.a) + (F * math.cos(a) + R * math.sin(a)) * (float(w.radius(a, np.clip(z, 0, w.len))) + d) + A * z for z, d in sec for a in t]
+    f = [[i * n + k, i * n + (k + 1) % n, (i + 1) * n + (k + 1) % n, (i + 1) * n + k] for i in range(len(sec) - 1) for k in range(n)]
+    g = from_faces(co, f, mat)
+    c = np.array([g.co[q].mean(0) for q in f])
+    nr = np.array([np.cross(g.co[q[1]] - g.co[q[0]], g.co[q[3]] - g.co[q[0]]) for q in f])
+    k = len(f) // 2
+    if np.dot(nr[k], c[k] - np.array(w.a) - A * np.dot(c[k] - np.array(w.a), A)) < 0:
+        g.flip()
+    return g
+
+
+FINGERS = ("index", "middle", "ring", "pinky")
+
+
+def fp_arms(h, sk, fac):
+    """What the player sees all the time: gloves with leather palms, seams and moulded knuckles, and sleeves that gather at a hemmed cuff."""
+    from fx import noise
+    N1, N2 = noise(256, 1.6, 31), noise(256, 2.2, 32)
+    tap = lambda a, u, v: a[(np.asarray(v) * 256).astype(int) % 256, (np.asarray(u) * 256).astype(int) % 256]
+    v = fac == "vesper"
+    guard = "guard_v" if v else "guard_h"
+    camo, web, cord, palm, cloth, col = ("camo_v", "web_v", "cord_v", "palm_v", "glove_v", "teal") if v else ("camo_h", "web_h", "cord_h", "palm_h", "glove_h", "rust")
+    jac, _ = clothes(h, camo)
+    for s in ("l", "r"):
+        o, e = h.j("hand_" + s), h.j("lowerarm_" + s)
+        L = np.linalg.norm(o - e)
+        A = (o - e) / L
+        y = h.j("middle_01_" + s) - o
+        y /= np.linalg.norm(y)
+        x = h.j("index_01_" + s) - h.j("pinky_01_" + s)
+        x -= y * x.dot(y)
+        x /= np.linalg.norm(x)
+        z = np.cross(x, y) * (-1 if s == "r" else 1)  # back of the hand
+        # ---- glove
+        t = (h.co - e) @ A / L
+        hm = h.w("hand_" + s, *[f"{f}_0{i}_{s}" for f in (*FINGERS, "thumb") for i in (1, 2, 3)])
+        g, _ = h.region((hm > 0.35) | ((h.w("lowerarm_" + s) > 0.2) & (t > 0.70)), cloth, 0.0026, 2)
+        hi = finer(g, 3)
+        n = vnormals(hi.co, tris_(hi))
+        t1, t3, tt = h.j("thumb_01_" + s), h.j("thumb_03_" + s), h.j("thumb_03_" + s, "tail")
+        ta = (tt - t1) / np.linalg.norm(tt - t1)
+        pad = h.j("index_02_" + s) - t3
+        pad = pad - ta * pad.dot(ta) - z * 0.35 * np.linalg.norm(pad)
+        pad /= np.linalg.norm(pad)
+        tw = ease(0.3, 0.8, sk.near(hi.co)[:, [i for i, b in enumerate(h.names) if b.startswith("thumb") and b.endswith(s)]].sum(1))
+        inner = soften((1 - tw) * (-(n @ z) - 0.10) + tw * (n @ pad - 0.05), faces_of(hi), 30)
+        caps = np.full(len(hi.co), -1.0)
+        for f in ("index", "thumb"):  # rubber tips that still work a touch screen
+            j, k = h.j(f"{f}_03_{s}"), h.j(f"{f}_03_{s}", "tail")
+            ax = (k - j) / np.linalg.norm(k - j)
+            caps = np.maximum(caps, np.minimum((hi.co - j) @ ax - 0.35 * np.linalg.norm(k - j), 0.030 - np.linalg.norm(hi.co - (j + k) / 2, axis=1)))
+        hi, (inner, caps) = split_at(hi, (inner, caps), 0)
+        hi, (inner, caps) = split_at(hi, (inner, caps), 1)
+        fs = np.array(faces_of(hi))
+        hi.fm[:] = np.where(caps[fs].mean(1) > 0, mat_id("rubber"), np.where(inner[fs].mean(1) > 0, mat_id(palm), mat_id(cloth)))
+        n = vnormals(hi.co, fs)
+        d = 0.0009 * np.exp(-(inner / 0.05) ** 2) * (caps < 0) + 0.0008 * (caps > 0) * ease(0, 0.0012, caps)  # seams
+        for f in FINGERS:  # the textile creases over every joint
+            for i in (2, 3):
+                j, k = h.j(f"{f}_0{i}_{s}"), h.j(f"{f}_0{i}_{s}", "tail")
+                ax = (k - j) / np.linalg.norm(k - j)
+                u = (hi.co - j) @ ax
+                near = np.linalg.norm(hi.co - j - np.outer(u, ax), axis=1) < 0.014
+                d += near * ease(0.0, 0.5, n @ z) * np.cos(u / 0.0038 * 2 * math.pi) * np.exp(-(u / (0.20 * np.linalg.norm(k - j))) ** 2) * 0.0008
+        hi.co = (hi.co + n * d[:, None]).astype(np.float32)
+        only = ["hand_" + s, "lowerarm_" + s, "index*", "middle*", "ring*", "pinky*", "thumb*"]
+        sk.add(decimate(finer(g, 1), 3400), "glove" + s, hi=hi, only=only)
+        # ---- moulded knuckles, finger plates and ribs on the back of the hand
+        frame = lambda g_, at, ax=y: (lambda a_, b_, c_: g_.map(lambda c: at + np.outer(c[:, 0], a_) + np.outer(c[:, 1], b_) + np.outer(c[:, 2], c_)))(*(lambda b_: (lambda c_: (np.cross(b_, c_), b_, c_))(z - b_ * z.dot(b_)))(ax / np.linalg.norm(ax)))
+        k = [h.j(f"{f}_01_{s}") for f in FINGERS]
+        domes = [frame(cyl(0.0098, 0.010, guard, seg=20, r2=0.0068, bevel=0.0028), q + z * 0.0105 - y * 0.002, h.j(f"{f}_02_{s}") - q) for f, q in zip(FINGERS, k)]
+        bars = [sweep([tuple(a + z * 0.0085 - y * 0.006), tuple(b + z * 0.0085 - y * 0.006)], circle(0.0052, 12), guard) for a, b in zip(k, k[1:])]
+        shell = solid_union([*domes, *bars], 0.0011, 3)
+        sk.add(decimate(shell, 760), "knuckle" + s, hi=shell, bones={"hand_" + s: 1})
+        for f in FINGERS:
+            for i, size in ((1, (0.0130, 0.0210, 0.0042)), (2, (0.0112, 0.0125, 0.0036))):
+                a, b = h.j(f"{f}_0{i}_{s}"), h.j(f"{f}_0{i + 1}_{s}")
+                sk.add(frame(box(size, guard, bevel=0.0016, seg=3, taper=(0.82, 0.86)), a * 0.42 + b * 0.58 + z * (0.0098 if i == 1 else 0.0090), b - a), f"fp{f}{i}{s}", bones={f"{f}_0{i}_{s}": 1})
+        bvh = BVHTree.FromPolygons(hi.co.tolist(), faces_of(hi))
+
+        def drape(g_, at, up):  # lay a flat piece on the curved back of the hand
+            p_ = at + np.outer(g_.co[:, 0], np.cross(y, z)) + np.outer(g_.co[:, 1], y)
+            top = np.array([(bvh.ray_cast(Vector(q + z * 0.05), Vector(-z), 0.1)[0] or Vector(q)) for q in p_])
+            return g_.map(lambda c: top + np.outer(c[:, 2] + up, z))
+        ribs = [drape(densify(box((0.040 - 0.004 * i, 0.0052, 0.0034), guard, bevel=0.0014, seg=2), 0.008), o + y * (0.040 + 0.0085 * i), 0.0034) for i in range(3)]
+        sk.add(merge([drape(densify(box((0.047, 0.032, 0.0026), cord, bevel=0.0009), 0.008), o + y * 0.0485, 0.0009), *ribs]), "back" + s, bones={"hand_" + s: 1})
+        # ---- strap with pull tab
+        w = Wrap([hi], o - A * 0.030, o + A * 0.018, 0.09, 40, 10, 2, front=tuple(z))
+        sk.add(ring(w, [(0.008, -0.001), (0.0085, 0.0034), (0.0110, 0.0046), (0.0330, 0.0046), (0.0355, 0.0034), (0.036, -0.001)], web), "strap" + s, only=["hand_" + s, "lowerarm_" + s])
+        side = 1 if x.dot(np.array(w.r)) > 0 else -1
+        tab = [w(densify(gear(0.036, 0.0205, 0.0026, cord, 0.0010, 1), 0.010), side * 42, 0.022, lift=0.0048), w(densify(gear(0.009, 0.0205, 0.0030, col, 0.0010, 1), 0.010), side * 78, 0.022, lift=0.0050)]
+        sk.add(merge(tab), "tab" + s, only=["hand_" + s, "lowerarm_" + s])
+        # ---- sleeve
+        end = L - 0.034
+        up = h.j("upperarm_" + s)
+        near = sk.near(jac.co)
+        aw = near[:, [i for i, b in enumerate(h.names) if b in ("upperarm_" + s, "lowerarm_" + s, "hand_" + s)]].sum(1)
+        f = [q for q in faces_of(jac) if (aw[q] > 0.72).all()]
+        used = np.unique(np.concatenate(f))
+        rm = np.zeros(len(jac.co), int)
+        rm[used] = np.arange(len(used))
+        sl = finer(cut_plane(from_faces(jac.co[used], [rm[q].tolist() for q in f], camo), e + A * (end - 0.004), A), 1)
+        q = sl.co - e
+        t = q @ A
+        rad = q - np.outer(t, A)
+        R = np.linalg.norm(rad, axis=1)
+        a1, a2 = z, np.cross(A, z)
+        phi = np.arctan2(rad @ a2, rad @ a1)
+        u = phi / (2 * math.pi)
+        fore = ease(-0.03, 0.03, t)
+        k = ease(end - 0.075, end - 0.004, t)  # gathered by the elastic cuff
+        goal = w.radius(np.arctan2(rad @ np.array(w.r), rad @ np.array(w.f)), 0.0) + 0.0075
+        new = R * (1 - k) + goal * k
+        crease = 0.5 + 0.5 * np.cos(2 * math.pi * (t / 0.040 + 0.42 * np.sin(phi + 0.7) + 1.8 * tap(N2, u, t * 2.1)))
+        new += fore * (1 - k) * (0.0085 * crease ** 2.2 * (0.25 + 1.1 * tap(N2, u + 0.3, t * 1.7)) + 0.005 * (tap(N2, u * 2, t * 3.3) - 0.5))
+        new += fore * ease(end - 0.13, end - 0.03, t) * (1 - ease(end - 0.02, end - 0.006, t)) * 0.0042 * np.abs(np.sin(6.5 * phi + 5 * tap(N1, u, t * 1.4))) ** 1.4
+        sl.co = (e + np.outer(t, A) + rad * (new / np.maximum(R, 1e-6))[:, None]).astype(np.float32)
+        ws = Wrap([sl], e + A * (end - 0.06), e + A * end, 0.14, 48, 12, 1, front=tuple(z))
+        arm = ["upperarm_" + s, "lowerarm_" + s]
+        sk.add(decimate(sl, 3200), "sleeve" + s, hi=sl, only=arm)
+        b0 = 0.060 - 0.036
+        sk.add(ring(ws, [(b0, -0.002), (b0 + 0.0006, 0.0022), (b0 + 0.0030, 0.0032), (0.0570, 0.0032), (0.0594, 0.0022), (0.0600, 0.0002), (0.0594, -0.0030), (0.0400, -0.0048)], cord, 48), "cuff" + s, only=arm)
+        sk.add(ws(densify(gear(0.046, 0.020, 0.0028, web, 0.0010, 1), 0.010), side * 30, 0.042, lift=0.0034), "tabc" + s, only=arm)
+
+
 def patches(h, sk, fac):
     for s in ("l", "r"):
         a, b = h.j("upperarm_" + s), h.j("lowerarm_" + s)
@@ -387,17 +588,7 @@ def build(fac, look=False, arms=False):
     camo = "camo_v" if fac == "vesper" else "camo_h"
     jac, tro = clothes(h, camo)
     if arms:
-        up = h.w("upperarm*", "lowerarm*")
-        near = sk.near(jac.co)
-        nm = h.names
-        aw = near[:, [i for i, n in enumerate(nm) if n.startswith(("upperarm", "lowerarm", "hand"))]].sum(1)
-        f = [x for x in faces_of(jac) if (aw[x] > 0.72).all()]
-        used = np.unique(np.concatenate(f))
-        rm = np.zeros(len(jac.co), int)
-        rm[used] = np.arange(len(used))
-        sl = from_faces(jac.co[used], [rm[x].tolist() for x in f], camo)
-        sk.add(decimate(sl, 5200), "sleeves", hi=sl, only=["upperarm*", "lowerarm*", "hand*"])
-        hands(h, sk, fac, 0, full=True)
+        fp_arms(h, sk, fac)
         patches(h, sk, fac)
     else:
         sk.add(decimate(jac, 2200), "jacket", hi=jac)

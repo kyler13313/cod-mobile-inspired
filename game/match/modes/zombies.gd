@@ -216,7 +216,7 @@ func uses(a: Actor) -> Array:
 				if u.perk in perks.get(a.id, []):
 					continue
 				e.cost = p.price
-				e.text = "%s  [%d]   %s" % [p.name, p.price, p.desc] if power else "%s needs power" % p.name
+				e.text = "%s  [%d]\n%s" % [p.name, p.price, p.desc] if power else "%s needs power" % p.name
 				if not power:
 					e.hold = 999.0
 			"box":
@@ -265,6 +265,7 @@ func use(a: Actor, key: String) -> void:
 		"door":
 			if not opened.has(u.id) and _pay(a, int(u.cost)):
 				opened[u.id] = true
+				m.map.open_gate(u.id)
 				for z: String in u.zones:
 					m.horde.open_zones[z] = true
 				m.cast(Match.Ev.FX, ["door", u.pos, [u.id], a.id])
@@ -316,7 +317,7 @@ func use(a: Actor, key: String) -> void:
 				m.say("egg_pylons")
 			elif egg == Egg.PURGE:
 				egg = Egg.BOSS
-				var z := m.horde.spawn("zero", m.map.snap(u.pos + Vector3(3, 0, 3)))
+				var z := m.horde.spawn("zero", m.map.snap(u.get("release", u.pos + Vector3(3, 0, 3))))
 				boss_id = z.id
 				m.say("egg_boss")
 	m.dirty()
@@ -448,6 +449,8 @@ func load_state(s: Dictionary) -> void:
 	round_n = s.n
 	money = s.money
 	opened = s.open
+	for id: String in opened:
+		m.map.open_gate(id)
 	power = s.power
 	perks = s.perks
 	bleeding = s.bleed

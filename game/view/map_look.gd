@@ -4,6 +4,14 @@ extends Node3D
 
 const LAYERS := 20
 const METAL := [4, 6]  # steel, treadplate
+## Small fires in oil drums and on scorched floor: x, y, a height above it, size
+const FIRES := {"coldharbor": [[-3.5, -4.85, 3.0, 0.9], [-15.3, -19.3, 3.0, 0.9]], "frostline": [[27.9, 12.7, 6.0, 1.0]], "sublevel9": [[27.0, 15.6, 2.0, 0.8]]}
+## Where steam comes out: x, y, z as in the level script, height of the plume, opacity
+const VENTS := {
+	"coldharbor": [[-10, 0.5, 0.02, 2.0, 0.34], [12, 2.5, 0.02, 1.7, 0.30], [-24, 3, 0.02, 2.2, 0.34], [24, 4, 0.02, 1.9, 0.30], [21, -12, 0.02, 2.1, 0.34], [3, -4.7, 0.02, 1.4, 0.24]],
+	"frostline": [[8.0, -9.0, 4.1, 2.4, 0.40], [8.6, -5.2, 4.1, 1.8, 0.34]],
+	"sublevel9": [[0, -6.7, 0.02, 1.7, 0.26], [21.4, 9.2, 0.02, 1.6, 0.26], [17.4, 7.2, 1.0, 1.1, 0.22], [9.6, 9.5, 7.3, 1.5, 0.28], [-9.6, 9.5, 7.3, 1.5, 0.28], [-2.6, 7.6, 0.05, 1.6, 0.24]],
+}
 
 var map: GameMap
 var quality := 1
@@ -79,18 +87,21 @@ func _build() -> void:
 			c.visibility_range_end_margin = 2.0
 	var thin := {"Decals": ["decal", {"atlas": load("res://assets/textures/decals.webp")}, -3], "Glass": ["glass", {"noise": shared.noise, "quality": quality}, 0], "Mesh": ["mesh", {}, -1]}
 	for k: String in thin:
+		var mat := _mat(thin[k][0], (thin[k][1] as Dictionary).merged({"gain": look.gain, "wet": wet, "moon": shared.get("moon", Vector3.ZERO), "moon_dir": shared.get("moon_dir", Vector3.UP)}))
+		mat.render_priority = thin[k][2]
+		if k == "Glass" and map.has_node("Panes"):
+			for p: MeshInstance3D in map.get_node("Panes").get_children():  # G: glass that can break, B: uprights of its frame
+				p.material_override = mat if p.name.begins_with("G") else vx
 		var n: MeshInstance3D = map.get_node_or_null(k)
 		if n:
-			n.material_override = _mat(thin[k][0], (thin[k][1] as Dictionary).merged({"gain": look.gain, "wet": wet}))
-			n.material_override.render_priority = thin[k][2]
+			n.material_override = mat
 			n.sorting_offset = -50.0 if k == "Decals" else 0.0
 	_sky(e)
 	_lamps(look.lamps, float(e.get("haze", 1.0)))
 	_reflections(look.reflect)
 	if e.has("water"):
-		_water(e.water)
-	if quality > 0 and (float(e.get("rain", 0)) > 0 or float(e.get("snowfall", 0)) > 0):
-		_weather(e)
+		_water(e.water, e.get("glitter", [0.9, 0.5, 0.2]))
+	_weather(e)
 	Settings.changed.connect(func(_k: String) -> void: _tune())
 	_tune()
 
@@ -211,7 +222,8 @@ func _reflections(rooms: Array) -> void:
 		var p := ReflectionProbe.new()
 		p.size = Vector3(r.size[0], r.size[2], r.size[1]) + Vector3.ONE * 0.4
 		p.position = Vector3(r.pos[0], r.pos[2], -r.pos[1])
-		p.origin_offset = Vector3.ZERO
+		var eye: Array = r.get("eye", [0, 0, 0])  # where the picture is taken, away from the middle when something stands there
+		p.origin_offset = Vector3(eye[0], eye[2], -eye[1])
 		p.box_projection = bool(r.inside)
 		p.interior = bool(r.inside)
 		p.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
@@ -224,7 +236,7 @@ func _reflections(rooms: Array) -> void:
 		add_child(p)
 
 
-func _water(w: Array) -> void:
+func _water(w: Array, g: Array) -> void:
 	var p := PlaneMesh.new()
 	p.size = Vector2(w[1] - w[0], w[3] - w[2])
 	p.subdivide_width = 12
@@ -234,28 +246,40 @@ func _water(w: Array) -> void:
 	mi.mesh = p
 	mi.position = Vector3((w[0] + w[1]) * 0.5, w[4], -(w[2] + w[3]) * 0.5)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.material_override = _mat("water", {"noise": load("res://assets/textures/noise.webp"), "glitter": Vector3(0.9, 0.5, 0.2)})
+	mi.material_override = _mat("water", {"noise": load("res://assets/textures/noise.webp"), "glitter": Vector3(g[0], g[1], g[2])})
 	add_child(mi)
 
 
+## Falling, hitting the ground, drifting along it, and the dust in every room: four kinds of the same shader.
 func _weather(e: Dictionary) -> void:
-	var snowing: float = e.get("snowfall", 0.0)
-	var n := int((500 if quality == 1 else 1100) * maxf(snowing, float(e.get("rain", 0.0))))
+	var snow: float = e.get("snowfall", 0.0)
+	var rain: float = e.get("rain", 0.0)
+	if snow > 0.0:
+		_flakes("Weather", 1, int([260, 500, 1100][quality] * snow), {"speed": 1.3, "alpha": 0.2, "tint": Color(0.85, 0.9, 0.97)})
+		if quality > 0:
+			_flakes("Drift", 3, [0, 16, 34][quality], {"speed": 0.34, "alpha": 0.34, "tint": Color(0.40, 0.49, 0.62), "box": Vector3(30, 12, 30)})
+	elif rain > 0.0:
+		_flakes("Weather", 0, int([260, 500, 1100][quality] * rain), {"speed": 15.0, "alpha": 0.16, "tint": Color(0.62, 0.70, 0.80)})
+		_flakes("Splashes", 2, int([70, 190, 420][quality] * rain), {"speed": 3.2, "alpha": 0.5, "tint": Color(0.50, 0.58, 0.68), "box": Vector3(15, 12, 15)})
+	if quality > 0:
+		_flakes("Motes", 4, [0, 90, 220][quality], {"speed": 0.035, "alpha": 0.16, "tint": Color(0.9, 0.84, 0.72), "box": Vector3(9, 5, 9)})
+
+
+func _flakes(title: String, kind: int, n: int, p: Dictionary) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	for i in n:
-		var p := Vector3(rng.randf(), rng.randf(), rng.randf())
+		var at := Vector3(rng.randf(), rng.randf(), rng.randf())
 		for uv: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
 			st.set_uv(uv)
-			st.add_vertex(p)
+			st.add_vertex(at)
 	var mi := MeshInstance3D.new()
-	mi.name = "Weather"
+	mi.name = title
 	mi.mesh = st.commit()
 	mi.custom_aabb = AABB(Vector3(-500, -500, -500), Vector3(1000, 1000, 1000))
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.material_override = _mat("rain", {"roof": map.look.roof, "area": map.look.roof_area, "flake": 1.0 if snowing > 0 else 0.0, "speed": 1.3 if snowing > 0 else 15.0, "alpha": 0.2 if snowing > 0 else 0.16,
-		"tint": Color(0.85, 0.9, 0.97) if snowing > 0 else Color(0.62, 0.70, 0.80)})
+	mi.material_override = _mat("rain", p.merged({"roof": map.look.roof, "area": map.look.roof_area, "flake": float(kind), "noise": load("res://assets/textures/noise.webp")}))
 	mi.material_override.render_priority = 4
 	add_child(mi)

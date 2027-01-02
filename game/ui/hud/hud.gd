@@ -18,6 +18,7 @@ var board := Board.new()
 var _wall := Control.new()  ## death card, countdown, subtitles
 var _board_box: PanelContainer
 var _pause: Control
+var _paper: Reader
 var _corner := Control.new()
 var _died := 0.0  ## seconds since the local player died
 var _by := {}
@@ -52,6 +53,7 @@ func _ready() -> void:
 	touch.status = status
 	touch.board_held.connect(show_board)
 	touch.pause_pressed.connect(toggle_pause)
+	touch.paper_wanted.connect(_read)
 	_wall.draw.connect(_draw_wall)
 	add_child(radar)
 	# pause and scoreboard in the corner nobody's thumb rests on
@@ -96,7 +98,10 @@ func _place() -> void:
 func _notification(what: int) -> void:
 	match what:
 		NOTIFICATION_WM_GO_BACK_REQUEST:
-			toggle_pause()
+			if _paper:
+				_paper.shut()
+			else:
+				toggle_pause()
 		NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED:
 			if is_inside_tree():
 				touch.release_all()
@@ -106,6 +111,8 @@ func _process(dt: float) -> void:
 	_tick += 1
 	var a := m.me()
 	_died = _died + dt if a and not a.alive() else 0.0
+	if _paper and _died > 0.0:
+		_paper.shut()
 	_sub_t -= dt
 	var live := a != null and a.alive()
 	radar.visible = live and m.phase != Match.Phase.OVER
@@ -132,6 +139,26 @@ func show_board(on: bool) -> void:
 		_board_box.size.y = 0
 
 
+## Solo matches wait while somebody reads; shared ones do not.
+func _read(doc: Dictionary) -> void:
+	if _paper or _pause or c.frozen:
+		return
+	touch.release_all()
+	c.frozen = true
+	show_board(false)
+	var new := Profile.found_paper(doc.id)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	get_tree().paused = Net.role == Net.Role.SOLO
+	_paper = Reader.create(doc, func() -> void:
+		_paper = null
+		c.frozen = m.phase == Match.Phase.OVER
+		get_tree().paused = false)
+	add_child(_paper)
+	Sfx.ui("paper")
+	if new:
+		feed.points(100, "paper")
+
+
 func toggle_pause() -> void:
 	if _pause:
 		_pause.queue_free()
@@ -156,6 +183,8 @@ func _on(ev: int, args: Array) -> void:
 	match ev:
 		Match.Ev.MARK:
 			reticle.mark(args[0], args[1])
+			if args.size() > 3:
+				tags.name_enemy(args[3])
 			Sfx.ui("mark_kill" if args[0] else ("mark_head" if args[1] else "mark"))
 		Match.Ev.HURT:
 			reticle.struck(args[0], args[1])
@@ -195,9 +224,11 @@ func _over(r: Dictionary) -> void:
 	touch.release_all()
 	touch.visible = false
 	c.frozen = true
+	if _paper:
+		_paper.shut()
 	if _pause:
 		toggle_pause()
-		c.frozen = true
+	c.frozen = true
 	show_board(false)
 	var v := Hud.verdict(r, m.local_id, m.me().team if m.me() else 0)
 	feed.banner(v[0], v[1], v[2])

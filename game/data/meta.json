@@ -9,7 +9,8 @@
  "pine":{"name":"Black Pine","level":6,"colors":["2c3626","12170f","56613f"],"scale":6.0,"kind":1},
  "frost":{"name":"Frostbite","level":8,"colors":["c9d3d8","7f8d96","eef3f5"],"scale":8.0,"kind":0},
  "ember":{"name":"Ember Line","level":12,"colors":["141516","e07a3f","2a2422"],"scale":9.0,"kind":2},
- "vesper":{"name":"Vesper","level":18,"colors":["0d1a24","2f6f8f","c7e2ee"],"scale":10.0,"kind":2,"metal":0.7}
+ "vesper":{"name":"Vesper","level":18,"colors":["0d1a24","2f6f8f","c7e2ee"],"scale":10.0,"kind":2,"metal":0.7},
+ "print":{"name":"Last Edition","level":0,"papers":18,"colors":["d9d2bd","2b2a28","8f2a20"],"scale":8.0,"kind":0}
 },
 "equipment": {
  "frag":{"name":"Frag Grenade","kind":"lethal","count":1,"fuse":3.2,"radius":6.5,"dmg":150},
@@ -23,7 +24,7 @@
  "snd":{"name":"Search & Destroy","short":"S&D","teams":2,"score":4,"time":105,"size":10,"respawn":-1,"desc":"One life per round. Plant the charge, or stop it."},
  "ffa":{"name":"Free-for-All","short":"FFA","teams":0,"score":25,"time":600,"size":8,"respawn":2.5,"desc":"Everyone is a target. First to twenty-five."},
  "gun":{"name":"Gun Game","short":"GUN","teams":0,"score":0,"time":600,"size":8,"respawn":2.0,"desc":"Each elimination hands you the next weapon. Finish the list."},
- "zombies":{"name":"Zombies","short":"ZM","teams":1,"score":0,"time":0,"size":4,"respawn":-1,"desc":"Hold out below ground. Open the facility. Find out what Halcyon buried."}
+ "zombies":{"name":"Zombies","short":"ZM","teams":1,"score":0,"time":0,"size":4,"respawn":-1,"desc":"Hold out below ground. Find what Halcyon buried."}
 },
 "maps": {
  "coldharbor":{"name":"Coldharbor","modes":["tdm","dom","snd","ffa","gun"],"place":"Container depot, 21:40, rain","desc":"A military port at blue hour. Hangar, container yard, operations block."},

@@ -257,6 +257,9 @@ func _walk(z: Zed, tgt: Actor, d: float, dt: float) -> void:
 		elif d < 6.0:
 			goal += Vector3(cos(z.slot), 0, sin(z.slot)) * 0.85
 		z.path = match_.map.path(z.pos, goal)
+		if z.via != Vector3.INF and (z.path.is_empty() or z.path[-1].distance_to(z.via) > 1.5):  # the detour ends at a closed door
+			z.via = Vector3.INF
+			z.repath = 0.0
 		z.path_i = 1
 	while z.path_i < z.path.size() and Vector2(z.path[z.path_i].x - z.pos.x, z.path[z.path_i].z - z.pos.z).length_squared() < 0.12:
 		z.path_i += 1

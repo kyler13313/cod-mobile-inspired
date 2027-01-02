@@ -5,7 +5,7 @@ extends Control
 const WHY := {
 	"kill": "ELIMINATION", "headshot": "HEADSHOT", "assist": "ASSIST", "streak3": "3 IN A ROW", "streak5": "5 IN A ROW", "streak8": "8 IN A ROW",
 	"capture": "POSITION TAKEN", "defend": "DEFENDED", "assault": "ASSAULT", "bomb_taken": "CHARGE PICKED UP", "plant": "CHARGE PLANTED", "defuse": "CHARGE DEFUSED",
-	"demoted": "SET BACK ONE WEAPON", "poor": "NOT ENOUGH POINTS", "perk": "AUGMENT ACTIVE",
+	"demoted": "SET BACK ONE WEAPON", "poor": "NOT ENOUGH POINTS", "perk": "AUGMENT ACTIVE", "paper": "PAPER FOUND",
 }
 ## line -> [headline, detail, tone]   tone: 0 neutral, 1 good, 2 bad, 3 copper
 const LINES := {

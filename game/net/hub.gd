@@ -14,13 +14,14 @@ var first := 27700
 var count := 2
 var secret := Crypto.new().generate_random_bytes(16).hex_encode()
 var people: Array[Dictionary] = []  ## {ws, ip, id, name, mode, since, hello, budget}
-var servers := {}  ## port -> {ws, cfg, people, idle}
+var servers := {}  ## port -> {ws, cfg, people (in it or expected), sent, seen (tickets), idle}
 var _tcp := TCPServer.new()
 var _t := 0.0
 var _children: Array[int] = []
 
 
 func _ready() -> void:
+	Engine.max_fps = 30
 	for a in OS.get_cmdline_user_args():
 		var v := a.get_slice("=", 1)
 		match a.get_slice("=", 0):
@@ -99,7 +100,7 @@ func _gone(p: Dictionary) -> void:
 	if p.server:
 		print("Match server %d went away, starting it again" % p.server)
 		servers.erase(p.server)
-		_launch.call_deferred(p.server)
+		get_tree().create_timer(2.0).timeout.connect(_launch.bind(p.server))
 
 
 func _hear(p: Dictionary, d: Dictionary) -> void:
@@ -109,13 +110,14 @@ func _hear(p: Dictionary, d: Dictionary) -> void:
 			return
 		p.hello = true
 		p.server = int(d.port)
-		servers[p.server] = {"ws": p.ws, "cfg": {}, "people": 0, "idle": true, "busy": 0}
+		servers[p.server] = {"ws": p.ws, "cfg": {}, "people": 0, "idle": true, "sent": 0, "seen": 0}
 		print("Match server %d is ready" % p.server)
 		return
 	if p.server:
 		if d.t == "state":
 			var s: Dictionary = servers[p.server]
 			s.people = int(d.people)
+			s.seen = int(d.seen)
 			s.idle = d.idle == true
 			if s.idle:
 				s.cfg = {}
@@ -142,7 +144,8 @@ func _hear(p: Dictionary, d: Dictionary) -> void:
 		"cancel":
 			p.mode = ""
 		"sync":
-			if d.get("profile") is Dictionary:
+			if d.get("profile") is Dictionary and Time.get_ticks_msec() > p.get("synced", 0) + 1000:
+				p.synced = Time.get_ticks_msec()
 				_sync(p, d.profile)
 
 
@@ -174,7 +177,7 @@ func _match() -> void:
 		# seats in matches that are already running
 		for port_: int in servers:
 			var s: Dictionary = servers[port_]
-			while q and not s.idle and s.cfg.get("mode") == mode and s.people + s.busy < int(s.cfg.size) - 1:
+			while q and not s.idle and s.cfg.get("mode") == mode and _taken(s) < int(s.cfg.size):
 				_send_to(q.pop_front(), port_)
 		if not q:
 			continue
@@ -191,21 +194,23 @@ func _match() -> void:
 					s.cfg = cfg
 					s.idle = false
 					s.people = 0
-					s.busy = 0
 					s.ws.send_text(JSON.stringify({"t": "host", "cfg": cfg}))
 					for i in mini(q.size(), size):
 						_send_to(q.pop_front(), port_)
 					break
 		for p: Dictionary in q:
-			_say(p, {"t": "wait", "n": q.size(), "people": _online()})
-	for port_: int in servers:
-		servers[port_].busy = maxi(servers[port_].busy - 1, 0) if randf() < 0.1 else servers[port_].busy
+			_say(p, {"t": "wait", "n": q.size(), "people": _online(), "full": not servers.values().any(func(s: Dictionary) -> bool: return s.idle)})
+
+
+## People in a match plus those on their way to it.
+func _taken(s: Dictionary) -> int:
+	return s.people + s.sent - s.seen
 
 
 func _send_to(p: Dictionary, port_: int) -> void:
 	var ticket := Crypto.new().generate_random_bytes(12).hex_encode()
 	servers[port_].ws.send_text(JSON.stringify({"t": "admit", "ticket": ticket}))
-	servers[port_].busy += 1
+	servers[port_].sent += 1
 	p.mode = ""
 	_say(p, {"t": "go", "ip": public, "port": port_, "ticket": ticket})
 	print("%s -> match server %d (%s)" % [p.name, port_, servers[port_].cfg.mode])

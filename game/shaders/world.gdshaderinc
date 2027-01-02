@@ -1,5 +1,5 @@
 // Level geometry. All surfaces share two texture arrays, so a whole chunk of map is one draw call.
-// Vertex data: COLOR.rgb tint, COLOR.a exposure to weather, CUSTOM0.x layer, CUSTOM0.y emission, CUSTOM0.z roughness offset.
+// Vertex data: COLOR.rgb tint, COLOR.a exposure to weather, CUSTOM0 layer, light page, emission and "kept clear of settled snow" in one number (tools/build_map.gd).
 // LIGHTMAPPED meshes read baked light from an atlas through UV2; small props carry it in their vertices instead.
 
 #include "lit.gdshaderinc"
@@ -24,20 +24,24 @@ varying vec3 v_light;
 varying vec3 v_ratio;
 #endif
 varying flat float layer;
+varying flat float bare;
 varying float glow;
 varying vec3 w_pos;
 varying vec3 w_nrm;
 
 void vertex() {
-	layer = floor(CUSTOM0.x * 255.0 + 0.5);
-	glow = CUSTOM0.y;
+	uint pack = uint(CUSTOM0.x);
+	layer = float(pack & 31u);
+	glow = float(pack >> 8u & 255u) / 255.0;
+	bare = float(pack >> 16u) / 255.0;
 	w_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	w_nrm = mat3(MODEL_MATRIX) * NORMAL;
 #ifdef LIGHTMAPPED
-	page = floor(CUSTOM0.w * 255.0 + 0.5);
+	page = float(pack >> 5u & 7u);
 #else
 	v_light = CUSTOM1.rgb;
-	v_ratio = CUSTOM2.xyz * 2.0;
+	uint towards = uint(CUSTOM2.x);
+	v_ratio = vec3(uvec3(towards & 255u, towards >> 8u & 255u, towards >> 16u)) / 63.5 - 2.0;
 #endif
 }
 
@@ -45,7 +49,7 @@ void fragment() {
 	vec3 uvw = vec3(UV, layer);
 	vec4 a = texture(surf_a, uvw);
 	vec4 s = texture(surf_n, uvw);
-	vec3 albedo = a.rgb * COLOR.rgb;
+	vec3 albedo = from_srgb(a.rgb) * COLOR.rgb;
 	float rough = s.b;
 	float cav = s.a;
 	float metallic = metal[int(layer)] * 0.6; // not pure metal: bare steel would vanish in rooms with little to reflect
@@ -66,7 +70,7 @@ void fragment() {
 		rough = clamp(rough + (m - 0.5) * 0.22, 0.05, 1.0);
 	}
 #ifdef SNOWY
-	float pile = smoothstep(0.55, 0.8, n_flat.y + (cav - 0.5) * 0.35 + (texture(noise, w_pos.xz * 0.23).r - 0.5) * 0.5) * out_ * snow;
+	float pile = smoothstep(0.55, 0.8, n_flat.y + (cav - 0.5) * 0.35 + (texture(noise, w_pos.xz * 0.23).r - 0.5) * 0.5) * out_ * snow * (1.0 - bare);
 	if (pile > 0.01) {
 		albedo = mix(albedo, vec3(0.80, 0.85, 0.92), pile);
 		rough = mix(rough, 0.72, pile);
@@ -117,7 +121,7 @@ void fragment() {
 #endif
 	light *= gain;
 	vec3 lit = bent(light, ratio, nw, n_flat) + moon * max(dot(nw, moon_dir), 0.0) * out_ * out_;
-	ALBEDO = albedo;
+	ALBEDO = shown(albedo);
 	METALLIC = metallic;
 	ROUGHNESS = rough;
 	AO = cav;
@@ -132,5 +136,5 @@ void fragment() {
 		vec3 from = light / max(dot(n_flat, l), 0.25) * smoothstep(0.25, 1.1, k);
 		glowing += highlight(nw, v, l, max(rough, 0.16), f0_of(albedo, metallic)) * from * cav;
 	}
-	EMISSION = glowing;
+	EMISSION = shown(glowing);
 }

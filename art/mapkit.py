@@ -210,14 +210,16 @@ class Map:
                 px, py = sx * (w / 2 - 0.04) + math.cos(math.radians(lf)) * k / 2, math.sin(math.radians(lf)) * k / 2
                 s.solid((k, 0.05, h - 0.05), (x + px * math.cos(a) - py * math.sin(a), y + px * math.sin(a) + py * math.cos(a), z + h / 2), rot + lf, surf="metal", show=False)
 
-    def window(s, x, y, z, rot, w, h, t=0.2, nx=2, nz=1, glass=True, dirt=0.5):
-        """Window in an opening; (x, y, z) is the bottom centre."""
+    def window(s, x, y, z, rot, w, h, t=0.2, nx=2, nz=1, glass=True, dirt=0.5, way=True):
+        """Window in an opening; (x, y, z) is the bottom centre. way: soldiers can break it and jump through. False where nothing lies behind."""
         import props
         s.add(props.window_frame(w, h, t, nx, nz).at((x, y, z), (0, 0, rot)), lit="vx")
         if glass:
             a = math.radians(rot)
             d = np.array([math.cos(a), math.sin(a)]) * (w / 2 - 0.05)
             s.pane((x - d[0], y - d[1]), (x + d[0], y + d[1]), z + 0.06, z + h - 0.06, dirt=dirt, solid=True)
+        if way:
+            s.mark("windows", [float(v) for v in (x, y, z, rot, w, h, t)] + [bool(glass)])
 
     def decal(s, name, pos, size, rot=0.0, n=(0, 0, 1), tint=(1, 1, 1), alpha=1.0, glow=0.0):
         """Flat marking from the decal atlas, facing n. rot turns it in its own plane."""
@@ -230,7 +232,7 @@ class Map:
     def post(s, x, y, rot, power=900, h=6.2, arm=1.5, color="sodium", z=0.0, **k):
         """Street lamp leaning along its local -Y."""
         import props
-        s.put(props.post_lamp(h, arm, "#ffb057" if color == "sodium" else "#dfeaff"), (x, y, z), rot)
+        s.put(props.post_lamp(h, arm, "#ffb057" if color == "sodium" else "#dfeaff" if color == "led" else "#ffe6c2"), (x, y, z), rot)
         px, py = s._spin(x, y, rot, 0, -arm)
         s.lamp((px, py, z + h - 0.02), color, power, "spot", angle=155, size=0.16, glow=1.5, cone=h - 0.3, **k)
 
@@ -272,9 +274,21 @@ class Map:
         raw = os.path.join(HERE, "out", s.name)
         os.makedirs(out, exist_ok=True)
         os.makedirs(raw, exist_ok=True)
+        if "--marks" in sys.argv:  # only spawns, uses or windows changed: keep everything that was baked
+            with open(f"{raw}/map.json") as f:
+                doc = json.load(f)
+            doc["marks"] = s.marks
+            with open(f"{raw}/map.json", "w") as f:
+                json.dump(doc, f, separators=(",", ":"), default=lambda o: o.tolist() if hasattr(o, "tolist") else float(o))
+            print(f"{s.name}: marks rewritten, {len(s.marks.get('windows', []))} windows", flush=True)
+            return
+        for o in list(bpy.data.objects):  # Blender starts with a cube, a lamp and a camera of its own: they would be baked into the level
+            bpy.data.objects.remove(o)
         load_means()
         chunks = {}
         for geo, lit, zone, dens in s.parts:
+            if lit == "vx" and zone != "far":
+                geo = fine(geo)
             c = (geo.co.min(0) + geo.co.max(0)) / 2
             cell = s.opt["cell"]
             k = (zone, int(c[0] // cell), int(c[1] // cell), lit)
@@ -297,24 +311,23 @@ class Map:
         decal = s.decal_object()
         glass, mesh = s.sheet_object(['glass'], 'glass'), s.sheet_object(['chain', 'grate'], 'mesh')
         lights = s.blender_lights()
-        world(s.opt["sky"], s.opt["sky_power"])
+        world(s.opt["sky"], s.opt.get("sky_bake", s.opt["sky_power"]))  # sky_bake: brighter than it looks, for light that bounces off moonlit snow
         if look:
             return obs, decal, glass, mesh
         res = 512 if draft else s.opt["res"]
-        spp = (20, 10, 8, 24) if draft else (64, 40, 16, 56)
+        spp = (20, 10, 8, 24) if draft else (40, 24, 10, 40)
         bk = Bake(s, obs, [o for o in (decal, glass, mesh) if o], res, spp, s.opt["pages"])
         bk.atlas()
-        light, direc = bk.pages()
+        again = "--props" in sys.argv  # only small parts changed: walls and floors keep the light they have
+        light, direc = (None, None) if again else bk.pages()
         bk.vertices()
         soup = np.concatenate([t for k in s.soup.values() for t in k])
         bvh = BVHTree.FromPolygons(soup.reshape(-1, 3).tolist(), np.arange(len(soup) * 3).reshape(-1, 3).tolist(), all_triangles=True)
         probes = bk.probe_grid(bvh)
         s.survey(bvh)
-        light = np.concatenate(light, 1)
-        direc = np.concatenate(direc, 1)
-        rng = s.opt["range"]
-        save_img(f"{out}/light.webp", np.sqrt(np.clip(light / rng, 0, 1)))
-        save_img(f"{out}/dir.webp", direc, lossless=False)
+        if not again:
+            save_img(f"{out}/light.webp", np.sqrt(np.clip(np.concatenate(light, 1) / s.opt["range"], 0, 1)))
+            save_img(f"{out}/dir.webp", np.concatenate(direc, 1), lossless=False)
         write(raw, s, obs, dict(decals=decal, glass=glass, mesh=mesh), probes)
         s.radar(f"{out}/radar.webp")
         print(f"{s.name}: done in {time.time() - t0:.0f}s", flush=True)
@@ -486,6 +499,78 @@ def strip(a, b, h, mat, tint=1.0):
     return _emit(bm, mat, tint=tint)
 
 
+def fine(g, size=2.0):
+    """Cuts long four-sided faces into pieces: light that is stored in corners can only change where there is a corner."""
+    st = np.concatenate([[0], np.cumsum(g.fs)[:-1]])
+    nxt = np.arange(1, len(g.li) + 1)
+    nxt[st + g.fs - 1] = st
+    _, ei = np.unique(np.sort(np.stack([g.li, g.li[nxt]], 1), 1), axis=0, return_inverse=True)  # the edge that starts at each loop
+    ei = ei.ravel()
+    n = np.ones(ei.max() + 1, int)
+    n[ei] = np.ceil((np.linalg.norm(g.co[g.li] - g.co[g.li[nxt]], axis=1) - 0.05) / size).clip(1)
+    q = st[g.fs == 4]
+    while True:  # opposite sides of a face get the same number of pieces, all the way round
+        was = n.copy()
+        for a, b in ((q, q + 2), (q + 1, q + 3)):
+            m = np.maximum(n[ei[a]], n[ei[b]])
+            np.maximum.at(n, ei[a], m)
+            np.maximum.at(n, ei[b], m)
+        if (n == was).all():
+            break
+    todo = np.maximum.reduceat(n[ei], st) > 1
+    if not todo.any():
+        return g
+    co, at = list(g.co), {}
+
+    def point(l, k):
+        """Vertex k / n along the edge that starts at loop l, shared with the face on the other side."""
+        a, b, m = int(g.li[l]), int(g.li[nxt[l]]), int(n[ei[l]])
+        if k in (0, m):
+            return b if k else a
+        key = (a, b, k) if a < b else (b, a, m - k)
+        if key not in at:
+            at[key] = len(co)
+            co.append(g.co[key[0]] + (g.co[key[1]] - g.co[key[0]]) * (key[2] / m))
+        return at[key]
+
+    keep = ~np.repeat(todo, g.fs)
+    li, uv, lc, fs, fm = [g.li[keep]], [g.uv[keep]], [g.lc[keep]], [g.fs[~todo]], [g.fm[~todo]]
+    for f in np.flatnonzero(todo):
+        a, c = int(st[f]), int(g.fs[f])
+        if c != 4:  # only gets the extra corners of its neighbours
+            L = [(l, k) for l in range(a, a + c) for k in range(n[ei[l]])]
+            t = np.array([k / n[ei[l]] for l, k in L])[:, None]
+            l = np.array([l for l, _ in L])
+            li.append([point(*x) for x in L])
+            uv.append(g.uv[l] * (1 - t) + g.uv[nxt[l]] * t)
+            lc.append(g.lc[l] * (1 - t) + g.lc[nxt[l]] * t)
+            fs.append([len(L)])
+            fm.append([g.fm[f]])
+            continue
+        nu, nv = int(n[ei[a]]), int(n[ei[a + 1]])
+        id_ = np.empty((nu + 1, nv + 1), int)
+        u, v = np.meshgrid(np.arange(nu + 1) / nu, np.arange(nv + 1) / nv, indexing="ij")
+        w = np.stack([(1 - u) * (1 - v), u * (1 - v), u * v, (1 - u) * v], 2)
+        P = w @ g.co[g.li[a:a + 4]]
+        for i in range(nu + 1):
+            for j in range(nv + 1):
+                if j in (0, nv):
+                    id_[i, j] = point(a, i) if j == 0 else point(a + 2, nu - i)
+                elif i in (0, nu):
+                    id_[i, j] = point(a + 3, nv - j) if i == 0 else point(a + 1, j)
+                else:
+                    id_[i, j] = len(co)
+                    co.append(P[i, j])
+        cell = lambda x: np.stack([x[:-1, :-1], x[1:, :-1], x[1:, 1:], x[:-1, 1:]], 2).reshape(nu * nv * 4, *x.shape[2:])
+        li.append(cell(id_))
+        uv.append(cell(w @ g.uv[a:a + 4]))
+        lc.append(cell(w @ g.lc[a:a + 4]))
+        fs.append([4] * (nu * nv))
+        fm.append([g.fm[f]] * (nu * nv))
+    join = lambda x, like: np.concatenate(x).astype(like.dtype)
+    return Geo(np.array(co, np.float32), join(li, g.li), join(fs, g.fs), join(uv, g.uv), join(fm, g.fm), join(lc, g.lc))
+
+
 def tris_of(g):
     """Geo -> (n, 3, 3) triangle soup (fan triangulation; faces are convex)."""
     out = []
@@ -524,6 +609,7 @@ def add_attributes(ob, g, dens):
     me.attributes.new("dens", "FLOAT", "FACE").data.foreach_set("value", dens.astype(np.float32))
     me.attributes.new("layer", "INT", "FACE").data.foreach_set("value", layer)
     me.attributes.new("glow", "FLOAT", "FACE").data.foreach_set("value", emi)
+    me.attributes.new("bare", "FLOAT", "FACE").data.foreach_set("value", np.array([1.0 if n.startswith("snow") else float(o.get("bare", 0)) for n, o in zip(names, opts)], np.float32))
     t = me.attributes.new("tint", "FLOAT_COLOR", "CORNER")
     t.data.foreach_set("color", np.concatenate([g.lc, np.ones((len(g.lc), 1), np.float32)], 1).astype(np.float32).ravel())
 
@@ -822,7 +908,8 @@ class Bake:
             ln = np.linalg.norm(r, axis=1, keepdims=True)
             r = to_godot(r * np.minimum(1, 1.6 / np.maximum(ln, 1e-6))).astype(np.float32)
             for c, a, b in parts:
-                s.m.vlight[c.name] = (E[a:b, 0].astype(np.float32), r[a:b], np.clip(wet[a:b, 0], 0, 1))
+                open_ = np.ones(b - a, np.float32) if c.name.startswith("far") else np.clip(wet[a:b, 0], 0, 1)
+                s.m.vlight[c.name] = (E[a:b, 0].astype(np.float32), r[a:b], open_)
             print(f"  {len(parts)} prop chunks, {len(E)} corners lit in {time.time() - t0:.0f}s", flush=True)
 
     def probe_grid(s, bvh):
@@ -1096,7 +1183,7 @@ def mesh_record(B, ob, m):
     light = m.vlight.get(ob.name)
     expo = light[2] if light else np.ones(L, np.float32)
     col = np.concatenate([np.clip(tint, 0, 1), expo[:, None]], 1)
-    c0 = np.stack([layer, np.clip(np.sqrt(np.maximum(glow, 0) / 40.0) * 255, 0, 255), np.zeros(L), np.full(L, ob["page"] if lm else 0)], 1)
+    c0 = np.stack([layer, np.clip(np.sqrt(np.maximum(glow, 0) / 40.0) * 255, 0, 255), attr("bare", 1, len(st))[face] * 255, np.full(L, ob["page"] if lm else 0)], 1)
     if "_alpha" in ob:
         al = np.array(ob["_alpha"], np.float32).reshape(-1, 2)
         c0[:, 2] = al[:, 0] * 255

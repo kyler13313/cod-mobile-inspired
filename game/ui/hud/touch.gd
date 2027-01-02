@@ -5,23 +5,25 @@ extends Control
 
 signal board_held(down: bool)
 signal pause_pressed
+signal paper_wanted(doc: Dictionary)
 
 ## id: [icon, side (-1 left, 1 right), x, y from that bottom corner, radius]
 const BASE := {
-	"stick": ["", -1, 196, 196, 92], "fire": ["fire", 1, 176, 214, 60], "fire_l": ["fire", -1, 104, 404, 40], "ads": ["ads", 1, 66, 332, 41],
-	"jump": ["jump", 1, 62, 208, 38], "crouch": ["crouch", 1, 92, 98, 38], "prone": ["prone", 1, 184, 82, 32], "reload": ["reload", 1, 282, 132, 35],
-	"melee": ["melee", 1, 306, 226, 31], "lethal": ["frag", 1, 276, 316, 34], "tactical": ["flash", 1, 178, 346, 32],
+	"stick": ["", -1, 196, 196, 92], "fire": ["fire", 1, 190, 214, 60], "fire_l": ["fire", -1, 104, 404, 40], "ads": ["ads", 1, 66, 332, 41],
+	"jump": ["jump", 1, 70, 210, 52], "crouch": ["crouch", 1, 92, 98, 38], "prone": ["prone", 1, 184, 82, 32], "reload": ["reload", 1, 288, 128, 35],
+	"melee": ["melee", 1, 312, 226, 31], "lethal": ["frag", 1, 276, 316, 34], "tactical": ["flash", 1, 178, 346, 32],
 	"lean_l": ["lean_l", -1, 212, 404, 28], "lean_r": ["lean_r", -1, 284, 404, 28], "inspect": ["inspect", 1, 372, 92, 24], "use": ["hand", 1, 410, 300, 46],
 }
 const PRESETS := [
 	["Standard", {}],
-	["Claw", {"fire": ["fire", 1, 150, 196, 54], "fire_l": ["fire", -1, 120, 560, 50], "ads": ["ads", 1, 120, 560, 46], "jump": ["jump", 1, 52, 300, 38], "reload": ["reload", 1, 236, 560, 34], "lethal": ["frag", 1, 262, 250, 34], "tactical": ["flash", 1, 262, 168, 32], "melee": ["melee", 1, 52, 394, 30], "prone": ["prone", 1, 178, 72, 30], "lean_l": ["lean_l", -1, 244, 560, 28], "lean_r": ["lean_r", -1, 314, 560, 28]}],
-	["Compact", {"stick": ["", -1, 158, 158, 78], "fire": ["fire", 1, 136, 176, 52], "ads": ["ads", 1, 52, 272, 36], "jump": ["jump", 1, 46, 176, 33], "crouch": ["crouch", 1, 66, 82, 33], "prone": ["prone", 1, 146, 62, 27], "reload": ["reload", 1, 228, 100, 30], "melee": ["melee", 1, 244, 178, 27], "lethal": ["frag", 1, 222, 254, 30], "tactical": ["flash", 1, 138, 284, 28], "fire_l": ["fire", -1, 88, 330, 35], "lean_l": ["lean_l", -1, 180, 326, 25], "lean_r": ["lean_r", -1, 244, 326, 25], "use": ["hand", 1, 330, 250, 42], "inspect": ["inspect", 1, 302, 66, 21]}],
+	["Claw", {"fire": ["fire", 1, 150, 196, 54], "fire_l": ["fire", -1, 120, 560, 50], "ads": ["ads", 1, 120, 560, 46], "jump": ["jump", 1, 58, 298, 46], "reload": ["reload", 1, 236, 560, 34], "lethal": ["frag", 1, 262, 250, 34], "tactical": ["flash", 1, 262, 168, 32], "melee": ["melee", 1, 52, 394, 30], "prone": ["prone", 1, 178, 72, 30], "lean_l": ["lean_l", -1, 244, 560, 28], "lean_r": ["lean_r", -1, 314, 560, 28]}],
+	["Compact", {"stick": ["", -1, 158, 158, 78], "fire": ["fire", 1, 154, 176, 52], "ads": ["ads", 1, 52, 276, 36], "jump": ["jump", 1, 54, 180, 42], "crouch": ["crouch", 1, 66, 82, 33], "prone": ["prone", 1, 146, 62, 27], "reload": ["reload", 1, 228, 100, 30], "melee": ["melee", 1, 250, 178, 27], "lethal": ["frag", 1, 222, 254, 30], "tactical": ["flash", 1, 138, 284, 28], "fire_l": ["fire", -1, 88, 330, 35], "lean_l": ["lean_l", -1, 180, 326, 25], "lean_r": ["lean_r", -1, 244, 326, 25], "use": ["hand", 1, 330, 250, 42], "inspect": ["inspect", 1, 302, 66, 21]}],
 ]
 
 var m: Match
 var c: Controls
 var status: Status
+var stage: Stage
 var editing := false
 var picked := ""
 var margin := Vector4(18, 10, 18, 10)
@@ -33,6 +35,8 @@ var _origin := Vector2.ZERO
 var _use := {}
 var _held := 0.0  ## how long the offered action has been held
 var _hit_slop := 1.18
+var _window := false  ## a jump would go through a window now
+var _pop := 1.0  ## seconds since the jump button went down
 
 
 static func build(preset: int, custom: Dictionary, scale_ := 1.0, mirrored := false) -> Dictionary:
@@ -85,6 +89,12 @@ func _process(dt: float) -> void:
 	var a := m.me()
 	var was: String = _use.get("key", "")
 	_use = m.mode.best_use(a) if a and a.alive() and a.move != Actor.Move.DOWNED and m.phase == Match.Phase.LIVE else {}
+	if stage and a and a.alive():  # a door nearby gives way only to somebody who looks straight at the paper
+		var d := stage.papers.near(stage.view.cam.global_position, -stage.view.cam.global_basis.z, not _use.is_empty())
+		if d:
+			_use = {"key": "paper", "text": "READ", "hold": 0.0, "paper": d}
+	_pop += dt
+	_window = a != null and a.alive() and a.is_on_floor() and not a.window_way(Actor.VAULT_REACH).is_empty()
 	_held = _held + dt if c.using and was and was == _use.get("key", "") else 0.0
 	if _use.is_empty():
 		c.using = false
@@ -203,8 +213,11 @@ func _press(id: String, on: bool) -> void:
 			else:
 				c.ads = on
 		"jump":
+			c.press(Cmd.JUMP, on)  # held on to, it also pulls up on ledges met in the air
 			if on:
-				c.tap(Cmd.JUMP)
+				_pop = 0.0
+				if Settings.v.haptics:
+					Input.vibrate_handheld(14, 0.4)
 		"crouch":
 			if Settings.v.crouch_toggle:
 				if on:
@@ -233,7 +246,12 @@ func _press(id: String, on: bool) -> void:
 				c.tap(Cmd.INSPECT)
 		"lean_l": c.press(Cmd.LEAN_L, on)
 		"lean_r": c.press(Cmd.LEAN_R, on)
-		"use": c.using = on
+		"use":
+			if _use.has("paper"):
+				if on:
+					paper_wanted.emit(_use.paper)
+			else:
+				c.using = on
 
 
 func release_all() -> void:
@@ -275,13 +293,13 @@ func _key(k: int, on: bool) -> void:
 			c.move = v.limit_length(1.0)
 		KEY_Q: c.press(Cmd.LEAN_L, on)
 		KEY_E: c.press(Cmd.LEAN_R, on)
-		KEY_F: c.using = on
+		KEY_F: _press("use", on)
+		KEY_SPACE: c.press(Cmd.JUMP, on)
 		KEY_TAB: board_held.emit(on)
 		_:
 			if not on:
 				return
 			match k:
-				KEY_SPACE: c.tap(Cmd.JUMP)
 				KEY_SHIFT: c.sprint()
 				KEY_C, KEY_CTRL: c.crouch()
 				KEY_Z: c.prone()
@@ -321,6 +339,14 @@ func _draw() -> void:
 		var hot := id in ["fire", "fire_l"]
 		draw_circle(p, r, Color(Kit.COPPER if on else Kit.INK, (0.55 if on else 0.34) * fade))
 		draw_arc(p, r, 0, TAU, 44, Color(Kit.COPPER if hot or on or id == picked else Kit.BONE, (0.95 if on or id == picked else 0.55) * fade), 2.4, true)
+		if id == "jump" and not editing:
+			if _pop < 0.28:  # the press answers at once, whatever the soldier is doing
+				draw_arc(p, r * (1.0 + _pop * 1.6), 0, TAU, 44, Color(Kit.COPPER, (1.0 - _pop / 0.28) * fade), 4.0, true)
+			if _window:
+				var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.009)
+				draw_circle(p, r, Color(Kit.COPPER, (0.22 + 0.16 * beat) * fade))
+				draw_arc(p, r + 5.0 + 3.0 * beat, 0, TAU, 44, Color(Kit.COPPER, (0.6 + 0.4 * beat) * fade), 3.0, true)
+				Kit.write(self, Kit.spaced(Kit.head, 2), p + Vector2(0, r + 23), "VAULT", 16, Kit.BONE, 1)
 		if hot:
 			draw_arc(p, r * 0.80, 0.35, PI - 0.35, 24, Color(Kit.COPPER, 0.5 * fade), 1.6, true)
 		var ic: String = b[0]
@@ -328,6 +354,7 @@ func _draw() -> void:
 			match id:
 				"lethal": ic = a.loadout.get("lethal", "frag")
 				"tactical": ic = a.loadout.get("tactical", "flash")
+				"jump": ic = "vault" if _window else "jump"
 				"crouch":
 					if c.run:
 						ic = "slide"
@@ -367,9 +394,14 @@ func _stick_art(p: Vector2, r: float, fade: float) -> void:
 func _prompt(x: float, y: float) -> void:
 	if _use.is_empty() or m == null:
 		return
-	var s: String = _use.text
-	var w := Kit.head.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x + 32
+	var s: PackedStringArray = _use.text.split("\n")  # a second line explains the offer
+	var w := Kit.head.get_string_size(s[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x + 32
+	if s.size() > 1:
+		w = maxf(w, Kit.body.get_string_size(s[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 32)
+		y -= 22
 	x = clampf(x, w * 0.5 + 12, size.x - w * 0.5 - 12)
-	draw_rect(Rect2(x - w * 0.5, y - 24, w, 34), Color(Kit.INK, 0.78))
-	draw_rect(Rect2(x - w * 0.5, y + 7, w * clampf(_held / maxf(float(_use.hold), 0.01), 0.0, 1.0), 3), Kit.COPPER)
-	Kit.write(self, Kit.head, Vector2(x, y), s, 21, Kit.BONE, 1)
+	draw_rect(Rect2(x - w * 0.5, y - 24, w, 12 + 22 * s.size()), Color(Kit.INK, 0.78))
+	draw_rect(Rect2(x - w * 0.5, y - 15 + 22 * s.size(), w * clampf(_held / maxf(float(_use.hold), 0.01), 0.0, 1.0), 3), Kit.COPPER)
+	Kit.write(self, Kit.head, Vector2(x, y), s[0], 21, Kit.BONE, 1)
+	if s.size() > 1:
+		Kit.write(self, Kit.body, Vector2(x, y + 21), s[1], 17, Color(Kit.BONE, 0.8), 1)

@@ -11,6 +11,8 @@ var look: MapLook
 var fx: Fx
 var view: PlayerView
 var objects: Objects
+var panes := Panes.new()
+var papers := Papers.new()
 var bodies: Dictionary[int, BodyView] = {}
 var infected: Dictionary[int, ZedView] = {}
 var shells := {}  ## projectile id -> [node, flight]
@@ -19,6 +21,10 @@ var _frame := 0
 var _phase := 0.0  ## how far the player's reload was last frame
 var _cycled := true
 var _beat := 0.0
+var _hot := 0.0  ## how hot the player's barrel is, 0..1
+var _since := 9.0  ## seconds since the player's last shot
+var _wisp := 0.0
+var _trail := 0.0
 
 
 static func create(match_: Match, controls: Controls) -> Stage:
@@ -36,6 +42,19 @@ func _ready() -> void:
 	fx = Fx.new()
 	add_child(fx)
 	fx.setup(m.map.field, q)
+	for v: Array in MapLook.VENTS.get(m.cfg.map, []):
+		fx.vents.append([Vector3(v[0], v[2], -v[1]), v[3], v[4], randf() * 2.0])
+	get_tree().create_timer(0.5).timeout.connect(func() -> void:  # once the floor can be felt
+		if is_instance_valid(fx):
+			for f: Array in MapLook.FIRES.get(m.cfg.map, []):
+				fx.fire(Vector3(f[0], f[2], -f[1]), f[3]))
+	for l: Dictionary in m.map.look.lamps:
+		if float(l.flicker) == 1.0:
+			fx.broken.append(Vector3(l.pos[0], l.pos[1], l.pos[2]))
+	add_child(panes)
+	panes.setup(m.map, fx)
+	add_child(papers)
+	papers.setup(m.cfg.map, m.map.field)
 	view = PlayerView.new()
 	add_child(view)
 	view.setup(m, c, m.map.field)
@@ -112,6 +131,7 @@ func _process(dt: float) -> void:
 	if m.horde:
 		_infected(dt, f, eye)
 	_fly(dt)
+	_air(dt, eye)
 	if me and me.alive():
 		_hands(me)
 		if me.hp < 36.0:
@@ -125,6 +145,8 @@ func _infected(dt: float, f: float, eye: Vector3) -> void:
 	for id: int in m.horde.zeds:
 		if not infected.has(id):
 			infected[id] = ZedView.create(self, m.horde.zeds[id])
+			if m.horde.zeds[id].state == Horde.S.RISE and m.horde.zeds[id].pos.distance_to(eye) < 40.0:
+				_unearth(m.horde.zeds[id].pos)
 	for id: int in infected.keys():
 		var v := infected[id]
 		if v.finished:
@@ -140,6 +162,45 @@ func _infected(dt: float, f: float, eye: Vector3) -> void:
 		if (_frame + id) % every == 0:
 			v.update(v.wait, f, m.map.field)
 			v.wait = 0.0
+
+
+## The ground opens: clods, dust, and what was under it follows.
+func _unearth(at: Vector3) -> void:
+	var kind := surface(at)
+	if kind in ["metal", "wood"]:
+		kind = "concrete"
+	for i in 3:
+		get_tree().create_timer(0.15 + 0.4 * i).timeout.connect(func() -> void:
+			if is_instance_valid(fx):
+				var p := at + Vector3(randf_range(-0.35, 0.35), 0.03, randf_range(-0.35, 0.35))
+				var s: Array = Fx.STUFF[kind]
+				fx.spawn(Fx.JET, p, Vector3.UP, [0.6, 1.7], 1.0, Color(fx._lit(p + Vector3.UP) * (s[0] as Color), 0.85))
+				fx.chips(p, Vector3.UP, kind, 3 + 4 * fx.quality, 3.4, 0.034))
+
+
+## What moving bodies do to the air and the ground: a smoking barrel, dust behind a slide, breath in the cold.
+func _air(dt: float, eye: Vector3) -> void:
+	_since += dt
+	_hot = maxf(_hot - dt * 0.22, 0.0)
+	_wisp -= dt
+	if _hot > 0.30 and _since > 0.14 and _wisp < 0.0 and not c.scoped and m.me() and m.me().alive():
+		_wisp = 0.05
+		fx.barrel(view.vm.muzzle(view.cam), _hot)
+	_trail -= dt
+	if _trail > 0.0:
+		return
+	_trail = 0.07 if fx.quality > 0 else 0.13
+	var cold: bool = float(m.map.look.env.get("snowfall", 0.0)) > 0.0
+	for id: int in m.actors:
+		var a := m.actors[id]
+		if not a.alive() or a.global_position.distance_squared_to(eye) > 900.0:
+			continue
+		if a.move in [Actor.Move.SLIDE, Actor.Move.ROLL]:
+			fx.scuff(a.global_position, surface(a.global_position), 0.35, a.velocity * 0.4)
+		elif cold and a.global_position.distance_squared_to(eye) < 260.0:
+			var hard := a.move in [Actor.Move.SPRINT, Actor.Move.TAC]
+			if fmod(Time.get_ticks_msec() * 0.001 + id * 0.77, 1.3 if hard else 3.1) < _trail:
+				fx.breath(a.eye_pos() + a.aim_dir() * (0.42 if id == m.local_id else 0.16) - Vector3(0, 0.13, 0), a.aim_dir())
 
 
 ## Sounds of the player's own weapon handling, in step with the animation.
@@ -200,6 +261,10 @@ func _on(ev: int, args: Array) -> void:
 			var v: int = args[0]
 			if bodies.has(v):
 				bodies[v].die(args[4] if args.size() > 4 and args[4] is Vector3 else Vector3.ZERO, args[3])
+				var b := bodies[v]
+				get_tree().create_timer(1.3).timeout.connect(func() -> void:
+					if is_instance_valid(b) and is_instance_valid(fx) and b.dead:
+						fx.pool(b.global_position))
 				Sfx.at("death", m.actors[v].global_position, -3.0, 4.0, 30.0)
 			if v == m.local_id:
 				view.killer = args[1]
@@ -226,7 +291,7 @@ func _on(ev: int, args: Array) -> void:
 			if a:
 				Sfx.at("knife_hit" if args[1] else "swing", a.eye_pos(), 0.0, 4.0, 18.0)
 				if args[1]:
-					fx.blood(a.eye_pos() + a.aim_dir() * 1.1, -a.aim_dir())
+					fx.blood(a.eye_pos() + a.aim_dir() * 1.1, -a.aim_dir(), a.aim_dir(), 1.25)
 		Match.Ev.PROJ:
 			_launch(args)
 		Match.Ev.BOOM:
@@ -250,10 +315,24 @@ func _on(ev: int, args: Array) -> void:
 				infected[args[0]].act(args[1])
 				if args[1] == "slam":
 					var p := infected[args[0]].global_position
-					fx.impact(p, Vector3.UP, "dirt")
+					var ground := surface(p)
+					for i in 10:
+						var d := Vector3(cos(i * TAU / 10.0), 0.12, sin(i * TAU / 10.0))
+						fx.spawn(Fx.SMOKE, p + d * 0.7, d * randf_range(5.0, 8.0), [0.5, 2.3], randf_range(0.9, 1.5), Color(fx._lit(p + Vector3.UP) * Color(0.8, 0.75, 0.68), 0.7), 0.0, 3.0, 0.0, randf_range(-0.3, 0.3))
+					fx.spawn(Fx.RING, p + Vector3(0, 0.06, 0), Vector3.UP, [0.8, 8.0], 0.35, Color(fx._lit(p + Vector3.UP) * 1.2, 0.4))
+					fx.spawn(Fx.JET, p, Vector3.UP, [1.0, 2.6], 1.0, Color(fx._lit(p + Vector3.UP) * Color(0.8, 0.75, 0.68), 0.8))
+					fx.chips(p + Vector3(0, 0.05, 0), Vector3.UP, ground, 6 + 8 * fx.quality, 4.5, 0.04)
 					_jolt(p, 14.0, 0.8)
 		Match.Ev.FX:
 			_effect(args)
+		Match.Ev.GLASS:
+			panes.hit(args[0], args[1], args[2], args[3])
+			if args[2] != Vector3.ZERO:
+				if args[3] > 0.0:
+					Sfx.at("hit_glass", args[1], 0.0, 5.0, 40.0)
+				else:
+					Sfx.at("shatter", args[1], 2.0, 8.0, 70.0)
+					_jolt(args[1], 3.0, 0.3)
 
 
 func _shot(args: Array) -> void:
@@ -271,6 +350,9 @@ func _shot(args: Array) -> void:
 	var dir := a.aim_dir()
 	var n: String = "fire_silent" if silent else "fire_" + w.sound
 	if mine:
+		_since = 0.0
+		if not silent:
+			_hot = minf(_hot + {"pistol": 0.07, "shotgun": 0.22, "sniper": 0.5, "launcher": 0.8}.get(w.class, 0.05), 1.0)
 		from = view.vm.muzzle(view.cam)
 		if not c.scoped:
 			fx.muzzle(from, dir, w, silent, true)
@@ -288,12 +370,17 @@ func _shot(args: Array) -> void:
 		var d := from.distance_to(Sfx.ear)
 		if d < 60.0:
 			fx.muzzle(from, dir, w, silent, false)
+			if d < 14.0 and w.fire in ["auto", "semi", "pump"] and w.style not in ["revolver", "launcher", "cell"]:
+				fx.casing(from - dir * 0.45, dir.cross(Vector3.UP), w.fire == "pump")
 		if silent:
 			Sfx.at(n, from, -4.0, 4.0, 30.0)
 		elif d > 48.0 and Sfx.has("fire_far"):
 			Sfx.at("fire_far", from, 0.0, 22.0, 170.0, 1.0, false)
 		else:
 			Sfx.at(n, from, 0.0, LOUD.get(w.class, 12.0), 120.0)
+	if w.class == "launcher":  # what leaves the tube at the back
+		for i in 5:
+			fx.spawn(Fx.SMOKE, from - dir * 1.1, -dir * randf_range(2.0, 7.0) + Fx._rand() * 0.6, [0.3, 2.0], randf_range(0.9, 1.6), Color(fx._lit(from), 0.5), -0.1, 2.4, 0.0, randf_range(-0.3, 0.3))
 	var near := INF
 	for i in ends.size():
 		var e: Array = ends[i]
@@ -302,7 +389,7 @@ func _shot(args: Array) -> void:
 			if not silent or mine:
 				fx.tracer(from, p)
 		if p.distance_to(Sfx.ear) < 45.0:
-			fx.impact(p, e[1], e[2])
+			fx.impact(p, e[1], e[2], (p - from).normalized())
 			if i == 0 and e[2]:
 				Sfx.at("hit_" + ("flesh" if e[2] == "flesh" else (e[2] if Sfx.has("hit_" + str(e[2])) else "concrete")), p, -4.0, 3.0, 26.0)
 		if not mine:
@@ -331,13 +418,21 @@ func _sound(what: String, p: Vector3, id: int) -> void:
 	match what:
 		"step":
 			var low := a != null and a.stance != Actor.STAND
-			var n: String = "step_" + STEPS.get(surface(p), "concrete")
+			var ground := surface(p)
+			var n: String = "step_" + STEPS.get(ground, "concrete")
+			if a and p.distance_squared_to(Sfx.ear) < 500.0:
+				var v := Vector3(a.velocity.x, 0, a.velocity.z)
+				if ground in ["snow", "dirt", "water"] and not low:
+					fx.scuff(p, ground, 0.10 if v.length() < 6.0 else 0.25, v)
+				elif ground not in ["metal", "wood"] and fx.quality > 0 and float(m.map.look.env.get("rain", 0.0)) > 0.0 and v.length() > 3.0 and not fx._ray(p + Vector3.UP, p + Vector3(0, 30, 0)):
+					fx.splash(p, 0.22)  # wet asphalt under an open sky
 			if mine:
 				Sfx.flat(n, -20.0 if low else -13.0)
 			else:
 				var foe := a != null and m.me() != null and m.hostile(m.me(), a)
 				Sfx.at(n, p, (-14.0 if low else 0.0) + (0.0 if foe else -7.0), 3.5, 24.0)
 		"land":
+			fx.scuff(p, surface(p), 0.8)
 			if mine:
 				view.land(6.0)
 				Sfx.flat("land", -9.0)
@@ -382,13 +477,16 @@ func _fly(dt: float) -> void:
 		if p.get("stuck", false):
 			continue
 		if m.fly(p, dt) and p.kind in ["frag", "smoke", "flash"] and p.vel.length() > 1.3:
+			fx.scuff(p.pos, surface(p.pos), 0.05)
 			Sfx.at("clink", p.pos, -4.0, 4.0, 26.0)
 			s[2] *= 0.6
 		n.global_position = p.pos
 		if p.kind == "rocket":
 			n.look_at(p.pos + p.vel, Vector3.UP)
-			fx.spawn(Fx.SMOKE, p.pos, Vector3.ZERO, [0.25, 1.1], 1.0, Color(fx._lit(p.pos), 0.6), -0.3)
-			fx.spawn(Fx.GLOW, p.pos - p.vel.normalized() * 0.3, Vector3.ZERO, [0.9, 0.5], 0.05, Color(1.0, 0.6, 0.3, 1.5))
+			var back: Vector3 = -p.vel.normalized()
+			fx.spawn(Fx.SMOKE, p.pos + back * 0.4, back * 1.5 + Fx._rand() * 0.25, [0.22, 1.5], randf_range(1.3, 2.0), Color(fx._lit(p.pos) * 1.1, 0.62), -0.12, 1.4, 0.0, randf_range(-0.4, 0.4))
+			fx.spawn(Fx.FLARE, p.pos + back * 0.2, back * 0.01, [0.9, 0.9], 0.05, Color(1.0, 0.8, 0.55))
+			fx.spawn(Fx.GLOW, p.pos + back * 0.3, Vector3.ZERO, [1.1, 0.5], 0.05, Color(1.0, 0.6, 0.3, 1.6))
 		elif p.kind == "knife":
 			n.global_basis = Basis.looking_at(p.vel.normalized()) * Basis(Vector3.RIGHT, -Time.get_ticks_msec() * 0.03)
 		elif not p.rest:
@@ -408,7 +506,7 @@ func _boom(id: int, kind: String, at: Vector3) -> void:
 	match kind:
 		"frag", "rocket", "charge":
 			var big := 2.2 if kind == "charge" else 1.0
-			fx.explosion(at, big)
+			fx.explosion(at, big, surface(at + Vector3(0, 0.2, 0)))
 			if at.distance_to(Sfx.ear) < 50.0:
 				Sfx.at("boom", at + Vector3(0, 0.5, 0), 2.0, 20.0, 160.0)
 			else:
@@ -422,6 +520,7 @@ func _boom(id: int, kind: String, at: Vector3) -> void:
 			Sfx.at("flashbang", at, 0.0, 14.0, 110.0)
 			_jolt(at, 10.0, 0.5)
 		"knife":
+			fx.sparks(at, Vector3.UP, 6, 3.0)
 			Sfx.at("hit_metal", at, -4.0, 4.0, 24.0)
 
 
@@ -432,14 +531,20 @@ func _effect(args: Array) -> void:
 			fx.arc(at, args[2])
 			Sfx.at("arc", at, 0.0, 9.0, 60.0)
 		"gas":
-			fx.spawn(Fx.SMOKE, at, Vector3.UP, [1.0, 4.5], 2.2, Color(0.30, 0.42, 0.12, 0.8), -0.2, 1.0)
-			for i in 6:
-				fx.spawn(Fx.SMOKE, at, Vector3(randf_range(-3, 3), randf_range(0, 2), randf_range(-3, 3)), [0.6, 3.0], 2.0, Color(0.30, 0.42, 0.12, 0.7), -0.1, 2.0)
+			var sick := Color(0.20, 0.225, 0.10) * (fx._lit(at + Vector3.UP).get_luminance() * 0.8 + 0.04)
+			var low := Fx._low(fx._ground(at + Vector3.UP * 0.3))
+			fx.spawn(Fx.JET, at, Vector3.UP, [1.0, 3.2], 1.1, Color(sick, 0.7))
+			for i in 7 + 4 * fx.quality:  # heavier than air: it spreads along the floor
+				fx.spawn(Fx.SMOKE, at + Vector3.UP * 0.7, Vector3(randf_range(-4, 4), randf_range(-0.2, 1.2), randf_range(-4, 4)), [0.5, randf_range(2.0, 3.6)], randf_range(2.0, 3.8), Color(sick * randf_range(0.75, 1.2), 0.40), 0.05, 1.9, low, randf_range(-0.3, 0.3))
+			for i in 3:
+				fx.blood(at + Vector3.UP * (0.6 + 0.3 * i), Vector3.UP, Fx._rand().normalized(), 1.5)
 			Sfx.at("burst", at, 0.0, 9.0, 50.0)
 		"soul":
 			for p: Vector3 in args[2]:
 				fx.spawn(Fx.SPARK, at, (p - at) * 2.2, [0.10, 0.03], 0.45, Color(0.35, 0.8, 1.0, 3.0), 0.0, 0.0, 0.03)
 				fx.spawn(Fx.GLOW, at, (p - at) * 2.2, [0.8, 0.3], 0.45, Color(0.35, 0.8, 1.0, 1.0))
+				for i in 2 + 3 * fx.quality:
+					fx.spawn(Fx.SPARK, at + Fx._rand() * 0.25, (p - at) * randf_range(1.2, 2.0) + Fx._rand() * 0.7, [0.03, 0.01], randf_range(0.5, 0.8), Color(0.4, 0.85, 1.0, 2.0), 0.0, 0.0, 0.02)
 		_:
 			objects.effect(args[0], at, args[2])
 			Sfx.at(args[0], at, 0.0, 7.0, 50.0)

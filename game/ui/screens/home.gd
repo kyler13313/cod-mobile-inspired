@@ -21,6 +21,7 @@ func build() -> void:
 		["Local", "Host on this phone, or join one nearby", func() -> void: App.show_screen(JoinScreen.new())],
 		["Online", "Find a match through a server", func() -> void: App.show_screen(OnlineScreen.new())],
 		["Armory", "Weapons, attachments, finishes", func() -> void: App.show_screen(ArmoryScreen.new())],
+		["Papers", "%d of %d found" % [Profile.v.papers.size(), Data.papers.size()], func() -> void: App.show_screen(ArchiveScreen.new())],
 		["Settings", "", func() -> void: App.overlay(OptionsScreen.new())]]:
 		left.add_child(_item(i[0], i[1], i[2], i[0] == "Play"))
 	left.add_child(Kit.space(0, 0, true))

@@ -7,6 +7,8 @@ sys.path.insert(0, os.path.dirname(__file__))
 import weapons as W
 from gunparts import *
 import bakelib as bl
+import bmesh  # only exists once bpy has been loaded
+from mathutils import Matrix
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "game", "assets", "objects")
 bl.SURFACES |= {
@@ -111,6 +113,15 @@ def objects():
     return o
 
 
+def drop_faces(ob, where):
+    """Removes the faces whose middle fulfils a condition."""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if where(f.calc_center_median())], context="FACES")
+    bm.to_mesh(ob.data)
+    bm.free()
+
+
 if __name__ == "__main__":
     look = "--look" in sys.argv
     W.reset()
@@ -140,8 +151,21 @@ if __name__ == "__main__":
         bl.look(obs, f"{os.environ.get('PREVIEW_DIR', '/tmp')}/look_objects.jpg", cam=(cur * 0.42, -cur * 0.62, 3.4), look=(cur / 2, 0, 1.0), fov=60, res=(1800, 720), samples=12, sun=5.0)
         sys.exit()
     os.makedirs(OUT, exist_ok=True)
-    bl.unwrap(solid, margin=0.0014)
-    bl.bake_set(solid, f"{OUT}/objects", 2048, 1024, edge=0.005, ao_dist=0.14)
+    # people stand right in front of the shutter: it gets a texture set of its own, and its back repeats the front
+    door = bpy.data.objects["shutter"]
+    solid.remove(door)
+    drop_faces(door, lambda c: c.y > 0.001)
+    for group, name, hi, lo in ((solid, "objects", 2048, 1024), ([door], "door", 2048, 1024)):
+        bl.unwrap(group, margin=0.0014)
+        bl.bake_set(group, f"{OUT}/{name}", hi, lo, edge=0.005, ao_dist=0.14)
+    back = door.copy()
+    back.data = door.data.copy()
+    bpy.context.collection.objects.link(back)
+    drop_faces(back, lambda c: c.y > -0.001)
+    back.data.transform(Matrix.Rotation(math.pi, 4, "Z"))
+    bl.select(back, door)
+    bpy.context.view_layer.objects.active = door
+    bpy.ops.object.join()
     for o in obs:
         o.data.materials.clear()
         o.data.materials.append(blender_mat("objects"))

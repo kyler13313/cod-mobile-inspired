@@ -28,9 +28,17 @@ static func create(hud: Hud) -> PauseMenu:
 			var l: Dictionary = Profile.v.loadouts[i]
 			kits.add_child(Kit.button("%s    %s" % [l.label, Data.weapons[l.primary].name], func() -> void:
 				Profile.v.active = i
-				Profile.save()
+				Profile.save(true)
 				Net.set_loadout(Profile.loadout())
 				hud.toggle_pause(), "ghost", "", 21))
+	var fov := Kit.row(14)
+	var name_ := Kit.label("Field of view", 21, Kit.BONE, Kit.head)
+	name_.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	fov.add_child(name_)
+	fov.add_child(Slide.make(60.0, 110.0, float(Settings.v.fov), func(v: float) -> void:
+		Settings.put("fov", v)
+		hud.stage.view.refit(), "%d°", 1.0, 1.0))  # the picture behind the menu follows at once
+	col.add_child(fov)
 	col.add_child(Kit.button("Settings", func() -> void: hud.settings_pressed.emit(), "", "settings"))
 	col.add_child(Kit.button("Leave match", func() -> void:
 		hud.toggle_pause()

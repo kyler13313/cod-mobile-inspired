@@ -16,7 +16,7 @@ func _ready() -> void:
 
 func blank() -> Dictionary:
 	return {"version": 1, "device": Crypto.new().generate_random_bytes(8).hex_encode(), "account": Crypto.new().generate_random_bytes(16).hex_encode(), "xp": {}, "weapons": {}, "stats": {}, "loadouts": [
-		{"label": "Rifleman", "primary": "corvid", "primary_att": {"optic": "reflex"}}, {"label": "Breacher", "primary": "sable", "secondary": "warden", "tactical": "flash"}, {"label": "Overwatch", "primary": "meridian", "secondary": "magnate", "tactical": "smoke"}, {"label": "Support", "primary": "bulwark"}], "active": 0, "stamp": 0, "best_round": 0, "eggs": {}}
+		{"label": "Rifleman", "primary": "corvid", "primary_att": {"optic": "reflex"}}, {"label": "Breacher", "primary": "sable", "secondary": "warden", "tactical": "flash"}, {"label": "Overwatch", "primary": "meridian", "secondary": "magnate", "tactical": "smoke"}, {"label": "Support", "primary": "bulwark"}], "active": 0, "stamp": 0, "best_round": 0, "eggs": {}, "papers": {}}
 
 
 func load_from(d: Variant) -> void:
@@ -32,8 +32,10 @@ func load_from(d: Variant) -> void:
 	v.active = clampi(int(v.active), 0, v.loadouts.size() - 1)
 
 
-func save() -> void:
-	v.stamp = int(Time.get_unix_time_from_system())
+## edited: the player changed loadouts. Only that makes this copy the newer one when two devices disagree.
+func save(edited := false) -> void:
+	if edited:
+		v.stamp = int(Time.get_unix_time_from_system())
 	Store.write(FILE, v)
 	changed.emit()
 
@@ -89,7 +91,16 @@ func has_attachment(weapon: String, att: String) -> bool:
 
 
 func has_camo(weapon: String, camo: String) -> bool:
-	return weapon_level(weapon) >= int(Data.meta.camos[camo].level)
+	return weapon_level(weapon) >= int(Data.meta.camos[camo].level) and v.papers.size() >= int(Data.meta.camos[camo].get("papers", 0))
+
+
+## True the first time a paper is read.
+func found_paper(id: String) -> bool:
+	if v.papers.has(id):
+		return false
+	v.papers[id] = true
+	add(100)
+	return true
 
 
 ## Conflict-free merge with a copy from another device or the server. Counters take the larger value per device; the newer side wins for loadouts.
@@ -111,6 +122,10 @@ func absorb(other: Dictionary) -> void:
 		for id: Variant in other.eggs:
 			if id is String and Data.meta.maps.has(id):
 				v.eggs[id] = true
+	if other.get("papers") is Dictionary:
+		for d: Dictionary in Data.papers:
+			if other.papers.has(d.id):
+				v.papers[d.id] = true
 	if int(other.get("stamp", 0)) > int(v.stamp) and other.get("loadouts") is Array and other.loadouts.size() in range(1, 11):
 		var keep := [v.device, v.account]
 		var joined := v.duplicate(true)

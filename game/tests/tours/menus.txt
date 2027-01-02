@@ -1,0 +1,63 @@
+# Every menu opens and can be left again by touch.
+# godot --path game --fixed-fps 10 res://tests/tour.tscn -- OUT @menus
+size:960x432
+set:quality=0
+wait:3
+snap:home:5
+tap:PAPERS
+wait:0.3
+snap:papers:2
+tap:back
+wait:0.3
+tap:PLAY
+wait:0.3
+snap:play:2
+tap:back
+wait:0.3
+tap:LOCAL
+wait:0.3
+snap:local:2
+tap:Host a game
+wait:0.3
+snap:host:2
+tap:Open the game
+wait:0.8
+snap:lobby:2
+tap:Switch side
+wait:0.3
+tap:back
+wait:0.5
+tap:ONLINE
+wait:0.3
+snap:online:2
+tap:back
+wait:0.3
+tap:ARMORY
+wait:0.6
+snap:armory:5
+tap:back
+wait:0.3
+tap:SETTINGS
+wait:0.3
+snap:settings:2
+tap:Graphics
+wait:0.3
+snap:graphics:2
+tap:Controls
+wait:0.3
+tap:Edit
+wait:0.3
+snap:hud_edit:2
+tap:Claw
+wait:0.2
+tap:Compact
+wait:0.2
+tap:Standard
+tap:Done
+wait:0.3
+tap:About
+wait:0.3
+snap:about:2
+tap:back
+wait:0.3
+snap:home_again:3

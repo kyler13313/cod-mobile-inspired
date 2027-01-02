@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode specular_schlick_ggx, shadows_disabled, ambient_light_disabled;
 // Harbour water: two drifting layers of ripples over a dark body; the sky and lamps do the rest through reflection.
+#include "lit.gdshaderinc"
 uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 uniform vec3 body : source_color = vec3(0.016, 0.028, 0.034);
 uniform float chop = 1.0;
@@ -26,5 +27,5 @@ void fragment() {
 	ROUGHNESS = mix(0.30, 0.10, far);
 	SPECULAR = 0.5;
 	IRRADIANCE = vec4(vec3(0.10), 1.0);
-	EMISSION = glitter * pow(clamp(h0 - 1.45, 0.0, 1.0), 3.0);
+	EMISSION = shown(glitter * pow(clamp(h0 - 1.45, 0.0, 1.0), 3.0));
 }

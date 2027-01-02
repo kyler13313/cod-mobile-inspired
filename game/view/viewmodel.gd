@@ -199,7 +199,7 @@ func update(dt: float, aim: Vector2, grounded_speed: float) -> void:
 	_tac = to.call(_tac, a.move == Actor.Move.TAC, 6.0)
 	_slide = to.call(_slide, a.move == Actor.Move.SLIDE, 7.0)
 	_air = to.call(_air, a.move == Actor.Move.AIR, 5.0)
-	_down = to.call(_down, a.move == Actor.Move.MANTLE, 9.0)
+	_down = to.call(_down, a.move in [Actor.Move.MANTLE, Actor.Move.ROLL], 9.0)
 	_bolt = move_toward(_bolt, 0.0, dt / clampf(s.interval * 0.62, 0.05, 0.11))
 	_pos += _vel * dt
 	_rot += _rvel * dt

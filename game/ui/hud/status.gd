@@ -154,14 +154,15 @@ func _survival(a: Actor) -> void:
 			var k: float = clampf(1.0 - float(m.horde.remaining() if m.host else m.horde.left) / maxf(s.total, 1.0), 0, 1)
 			draw_rect(Rect2(x - 60, y + 72, 120, 4), Color(Kit.INK, 0.7))
 			draw_rect(Rect2(x - 60, y + 72, 120 * k, 4), Kit.foe())
-	# money, own first
+	# money, own first, next to the radar
+	var left := margin.x + (0.0 if Settings.v.left_handed else 186.0)
 	var i := 0
 	var ids: Array = m.actors.keys()
 	ids.sort_custom(func(p: int, q: int) -> bool: return p == a.id and q != a.id)
 	for id: int in ids:
 		var o := m.actors[id]
 		var mine := id == a.id
-		var r := Rect2(margin.x, size.y * 0.5 - 62 + i * 30 + (10 if i else 0), 190 if mine else 160, 36 if mine else 26)
+		var r := Rect2(left, margin.y + i * 30 + (10 if i else 0), 190 if mine else 160, 36 if mine else 26)
 		_plate(r, Color(Kit.INK, 0.6))
 		draw_rect(Rect2(r.position, Vector2(4, r.size.y)), Kit.COPPER if mine else Kit.ally())
 		Kit.write(self, Kit.title, r.position + Vector2(14, r.size.y - (8 if mine else 6)), str(int(s.money.get(id, 0))), 29 if mine else 20, Kit.COPPER if mine else Kit.BONE, 0)

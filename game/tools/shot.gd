@@ -133,10 +133,12 @@ func _view(a: PackedStringArray) -> void:
 	var cam := _stage()
 	var out := []
 	for p: String in a.slice(4):
-		var act := _stand_in(a[2], JSON.parse_string(a[3]))
+		var att: Dictionary = JSON.parse_string(a[3])  # attachments, and "camo" and "who" (the faction whose arms are shown)
+		var act := _stand_in(a[2], att)
+		act.gun.items[0].camo = att.get("camo", "none")
 		var vm := Viewmodel.new()
 		cam.add_child(vm)
-		vm.setup(act, "vesper")
+		vm.setup(act, att.get("who", "vesper"))
 		var g := act.gun
 		var n := p.get_slice(":", 0)
 		var t := float(p.get_slice(":", 1)) if p.contains(":") else 0.0
@@ -180,7 +182,7 @@ func _sheet(im: Array, path: String) -> void:
 	s.save_png(path)
 
 
-## body out.png faction weapon pose ...     pose: stand walk run sprint back left right crouch crawl air slide reload:0.4 melee:0.3 throw:0.5 die:0.8 up down ads
+## body out.png faction weapon pose ...     pose: stand walk run sprint back left right crouch crawl air slide reload:0.4 melee:0.3 throw:0.5 die:0.8 roll:0.3 up down ads
 func _body(a: PackedStringArray) -> void:
 	var cam := _stage()
 	cam.fov = 38
@@ -213,6 +215,10 @@ func _body(a: PackedStringArray) -> void:
 		var at := Vector3((i % 6 - (mini(n, 6) - 1) * 0.5) * 1.5, -2.3 * (i / 6), 0)
 		for f in 40:
 			b.update(0.033, at, null, Vector3.ZERO)
+		if p == "roll":
+			act.move = Actor.Move.ROLL
+			for f in int(t * 30):
+				b.update(0.033, at, null, Vector3.ZERO)
 		if p == "die":
 			act.move = Actor.Move.DEAD
 			b.die(Vector3(0, 0, 1), false)

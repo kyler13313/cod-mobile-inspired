@@ -6,6 +6,7 @@ uniform float blind = 0.0;
 uniform float scope = 0.0;
 uniform float downed = 0.0;
 uniform float aspect = 1.78;
+uniform sampler2D drops : filter_linear_mipmap, repeat_enable; // four stains; shifted by half a picture they sit on the rim of the view
 
 void fragment() {
 	vec2 p = (UV * 2.0 - 1.0) * vec2(aspect, 1.0);
@@ -29,6 +30,11 @@ void fragment() {
 	float v = smoothstep(0.55, 1.55, length(p / vec2(aspect, 1.0)) * 1.15);
 	vec4 red = vec4(0.30, 0.012, 0.008, v * hurt);
 	o = vec4(mix(o.rgb, red.rgb, red.a), max(o.a, red.a));
+	if (hurt > 0.0) { // what sticks to the eye after a hit
+		vec4 t = texture(drops, UV * vec2(1.5, 1.0) + vec2(0.25, 0.5));
+		float a = t.a * smoothstep(0.50, 1.15, length(p / vec2(aspect, 1.0))) * smoothstep(0.12, 0.75, hurt) * 0.92;
+		o = vec4(mix(o.rgb, t.rgb * 1.5, a), max(o.a, a));
+	}
 	vec4 cold = vec4(0.03, 0.05, 0.07, (0.25 + 0.65 * v) * downed);
 	o = vec4(mix(o.rgb, cold.rgb, cold.a), max(o.a, cold.a));
 	o = mix(o, vec4(0.97, 0.98, 1.0, 1.0), blind);

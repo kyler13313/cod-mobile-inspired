@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_never, unshaded, shadows_disabled;
 // Sight glass. The reticle is drawn at infinity: it stays on target when the sight sways, like a real collimated dot.
+#include "lit.gdshaderinc"
 uniform int kind = 0; // 0 dot, 1 ring and dot, 2 chevron, 3 none (full-screen scope)
 uniform vec3 tint : source_color = vec3(1.0, 0.28, 0.12);
 uniform float view_fov = 0.0;
@@ -38,6 +39,6 @@ void fragment() {
 	float halo = exp(-r * 3.0) * 0.10 * float(kind < 3);
 	// faint coated glass with a brighter rim
 	float rim = smoothstep(0.35, 0.5, distance(UV, vec2(0.5)));
-	ALBEDO = mix(vec3(0.16, 0.24, 0.30), tint * 3.2 * power, clamp(m + halo, 0.0, 1.0));
+	ALBEDO = shown(mix(vec3(0.16, 0.24, 0.30), from_srgb(tint) * 3.2 * power, clamp(m + halo, 0.0, 1.0)));
 	ALPHA = clamp(m + halo + 0.05 + rim * 0.22, 0.0, 1.0);
 }

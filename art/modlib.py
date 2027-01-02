@@ -175,8 +175,15 @@ def cyl(r, h, mat, loc=(0, 0, 0), rot=(0, 0, 0), seg=16, r2=None, bevel=0.0, bse
     return lathe(prof, mat, seg=seg, tint=tint).at(loc, rot)
 
 
+def turning(pts):
+    """Twice the area of a 2D outline: positive when it runs counter-clockwise."""
+    return sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(pts, [*pts[1:], pts[0]]))
+
+
 def lathe(prof, mat, loc=(0, 0, 0), rot=(0, 0, 0), seg=24, tint=1.0, arc=360.0):
     """Revolve (radius, z) points, listed bottom to top for an outside surface, around local Z."""
+    if (max(prof[0][0], prof[-1][0]) < 1e-6 or math.dist(prof[0], prof[-1]) < 1e-9) and turning(prof) < 0:
+        prof = prof[::-1]  # a solid faces outwards whichever way it was listed
     bm = bmesh.new()
     closed = arc >= 360
     cols = seg if closed else seg + 1
@@ -222,6 +229,8 @@ def rounded(path, radius, n=4):
 def sweep(path, section, mat, closed_section=True, caps=True, tint=1.0, up=(0, 0, 1), loop=False, scale=None):
     """Sweep a 2D (side, up) section along a 3D path with a stable frame."""
     path = [Vector(p) for p in path]
+    if closed_section and turning(section) > 0:
+        section = section[::-1]  # the faces below point outwards only for a clockwise section
     bm = bmesh.new()
     n, rings, run = len(path), [], [0.0]
     for i, p in enumerate(path):
@@ -310,7 +319,7 @@ def wall(p0, p1, z0, z1, t, mats, holes=(), cap=True, ends=True, tint=1.0):
             a, b = ok(i, j - 1), ok(i, j)
             if a != b and (0 < j < len(Z) - 1 or (cap and j)):
                 strip((S[i], Z[j]), (S[i + 1], Z[j]), b)
-    if bm.faces:
+    if bm.faces and mats[2]:
         out.append(_emit(bm, mats[2], tint=tint))
     else:
         bm.free()

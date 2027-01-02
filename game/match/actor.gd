@@ -3,7 +3,7 @@ extends CharacterBody3D
 ## One soldier: movement state machine, stance, health and arsenal. Pure simulation; everything visible lives in view/.
 ## step() is deterministic enough to be replayed for client-side prediction.
 
-enum Move { IDLE, WALK, SPRINT, TAC, SLIDE, AIR, MANTLE, MOUNT, DOWNED, DEAD }
+enum Move { IDLE, WALK, SPRINT, TAC, SLIDE, AIR, MANTLE, MOUNT, DOWNED, DEAD, ROLL }  ## travels in four bits: at most 16
 enum { STAND, LOW, FLAT }
 
 const MAY_FIRE := 1
@@ -25,6 +25,7 @@ const RULES := {
 	Move.MOUNT: MAY_FIRE | MAY_ADS | MAY_RELOAD | MAY_TURN_LOW,
 	Move.DOWNED: MAY_FIRE,
 	Move.DEAD: 0,
+	Move.ROLL: 0,
 }
 const HEIGHT := [1.8, 1.25, 0.66]
 const EYE := [1.64, 1.06, 0.42]
@@ -34,6 +35,8 @@ const TAC_SPEED := 8.0
 const JUMP_V := 6.2
 const GRAVITY := 20.0
 const RADIUS := 0.32
+const VAULT_REACH := 2.0  ## the button offers a window from here
+const ROLL_TIME := 0.62
 const SOLID := 1  ## physics layer of the world
 
 var id := 0
@@ -59,6 +62,8 @@ var ready_t := 0.0  ## time left before a weapon is usable after sprinting
 var tac_left := 1.0
 var mantle_from := Vector3.ZERO
 var mantle_to := Vector3.ZERO
+var vault := 0  ## 1 + index of the window being jumped through, until the roll behind it is over
+var jump_want := 0.0  ## time a press stays alive, so one that comes a moment before landing still counts
 var prev_btn := 0
 var last_seq := 0
 var speed_scale := 1.0  ## perks
@@ -87,7 +92,7 @@ var _shape := CollisionShape3D.new()
 func _init() -> void:
 	gun = Arsenal.new(self)
 	collision_layer = 2
-	collision_mask = SOLID
+	collision_mask = SOLID | GameMap.GLASS
 	floor_max_angle = deg_to_rad(48)
 	floor_snap_length = 0.35
 	safe_margin = 0.01
@@ -117,13 +122,15 @@ func spawn(at: Vector3, face: float) -> void:
 	height = 1.8
 	eye = EYE[0]
 	lean = 0.0
+	vault = 0
+	jump_want = 0.0
 	slide_cd = 0.0
 	ready_t = 0.0
 	tac_left = 1.0
 	flash = 0.0
 	hp = max_hp
 	regen_t = 0.0
-	spawn_guard = 1.2
+	spawn_guard = 1.8
 	damaged_by.clear()
 	_resize()
 	_shape.disabled = false
@@ -157,6 +164,8 @@ func step(c: Cmd, dt: float) -> void:
 	spawn_guard = maxf(spawn_guard - dt, 0)
 	if move == Move.MANTLE:
 		_mantle_step(dt)
+	elif move == Move.ROLL:
+		_roll_step(dt)
 	elif move == Move.DOWNED:
 		stance = FLAT
 		_ground_move(Vector2(c.mx, c.my) * 0.7, dt)
@@ -189,6 +198,12 @@ func _locomotion(c: Cmd, dt: float) -> void:
 		velocity *= Vector3(0.86, 1, 0.86)
 		if not muted:
 			match_.landed(self)
+		if vault:  # out of a window: the speed goes into a roll
+			_enter(Move.ROLL)
+			if not muted:
+				match_.sound_at("roll", global_position, self)
+			_roll_step(dt)
+			return
 	# slide: a fresh crouch press out of a sprint
 	if floor_ and pressed(c, Cmd.CROUCH) and move in [Move.SPRINT, Move.TAC] and slide_cd <= 0:
 		_enter(Move.SLIDE)
@@ -217,7 +232,11 @@ func _locomotion(c: Cmd, dt: float) -> void:
 		if want_low == FLAT and not muted:
 			match_.sound_at("prone", global_position, self)
 		stance = want_low
-	if pressed(c, Cmd.JUMP) and floor_ and jump_cd <= 0:
+	jump_want = 0.16 if pressed(c, Cmd.JUMP) else maxf(jump_want - dt, 0)
+	if jump_want > 0 and floor_ and jump_cd <= 0:
+		jump_want = 0.0
+		if c.my > 0.2 and _try_window(VAULT_REACH):
+			return
 		if stance != STAND and _headroom(STAND):
 			stance = STAND
 		elif stance == STAND:
@@ -228,7 +247,7 @@ func _locomotion(c: Cmd, dt: float) -> void:
 			_enter(Move.AIR)
 			if not muted:
 				match_.sound_at("jump", global_position, self)
-	elif move == Move.AIR and c.has(Cmd.JUMP) and c.my > 0.2 and velocity.y < 4.0 and _try_mantle():
+	elif move == Move.AIR and c.my > 0.2 and not vault and (_try_window(1.5) or (c.has(Cmd.JUMP) and velocity.y < 4.0 and _try_mantle())):
 		return
 	# grounded state selection
 	if not floor_:
@@ -275,7 +294,7 @@ func _ground_move(wish: Vector2, dt: float) -> void:
 	var flat := Vector3(velocity.x, 0, velocity.z)
 	var on := is_on_floor()
 	var rate := (62.0 if goal.length_squared() > flat.length_squared() * 0.5 else 48.0) if on else 13.0
-	if on or goal.length_squared() > 0.01:
+	if on or (goal.length_squared() > 0.01 and not vault):
 		flat = flat.move_toward(goal, rate * dt)
 	flat += match_.crowd_push(self) * dt
 	velocity = Vector3(flat.x, velocity.y - GRAVITY * dt, flat.z)
@@ -290,7 +309,7 @@ func _enter(m: Move) -> void:
 func _stance_step(dt: float) -> void:
 	var h: float = HEIGHT[stance]
 	if height != h:
-		var rate := 7.0 if stance != FLAT and height > 0.9 else 2.6
+		var rate := 14.0 if vault else (7.0 if stance != FLAT and height > 0.9 else 2.6)
 		height = move_toward(height, h, rate * dt)
 		_resize()
 	eye = remap(height, HEIGHT[1], HEIGHT[0], EYE[1], EYE[0]) if height > HEIGHT[1] else remap(height, HEIGHT[2], HEIGHT[1], EYE[2], EYE[1])
@@ -358,7 +377,74 @@ func _try_mantle() -> bool:
 	return true
 
 
+## The window a jump would go through: [index, place just behind it, stance that fits], or nothing.
+func window_way(reach: float) -> Array:
+	var q: Array = match_.map.window_ahead(global_position, flat_dir(), reach)
+	if not q:
+		return []
+	var sill: Vector3 = q[1]
+	var through: Vector3 = q[2]
+	var low := LOW if match_.map.windows[q[0]][3] > 1.32 else FLAT
+	var chest := Vector3(0, 0.55, 0)
+	var to := sill + through * 0.5 + Vector3(0, 0.06, 0)
+	if ray(Vector3(global_position.x, sill.y, global_position.z) + chest, sill + through * 0.8 + chest) or not _free(to, HEIGHT[low]):
+		return []
+	return [q[0], to, low]
+
+
+## Jumping at a window goes through it, glass or no glass: over the sill and out on the other side.
+func _try_window(reach: float) -> bool:
+	var q := window_way(reach)
+	if not q:
+		return false
+	vault = 1 + int(q[0])
+	stance = q[2]
+	mantle_from = global_position
+	mantle_to = q[1]
+	_enter(Move.MANTLE)
+	velocity = Vector3.ZERO
+	if not muted:
+		match_.sound_at("mantle", global_position, self)
+	return true
+
+
+func _vault_step(dt: float) -> void:
+	var way := Vector3(mantle_to.x - mantle_from.x, 0, mantle_to.z - mantle_from.z)
+	var far := way.length()
+	move_t += dt
+	var k := clampf(move_t / clampf(far / 5.6, 0.2, 0.42), 0, 1)
+	global_position = Vector3(lerpf(mantle_from.x, mantle_to.x, k), lerpf(mantle_from.y, mantle_to.y, smoothstep(0.05, 0.7, k)), lerpf(mantle_from.z, mantle_to.z, k))
+	ready_t = 0.1
+	if far * (1.0 - k) < 1.0:  # boots first
+		match_.burst(self, vault - 1)
+	if k >= 1:
+		velocity = way / maxf(far, 0.01) * 5.4 + Vector3(0, 0.4, 0)
+		move_and_slide()  # also forgets the floor it stood on before
+		_enter(Move.AIR)
+
+
+func _roll_step(dt: float) -> void:
+	var d := Vector3(velocity.x, 0, velocity.z)
+	var s := d.length()
+	move_t += dt
+	stance = LOW
+	ready_t = 0.12
+	if move_t >= ROLL_TIME:
+		vault = 0
+		_enter(Move.WALK)
+		return
+	if s < 0.5:  # something stands in the way: roll along it
+		d = flat_dir()
+		s = 1.0
+	d *= lerpf(6.8, 5.0, move_t / ROLL_TIME) / s
+	velocity = Vector3(d.x, velocity.y - GRAVITY * dt, d.z)
+	move_and_slide()
+
+
 func _mantle_step(dt: float) -> void:
+	if vault:
+		_vault_step(dt)
+		return
 	var total := 0.24 + 0.16 * (mantle_to.y - mantle_from.y)
 	move_t += dt
 	var k := clampf(move_t / total, 0, 1)
@@ -393,7 +479,7 @@ func _can_mount() -> bool:
 # ---------------------------------------------------------------- prediction state
 
 func save_state() -> Array:
-	return [global_position, velocity, move, move_t, stance, height, lean, slide_cd, jump_cd, ready_t, tac_left, mantle_from, mantle_to, prev_btn, hp, max_hp, speed_scale, flash, gun.save_state()]
+	return [global_position, velocity, move, move_t, stance, height, lean, slide_cd, jump_cd, ready_t, tac_left, mantle_from, mantle_to, prev_btn, hp, max_hp, speed_scale, flash, gun.save_state(), vault, jump_want]
 
 
 func load_state(s: Array) -> void:
@@ -416,6 +502,8 @@ func load_state(s: Array) -> void:
 	speed_scale = s[16]
 	flash = s[17]
 	gun.load_state(s[18])
+	vault = s[19]
+	jump_want = s[20]
 	_resize()
 
 

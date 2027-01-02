@@ -37,9 +37,9 @@ disk can hold once built. An engine that cannot be run cannot be tested, and an 
 
 | Limitation | Answer |
 |---|---|
-| No SSR on mobile | Baked reflection probes per area; planar reflection on selected wet surfaces at High |
+| No SSR on mobile | Box-projected reflection probes per room, the sky outside, and highlights of the strongest lamp from the baked light direction on wet ground and water |
 | No SSAO on mobile | Ambient occlusion baked into lightmaps and into every hero asset's texture |
-| Lightmap baking needs a GPU and the editor | Lighting is baked in Blender Cycles on the CPU and loaded through Godot's own `LightmapGIData` (format checked against engine source) |
+| Lightmap baking needs a GPU and the editor | Lighting is baked in Blender Cycles on the CPU and read by the game's own shaders ([GAME_ARCHITECTURE.md](../GAME_ARCHITECTURE.md)) |
 | No volumetric fog on mobile | Depth/height fog plus light-cone meshes |
 | No hosted backend | Own matchmaking hub that reuses the match server code, see `docs/ONLINE.md` |
 | GDScript is slower than C++/C# | AI is time-sliced; hit tests are analytic; no per-frame allocation in hot paths |

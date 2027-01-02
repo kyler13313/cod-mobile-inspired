@@ -68,6 +68,9 @@ func _make() -> void:
 		m.extra_cull_margin = 0.8
 		_meshes.append(m)
 	var sk: Skeleton3D = model.find_children("*", "Skeleton3D", true, false)[0]
+	var hands := Rig.new(sk)
+	hands.fingers(0, "claw")  # no clip moves the fingers: once is enough
+	hands.fingers(1, "claw")
 	ap = AnimationPlayer.new()
 	model.add_child(ap)
 	ap.root_node = NodePath("..")
@@ -142,8 +145,11 @@ func die(dir: Vector3, head: bool, blast := false) -> void:
 		_play("death_b" if back > 0.3 else ("death_c" if head else "death_a"), 1.25)
 	Sfx.at("zed_die", global_position + Vector3.UP, -2.0, 5.0, 40.0)
 	if head:
-		stage.fx.blood(global_position + Vector3(0, 1.55 * scale.y, 0), Vector3.UP)
-		stage.fx.blood(global_position + Vector3(0, 1.6 * scale.y, 0), -dir)
+		stage.fx.blood(global_position + Vector3(0, 1.55 * scale.y, 0), Vector3.UP, dir, 1.5)
+		stage.fx.blood(global_position + Vector3(0, 1.6 * scale.y, 0), -dir, dir, 1.3)
+	elif blast:
+		for i in 3:
+			stage.fx.blood(global_position + Vector3(0, 0.6 + 0.4 * i, 0), -dir, (dir + Fx._rand() * 0.6).normalized(), 1.6)
 
 
 func update(dt: float, f: float, field: LightField) -> void:

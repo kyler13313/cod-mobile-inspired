@@ -3,7 +3,7 @@ extends Node
 ## or some groups with:             ... res://tests/run.tscn -- units guns
 ## Everything is simulated faster than real time: more ticks per second, each one still worth 1/60 s.
 
-var groups := {"units": _units, "moves": _moves, "guns": _guns, "tdm": _mode.bind("tdm"), "dom": _mode.bind("dom"), "snd": _mode.bind("snd"), "ffa": _mode.bind("ffa"), "gun": _mode.bind("gun"), "zombies": _zombies, "rules": _rules, "probe": _probe}
+var groups := {"units": _units, "moves": _moves, "guns": _guns, "tdm": _mode.bind("tdm"), "dom": _mode.bind("dom"), "snd": _mode.bind("snd"), "ffa": _mode.bind("ffa"), "gun": _mode.bind("gun"), "zombies": _zombies, "rules": _rules, "net": _net_test, "online": _online_test, "doors": _doors, "marks": _marks, "bench": _bench, "probe": _probe, "fair": _fair, "glass": _glass, "papers": _papers}
 var fails := 0
 var checks := 0
 var map_id := ""  ## "map=coldharbor" on the command line plays the bot matches on that map instead of the test yard
@@ -18,7 +18,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_speed(16)
 	for g: String in groups:
-		if (want.is_empty() and g != "probe") or g in want:
+		if (want.is_empty() and not g in ["probe", "bench", "doors", "marks", "glass"]) or g in want:
 			var t := Time.get_ticks_msec()
 			await groups[g].call()
 			print("  %s: %.1f s" % [g, (Time.get_ticks_msec() - t) / 1000.0])
@@ -59,6 +59,15 @@ func _units() -> void:
 	c.rt = 123456
 	var q := c.quantized()
 	ok(q.seq == c.seq and q.btn == c.btn and q.slot == 1 and q.rt == c.rt, "command survives the wire")
+	# effects late in a long match: their birth goes through the engine's 16-bit floats
+	var half := PackedByteArray([0, 0, 0, 0])
+	var late := 0.0
+	for t: float in [0.013, 3.999, 599.371, 7200.123]:
+		var d := Fx._born(t, 1.0, 0.0)
+		half.encode_half(0, d.r)
+		half.encode_half(2, d.g)
+		late = maxf(late, absf(half.decode_half(0) * 4.0 + half.decode_half(2) - t))
+	ok(late < 0.003, "effects start on time after two hours (%.4f s off)" % late)
 	near(q.yaw, 4.2, 0.0002, "yaw precision")
 	near(q.pitch, -0.7, 0.0002, "pitch precision")
 	ok(q.quantized().yaw == q.yaw and q.quantized().mx == q.mx, "quantising twice changes nothing")
@@ -106,13 +115,20 @@ func _units() -> void:
 	var p := Profile
 	var keep: Dictionary = p.v
 	p.v = p.blank()
-	p.v.xp = {"phone": 500, "tablet": 100}
-	p.merge({"xp": {"phone": 300, "tablet": 900}, "stamp": 0})
-	ok(p.xp() == 1400, "profiles merge without loss")
-	p.merge({"xp": {"phone": 300, "tablet": 900}, "stamp": 0})
+	var one := "0123456789abcdef"  # device ids are 16 characters long, anything else is not ours
+	var two := "fedcba9876543210"
+	p.v.xp = {one: 500, two: 100}
+	p.absorb({"xp": {one: 300, two: 900, "forged": 5000, 7: 1}, "stamp": 0})  # absorb() does not write, so the tests leave the save of this computer alone
+	ok(p.xp() == 1400, "profiles merge without loss, and take nothing that is not a device")
+	p.absorb({"xp": {one: 300, two: 900}, "stamp": 0})
 	ok(p.xp() == 1400, "merging twice changes nothing")
 	p.v = keep
 	ok(p.level_of(0) == 1 and p.level_of(10_000_000) == 30, "level bounds")
+	# the preset a phone starts with
+	var chips := {"Adreno (TM) 750": 2, "Adreno (TM) 830": 2, "Adreno (TM) 730": 1, "Adreno (TM) 619": 1, "Adreno (TM) 610": 0, "Mali-G78 MP20": 1, "Mali-G710 MC10": 1, "Mali-G715": 2, "Mali-G57 MC2": 0, "Mali-T880": 0, "Mali-G720-Immortalis MC12": 2, "Samsung Xclipse 940": 2, "PowerVR Rogue GE8320": 0, "Somebody's next chip": 1}
+	var wrong := chips.keys().filter(func(g: String) -> bool: return Settings.tier_for(g, 7.3, 8, true) != chips[g])
+	ok(wrong.is_empty(), "graphics preset per chip %s" % [wrong])
+	ok(Settings.tier_for("Adreno (TM) 750", 3.6, 8, true) == 0 and Settings.tier_for("Adreno (TM) 750", 11.0, 8, false) == 0, "little memory or no Vulkan means Low")
 
 
 # ---------------------------------------------------------------- one soldier under a microscope
@@ -131,12 +147,16 @@ class Puppet:
 		return n
 
 
-func _solo(mode := "tdm", extra := {}) -> Match:
+func _arena(mode: String) -> GameMap:
+	return load("res://maps/%s/%s.scn" % [map_id, map_id]).instantiate() if map_id else TestYard.make(mode == "zombies")
+
+
+func _solo(mode := "tdm", extra := {}, real := false) -> Match:
 	var cfg := {"mode": mode, "map": "test", "seed": 7, "fast": true, "diff": 1, "bots": true, "size": 2, "time": 600.0} 
 	cfg.merge(extra, true)
 	var m := Match.create(cfg, true)
 	add_child(m)
-	m.setup(TestYard.make(mode == "zombies"))
+	m.setup(_arena(mode) if real else TestYard.make(mode == "zombies"))
 	m.add_actor({"id": 1, "name": "Tester", "team": 1 if mode != "ffa" and mode != "gun" else 0, "bot": false, "peer": 1, "loadout": {}})
 	m.local_id = 1
 	m.controls = Puppet.new()
@@ -148,8 +168,17 @@ func _ticks(n: int) -> void:
 		await get_tree().physics_frame
 
 
+## The navigation map is assembled on another thread. On a busy computer it can appear, be empty once more and come back: wait until it stays.
+func _nav(m: Match) -> void:
+	var since := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - since < 150:
+		await get_tree().physics_frame
+		if not NavigationServer3D.map_get_closest_point_owner(m.map.nav, Vector3.ZERO).is_valid():
+			since = Time.get_ticks_msec()
+
+
 func _live(m: Match) -> void:
-	await _ticks(3)
+	await _nav(m)
 	m.begin()
 	while m.phase != Match.Phase.LIVE:
 		await get_tree().physics_frame
@@ -362,14 +391,14 @@ func _bots(mode: String, n: int, extra := {}) -> Match:
 	cfg.merge(extra, true)
 	var m := Match.create(cfg, true)
 	add_child(m)
-	m.setup(load("res://maps/%s/%s.scn" % [map_id, map_id]).instantiate() if map_id else TestYard.make(mode == "zombies"))
+	m.setup(_arena(mode))
 	for i in n:
 		m.add_actor({"id": i + 1, "name": "Bot%d" % (i + 1), "team": 0 if r.teams == 0 else (1 if r.teams == 1 else i % 2 + 1), "bot": true, "peer": 0, "loadout": {}, "persona": i % 6})
 	return m
 
 
 func _mode(mode: String) -> void:
-	var cut: Dictionary = {"tdm": {"score": 14}, "dom": {"score": 30}, "snd": {"score": 2}, "ffa": {"score": 6}, "gun": {}}[mode]
+	var cut: Dictionary = {"tdm": {"score": 14}, "dom": {"score": 30}, "snd": {"score": 4}, "ffa": {"score": 6}, "gun": {}}[mode]
 	var m := _bots(mode, 6, cut)
 	var got := [{}]
 	m.finished.connect(func(r: Dictionary) -> void: got[0] = r)
@@ -380,7 +409,7 @@ func _mode(mode: String) -> void:
 		if ev == Match.Ev.KILL: seen.kills += 1
 		if ev == Match.Ev.SHOT: seen.shots += 1
 		if ev == Match.Ev.SAY: seen.says[args[0]] = true)
-	await _ticks(3)
+	await _nav(m)
 	m.begin()
 	var t := 0
 	var wall := Time.get_ticks_msec()
@@ -402,7 +431,7 @@ func _mode(mode: String) -> void:
 			print("    visits, level %d (north up, 4 m cells)" % lv)
 			for z in range(-7, 7):
 				print("      " + "".join(range(-9, 9).map(func(x: int) -> String: return "%4d" % heat.get(Vector3i(x, lv, z), 0))))
-	print("    %s: %d s of play, %d kills, %d shots, result %s" % [mode, t / 60, seen.kills, seen.shots, str(got[0].get("winner", "none")) + " by " + str(got[0].get("why", "-"))])
+	print("    %s: %d s of play, %d kills, %d shots, %d kinds of movement, result %s" % [mode, t / 60, seen.kills, seen.shots, seen.states.size(), str(got[0].get("winner", "none")) + " by " + str(got[0].get("why", "-"))])
 	ok(not got[0].is_empty(), mode + " reaches a result")
 	ok(seen.kills > 3 and seen.shots > seen.kills * 2, mode + " has real fights")
 	ok(seen.states.size() >= 6, mode + " bots use the whole movement set (%d states)" % seen.states.size())
@@ -415,7 +444,7 @@ func _mode(mode: String) -> void:
 
 func _zombies() -> void:
 	var m := _bots("zombies", 3, {"diff": 3})
-	await _ticks(3)
+	await _nav(m)
 	m.begin()
 	var mode := m.mode
 	var got := [{}]
@@ -439,6 +468,42 @@ func _zombies() -> void:
 	ok(mode.round_n >= 2, "rounds advance")
 	ok(most >= 5, "several infected at once")
 	ok(spread > 1.0, "the horde spreads out")
+	m.free()
+
+
+## Zombies maps only (map=sublevel9): closed doors keep everyone in, open ones lead to every place that matters.
+func _doors() -> void:
+	var m := _solo("zombies", {}, true)
+	await _live(m)
+	var from: Vector3 = m.map.spawns[0][0]
+	var gets := func(to: Vector3) -> bool:
+		var q := m.map.path(from, to)
+		return q.size() > 0 and q[-1].distance_to(to) < 1.0
+	for s: Array in m.map.zspawns:
+		ok(gets.call(s[0]) == (s[2] == "start"), "%s at %s is %s while the doors are shut" % [s[2], s[0], "within reach" if s[2] == "start" else "cut off"])
+	for u: Dictionary in m.map.uses:
+		if u.kind == "door":
+			ok(gets.call(u.pos + Vector3(0, 0, 1.5)) or gets.call(u.pos - Vector3(0, 0, 1.5)) or gets.call(u.pos + Vector3(1.5, 0, 0)) or gets.call(u.pos - Vector3(1.5, 0, 0)) or u.cost > 750, "one can walk up to " + u.id)
+			m.map.open_gate(u.id)
+	await get_tree().create_timer(16.0).timeout  # one second of real time
+	for s: Array in m.map.zspawns:
+		ok(gets.call(s[0]), "%s at %s is open to everyone" % [s[2], s[0]])
+	for u: Dictionary in m.map.uses:
+		if u.kind != "door":
+			ok(gets.call(u.pos), "%s can be reached at %s (nearest %s)" % [u.id, u.pos, m.map.snap(u.pos)])
+	m.free()
+
+
+## Everything a level marks for players can be walked to from the first spawn.
+func _marks() -> void:
+	var m := _solo("tdm", {}, true)
+	await _live(m)
+	var all := {"flag": Array(m.map.flags), "bomb site": Array(m.map.bombs), "overlook": Array(m.map.posts), "spawn": m.map.spawns.map(func(s: Array) -> Vector3: return s[0])}
+	for k: String in all:
+		var lost: Array = all[k].filter(func(p: Vector3) -> bool:
+			var q := m.map.path(m.map.spawns[0][0], p)
+			return q.is_empty() or q[-1].distance_to(p) > 1.0)
+		ok(lost.is_empty(), "every %s can be walked to%s" % [k, " except " + ", ".join(lost.map(func(p: Vector3) -> String: return "%s (nearest %s)" % [p, m.map.snap(p)])) if lost else ""])
 	m.free()
 
 
@@ -515,6 +580,16 @@ func _rules() -> void:
 		await get_tree().physics_frame
 	ok(s.round_n == 2 and s.bomb == s.CARRIED and m.actors[2].alive(), "next round starts clean")
 	m.free()
+	# two people level at the top: nobody wins
+	m = _solo("ffa")
+	m.add_actor({"id": 2, "name": "Rival", "team": 0, "bot": false, "peer": 99, "loadout": {}})
+	await _live(m)
+	m.me().kills = 3
+	m.actors[2].kills = 3
+	ok(m.mode.leader() == 0, "a tie is a draw")
+	m.actors[2].kills = 4
+	ok(m.mode.leader() == 2, "the better one wins")
+	m.free()
 	# domination capture maths
 	m = _solo("dom", {"score": 200})
 	await _live(m)
@@ -529,6 +604,155 @@ func _rules() -> void:
 
 
 ## Not a check: prints what every bot is doing, for tuning. run.sh probe
+## Processor time of the simulation alone, on one core. Only by name, and only on an otherwise idle computer.
+## How long a person lasts in the open against bots, without shooting back: from the first hit to the last.
+func _fair() -> void:
+	var lasted := []
+	for diff in 4:
+		var m := _solo("tdm", {"diff": diff, "size": 4, "adaptive": false, "score": 999})
+		for i in 3:
+			m.add_actor({"id": i + 2, "name": "Bot%d" % i, "team": 2, "bot": true, "peer": 0, "loadout": {"primary": "corvid", "chosen": true}, "persona": i})
+		await _live(m)
+		var a := m.me()
+		var t := {"first": -1.0, "sum": 0.0, "n": 0}
+		m.presented.connect(func(ev: int, args: Array) -> void:
+			if ev == Match.Ev.HURT and t.first < 0.0:
+				t.first = m.time()
+			elif ev == Match.Ev.KILL and args[0] == 1:
+				t.sum += m.time() - t.first
+				t.n += 1
+				t.first = -1.0)
+		var ticks := 0
+		while t.n < 8 and ticks < 60 * 240:
+			await get_tree().physics_frame
+			ticks += 1
+			(m.controls as Puppet).c.mx = 1.0 if ticks / 50 % 2 else -1.0
+			if a.alive() and ticks % 30 == 0 and t.first < 0.0 and not m.brains.values().any(func(b: Bot) -> bool: return b._visible.has(1)):
+				var b: Actor = m.actors[2 + ticks / 30 % 3]
+				if b.alive():
+					a.global_position = m.map.snap(b.global_position + b.flat_dir() * 13.0)
+		lasted.append(t.sum / maxi(t.n, 1))
+		m.free()
+	print("    seconds from the first hit to the last, Recruit to Veteran: %s" % [lasted.map(func(x: float) -> String: return "%.2f" % x)])
+	ok(lasted[1] > 2.2, "a person survives the first seconds on Regular (%.2f s)" % lasted[1])
+	ok(lasted[0] > lasted[1] and lasted[1] > lasted[3], "difficulty levels differ")
+
+
+## Every window of the level: a bullet cracks it, a second empties it, and whoever jumps at it goes through and rolls.
+func _glass() -> void:
+	if map_id == "":
+		map_id = "coldharbor"
+	var m := _solo("tdm", {}, true)
+	await _live(m)
+	var a := m.me()
+	var p: Puppet = m.controls
+	ok(m.map.windows.size() > 5, "%s has windows (%d)" % [map_id, m.map.windows.size()])
+	var gone := 0
+	for i in m.map.windows.size():
+		var w: Array = m.map.windows[i]
+		var mid: Vector3 = w[0] + Vector3(0, w[3] * 0.5, 0)
+		if w[4]:
+			m._shot_glass(mid - w[1], mid + w[1], 0.5, 1)
+			ok(m.map.glass[i] > 0.0 and m.map.glass[i] < 1.0, "window %d is cracked by the first bullet" % i)
+		for s: float in [1.0, -1.0]:
+			var way: Vector3 = w[1] * s
+			var ground := {}
+			for d: float in [2.6, 1.9, 1.3, 0.8]:  # as much of a run as the furniture leaves
+				var back: Vector3 = w[0] - way * d
+				var g := a.ray(back + Vector3(0, 0.6, 0), back - Vector3(0, 1.6, 0))
+				if g and a._free(g.position + Vector3(0, 0.05, 0), 1.8) and not a.ray(g.position + Vector3(0, 0.35, 0), Vector3(w[0].x, g.position.y + 0.35, w[0].z) - way * 0.35):
+					ground = g
+					break
+			if not ground or not a._free(w[0] + way * 0.5 + Vector3(0, 0.06, 0), 0.66):
+				continue
+			a.move = Actor.Move.IDLE
+			a.stance = Actor.STAND
+			a.vault = 0
+			a.velocity = Vector3.ZERO
+			a.hp = 100.0
+			a.global_position = ground.position + Vector3(0, 0.03, 0)
+			p.c.yaw = atan2(-way.x, -way.z)
+			p.c.btn = 0
+			p.c.my = 0
+			await _ticks(45)
+			p.c.my = 1
+			p.c.btn = Cmd.SPRINT
+			await _ticks(8)
+			p.c.btn = Cmd.SPRINT | Cmd.JUMP
+			var did := {}
+			for k in 150:
+				await get_tree().physics_frame
+				did[a.move] = true
+				if k == 3:
+					p.c.btn = Cmd.SPRINT
+				if did.has(Actor.Move.ROLL) and a.move != Actor.Move.ROLL:
+					break
+			var past: float = (a.global_position - w[0]).dot(way)
+			var near_path := a.global_position.distance_to(m.map.snap(a.global_position))
+			gone += 1
+			ok(did.has(Actor.Move.MANTLE) and did.has(Actor.Move.ROLL) and past > 1.0 and m.map.glass[i] <= 0.0, "window %d at %s towards %s: through and rolled (ended %.1f m behind it, at %s, states %s)" % [i, w[0].snappedf(0.1), way.snappedf(0.1), past, a.global_position.snappedf(0.1), did.keys()])
+			ok(near_path < 2.0, "window %d leads somewhere walkable (%.1f m off, at %s)" % [i, near_path, a.global_position.snappedf(0.1)])
+	print("    %d windows, %d ways through" % [m.map.windows.size(), gone])
+	ok(gone > 4, "windows can be used")
+	m.free()
+
+
+## Papers: drawn, lying on something, and close enough to a place where somebody can stand and look at them.
+func _papers() -> void:
+	ok(Data.papers.size() == 18 and Data.papers.all(func(d: Dictionary) -> bool: return ResourceLoader.exists("res://assets/papers/%s.webp" % d.id)), "every paper has its picture")
+	for id: String in ["coldharbor", "frostline", "sublevel9"]:
+		map_id = id
+		var m := _solo("zombies" if id == "sublevel9" else "tdm", {}, true)
+		await _live(m)
+		var a := m.me()
+		var p := Papers.new()
+		add_child(p)
+		p.setup(id, m.map.field)
+		for s: Array in p._sheets:
+			var name_: String = s[0].id
+			var n: Vector3 = s[2]
+			var hit := a.ray(s[1] + n * 0.3, s[1] - n * 0.12)
+			var off: float = (s[1] - hit.position).dot(n) if hit else 9.0  # below zero it is buried
+			ok(off > -0.002 and off < 0.02, "%s: %s lies on something (%.3f m off)" % [id, name_, off])
+			var seen := false
+			for k in 48:
+				var at: Vector3 = s[1] + Basis(Vector3.UP, k * TAU / 12.0) * Vector3(0, 0, 0.6 + 0.3 * (k / 12))
+				var q := m.map.snap(at)
+				if Vector2(q.x - at.x, q.z - at.z).length() > 0.5 or absf(q.y - s[1].y) > 1.9 or q.y > s[1].y:
+					continue
+				var eye := q + Vector3(0, 1.62, 0)
+				if not a.ray(eye, s[1] + n * 0.03) and p.near(eye, (s[1] - eye).normalized()).get("id", "") == name_:
+					seen = true
+					break
+			ok(seen, "%s: %s can be read by somebody standing near it" % [id, name_])
+		p.free()
+		m.free()
+
+
+func _bench() -> void:
+	_speed(1000)
+	var spent := {}
+	for what: String in ["an empty level", "10 soldiers", "1 soldier, 24 infected"]:
+		var m := _solo("zombies", {}, true) if what != "10 soldiers" else _bots("tdm", 10, {"score": 999})
+		await _live(m)
+		if what.ends_with("infected"):
+			m.mode.rest = 9999
+			for i in 24:
+				m.horde.spawn(["walker", "runner"][i % 2], m.map.snap(m.me().global_position + Vector3(6, 0, 0).rotated(Vector3.UP, i * TAU / 24.0)))
+		elif what.begins_with("an"):
+			m.mode.rest = 9999
+		var t := Time.get_ticks_usec()
+		for i in 1800:
+			await get_tree().physics_frame
+			for a: Actor in m.actors.values():
+				if a.move == Actor.Move.DOWNED or not m.brains.has(a.id):
+					a.hp = 100.0
+		spent[what] = (Time.get_ticks_usec() - t) / 1800.0
+		print("    %s: %.0f microseconds a tick, %.0f times real time" % [what, spent[what], 1e6 / 60.0 / spent[what]])
+		m.free()
+	_speed(16)
+
+
 func _probe() -> void:
 	var m := _bots("tdm", 6)
 	await _ticks(5)
@@ -542,3 +766,245 @@ func _probe() -> void:
 			line += "| %s(%.0f,%.0f) v%.1f t%d p%d hp%d%s " % [b.plan, a.global_position.x, a.global_position.z, a.velocity.length(), b.target, b.path.size() - b.path_i, a.hp, "S" if b._visible else ""]
 		print(line)
 	m.free()
+
+
+# ---------------------------------------------------------------- several devices: every player is a process of its own
+
+var _dir := ""
+var _pids := {}
+var _orders := {}
+
+
+func _device(n: String) -> void:
+	_orders[n] = 0
+	OS.set_environment("XDG_DATA_HOME", _dir.path_join("home_" + n))
+	_pids[n] = OS.create_process(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "res://tests/peer.tscn", "--", _dir, n])
+
+
+func _tell(n: String, order: Dictionary) -> void:
+	var f := FileAccess.open("%s/%s.tmp_do" % [_dir, n], FileAccess.WRITE)
+	f.store_string(var_to_str(order))
+	f.close()
+	DirAccess.rename_absolute("%s/%s.tmp_do" % [_dir, n], "%s/%s.%d.do" % [_dir, n, _orders[n]])
+	_orders[n] += 1
+
+
+func _ask(n: String) -> Dictionary:
+	var f := "%s/%s.json" % [_dir, n]
+	var d: Variant = str_to_var(FileAccess.get_file_as_string(f)) if FileAccess.file_exists(f) else null
+	return d if d is Dictionary else {}
+
+
+func _real(sec: float) -> void:
+	await get_tree().create_timer(sec, true, false, true).timeout
+
+
+## Waits until something is true on the devices. Reports how long it took.
+func _soon(what: String, cond: Callable, sec := 12.0) -> bool:
+	var t := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t < sec * 1000:
+		if cond.call():
+			print("    %5.1f s  %s" % [(Time.get_ticks_msec() - t) / 1000.0, what])
+			ok(true, what)
+			return true
+		await _real(0.1)
+	ok(false, "%s (gave up after %d s)" % [what, sec])
+	for n: String in _pids:
+		var d := _ask(n)
+		print("      ", n, ": role ", d.get("role"), " live ", d.get("live"), " phase ", d.get("phase"), " seat ", d.get("mine"), " heard ", d.get("heard"), " slots ", d.get("slots"))
+	return false
+
+
+func _people(d: Dictionary) -> int:
+	return d.get("slots", []).filter(func(s: Array) -> bool: return not s[2]).size()
+
+
+## Where the host had everyone at the moment a client is showing, against what the client shows.
+func _same_picture(host: String, n: String, tol: float) -> void:
+	var worst := 0.0
+	var count := 0
+	for k in 12:
+		await _real(0.25)
+		var h := _ask(host)
+		var c := _ask(n)
+		if not h.get("trace") or not c.has("seen"):
+			continue
+		for i in range(1, h.trace.size()):
+			var a: Array = h.trace[i - 1]
+			var b: Array = h.trace[i]
+			if a[0] <= c.seen and c.seen <= b[0]:
+				for id: int in c.at:
+					if id != c.mine and a[1].has(id) and a[1][id].distance_to(b[1][id]) < 2.0:
+						worst = maxf(worst, (a[1][id] as Vector3).lerp(b[1][id], (c.seen - a[0]) / float(b[0] - a[0])).distance_to(c.at[id]))
+						count += 1
+	print("    %s sees the others within %.2f m of where the host had them (%d comparisons)" % [n, worst, count])
+	ok(count > 10 and worst < tol, "%s sees what the host simulates: off by %.2f m in %d comparisons" % [n, worst, count])
+
+
+## Lets someone run about for a while, then compares where they and the host think they stand.
+func _agrees(host: String, n: String, label: String) -> void:
+	var before: Dictionary = _ask(n).net.duplicate()
+	_tell(n, {"what": "walk", "on": true})
+	await _real(6.0)
+	_tell(n, {"what": "walk", "on": false})
+	await _real(1.5)
+	var c := _ask(n)
+	var off: float = (c.at[c.mine] as Vector3).distance_to(_ask(host).at[c.mine])
+	print("    %s: %.3f m apart after 6 s of running, %d corrections, %d snapshots, %d late, %s" % [label, off, c.net.corrections - before.corrections, c.net.snaps - before.snaps, c.net.lost - before.lost, c.health])
+	ok(off < 0.15, "%s: host and player agree on the position (%.3f m)" % [label, off])
+	ok(c.net.corrections - before.corrections < 40, label + ": prediction mostly holds (%d corrections)" % (c.net.corrections - before.corrections))
+
+
+func _net_test() -> void:
+	await _devices(["h", "a", "b"], _net_story)
+
+
+func _devices(names: Array, story: Callable) -> void:
+	_dir = ProjectSettings.globalize_path("user://nettest_%d" % OS.get_process_id())
+	DirAccess.make_dir_recursive_absolute(_dir)
+	for n: String in names:
+		_device(n)
+	await story.call()
+	for n: String in _pids:
+		OS.kill(_pids[n])
+	_pids.clear()
+	OS.execute("rm", ["-r", _dir])
+
+
+## Online play: a hub with a single match server, and three players who know nothing but the hub's address.
+func _online_test() -> void:
+	await _devices(["a", "b", "c"], _online_story)
+
+
+func _online_story() -> void:
+	OS.set_environment("XDG_DATA_HOME", _dir.path_join("home_hub"))
+	_pids["hub"] = OS.create_process(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--", "--hub", "--public=127.0.0.1", "--port=27950", "--servers=1", "--first=27960"])
+	if not await _soon("three phones started", func() -> bool: return ["a", "b", "c"].all(func(n: String) -> bool: return _ask(n) != {}), 40):
+		return
+	await _real(4.0)
+	var live := func(n: String) -> bool: return _ask(n).get("phase", 0) == Match.Phase.LIVE and _ask(n).live
+	var told := func(n: String, what: String) -> bool: return _ask(n).heard.any(func(h: String) -> bool: return h.begins_with(what))
+	var url := "ws://127.0.0.1:27950"
+	for n: String in ["a", "b", "c"]:
+		_tell(n, {"what": "online", "url": url})
+	if not await _soon("signed in, progress stored", func() -> bool: return ["a", "b", "c"].all(func(n: String) -> bool: return _ask(n).online.state == Online.READY and _ask(n).online.synced), 20):
+		return
+	_tell("a", {"what": "queue", "mode": "tdm"})
+	if not await _soon("a lone player gets a match filled with bots", func() -> bool: return live.call("a"), 45):
+		return
+	_tell("b", {"what": "queue", "mode": "tdm"})
+	if not await _soon("the next one lands in the same match", func() -> bool: return live.call("b") and _people(_ask("a")) == 2, 30):
+		return
+	ok(_ask("a").mine != _ask("b").mine and _ask("a").slots.size() == 10, "each has a seat of their own")
+	var close := 0
+	for i in 12:
+		await _real(0.3)
+		var a := _ask("a")
+		if a.at[a.mine].distance_to(_ask("b").at[a.mine]) < 1.0:
+			close += 1
+	ok(close > 8, "the second player sees the first one where they are (%d of 12 looks)" % close)
+	await _agrees_online("a")
+
+	_tell("c", {"what": "join", "port": 27960})
+	await _soon("a stranger without a ticket is turned away", func() -> bool: return told.call("c", "failed: This server needs a ticket"), 10)
+
+	var seat: int = _ask("b").mine
+	_tell("b", {"what": "cut"})
+	await _soon("a dropped player returns although the ticket is used up", func() -> bool: return _ask("b").heard.count("joined") == 2 and live.call("b"), 25)
+	ok(_ask("b").mine == seat, "to the same seat")
+
+	_tell("a", {"what": "earn", "xp": 700})
+	await _real(4.5)
+	_tell("c", {"what": "online", "url": url, "account": _ask("a").account})
+	await _soon("progress follows the account to another phone", func() -> bool: return _ask("c").xp >= 700 and _ask("c").xp == _ask("a").xp, 15)
+
+	_tell("c", {"what": "queue", "mode": "ffa"})
+	await _soon("whoever finds every server taken is told so", func() -> bool: return _ask("c").online.full, 12)
+	_tell("a", {"what": "leave"})
+	_tell("b", {"what": "leave"})
+	await _soon("the abandoned server becomes free and takes the next in line", func() -> bool: return live.call("c") and _ask("c").mode == "ffa", 90)
+
+	OS.execute("pkill", ["-9", "-f", "--", "--port=27960"])
+	await _soon("a crashed match server ends in a clear message", func() -> bool: return told.call("c", "closed: The match server cannot be reached"), 50)
+	_tell("c", {"what": "queue", "mode": "dom"})
+	await _soon("and the hub has started it again", func() -> bool: return live.call("c") and _ask("c").mode == "dom", 45)
+
+	OS.kill(_pids.hub)
+	_pids.erase("hub")
+	await _soon("match servers stop with their hub", func() -> bool: return OS.execute("pgrep", ["-f", "[-]-hub=ws://127.0.0.1:27950"]) != 0, 15)  # the brackets keep it from finding itself
+
+
+## A dedicated server keeps no diary, so here only the player's own corrections count.
+func _agrees_online(n: String) -> void:
+	var before: int = _ask(n).net.corrections
+	_tell(n, {"what": "walk", "on": true})
+	await _real(6.0)
+	_tell(n, {"what": "walk", "on": false})
+	await _real(1.0)
+	var c := _ask(n)
+	print("    %d corrections in 6 s of running on a match server, %s" % [c.net.corrections - before, c.health])
+	ok(c.net.corrections - before < 40, "prediction holds on a match server (%d corrections)" % (c.net.corrections - before))
+
+
+func _net_story() -> void:
+	if not await _soon("three devices started", func() -> bool: return _pids.keys().all(func(n: String) -> bool: return _ask(n) != {}), 30):
+		return
+	var live := func(n: String) -> bool: return _ask(n).get("phase", 0) == Match.Phase.LIVE and _ask(n).live
+	_tell("h", {"what": "host", "cfg": {"mode": "tdm", "map": "coldharbor", "size": 6, "score": 900, "time": 900.0, "fast": true}})
+	_tell("a", {"what": "scan"})
+	await _soon("the game shows up on another phone", func() -> bool: return _ask("a").found.any(func(g: Array) -> bool: return g[0] == "h"))
+	var port: int = _ask("h").port
+	_tell("a", {"what": "join", "port": port})
+	if not await _soon("joined the lobby", func() -> bool: return _ask("a").mine > 0 and _people(_ask("h")) == 2):
+		return
+	await _real(0.3)
+	ok(_ask("a").slots == _ask("h").slots and _ask("h").slots.size() == 6, "both see the same seats, bots fill the rest")
+	_tell("h", {"what": "start"})
+	if not await _soon("both are in the match", func() -> bool: return live.call("h") and live.call("a"), 30):
+		return
+	await _agrees("h", "a", "same room")
+	await _same_picture("h", "a", 0.6)
+
+	# a third player arrives late, over a bad connection
+	_pids["relay"] = OS.create_process("python3", [ProjectSettings.globalize_path("res://tests/lossy.py"), "27790", str(port), "35", "25", "4"])
+	await _real(0.5)
+	_tell("b", {"what": "join", "port": 27790})
+	if not await _soon("a late player takes over a bot", func() -> bool: return live.call("b") and _people(_ask("h")) == 3, 30):
+		return
+	ok(_ask("h").slots.size() == 6, "the match stays at six")
+	await _agrees("h", "b", "95 ms, 4 % loss")
+	await _same_picture("h", "b", 1.0)
+
+	# drop out and come back
+	var seat: int = _ask("b").mine
+	_tell("b", {"what": "cut"})
+	await _soon("a dropped player returns", func() -> bool: return _ask("b").heard.count("joined") == 2 and live.call("b") and _people(_ask("h")) == 3, 25)
+	ok(_ask("b").mine == seat, "and gets the same seat")
+
+	# the host vanishes without a word
+	await _real(6.0)
+	var was := _ask("h")
+	OS.kill(_pids.h)
+	_pids.erase("h")
+	await _soon("the next phone carries the match on", func() -> bool: return _ask("a").role == Net.Role.HOST and live.call("a"), 45)
+	await _soon("everyone is back in it", func() -> bool: return live.call("b") and _people(_ask("a")) == 2, 30)
+	ok(_ask("b").mine == seat and _ask("a").slots.size() == 6, "seats survive the move")
+	var now: Array = _ask("a").score
+	ok(now[1] + now[2] > 0 and now[1] + now[2] >= was.score[1] + was.score[2] - 400, "so does the score: %s before, %s after" % [was.score, now])
+	print("    score %s before, %s after" % [was.score, now])
+	await _same_picture("a", "b", 1.0)
+
+	# this time the host says goodbye
+	await _real(6.0)
+	_tell("a", {"what": "leave"})
+	await _soon("a host who leaves hands over at once", func() -> bool: return _ask("b").role == Net.Role.HOST and live.call("b"), 20)
+
+	# two people against the infected
+	_tell("b", {"what": "leave"})
+	await _real(1.0)
+	_tell("b", {"what": "host", "cfg": {"mode": "zombies", "map": "sublevel9", "size": 2, "fast": true}})
+	await _real(0.5)
+	_tell("a", {"what": "join", "port": _ask("b").port})
+	await _soon("a friend joins the zombies lobby", func() -> bool: return _people(_ask("b")) == 2 and _ask("a").mine > 0)
+	_tell("b", {"what": "start"})
+	await _soon("infected on both phones", func() -> bool: return _ask("b").get("zeds", 0) > 2 and absi(_ask("b").zeds - _ask("a").get("zeds", 0)) < 3, 40)

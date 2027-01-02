@@ -25,6 +25,8 @@ static func make(fill_: Color, cut_ := 14.0, line_ := Color(1, 1, 1, 0.10), bar_
 
 
 func _draw(item: RID, r: Rect2) -> void:
+	if r.size.x < 1.0 or r.size.y < 1.0:  # a box that is still being laid out has no shape to fill
+		return
 	var c := minf(cut, minf(r.size.x, r.size.y) * 0.5)
 	var d := minf(low_cut, minf(r.size.x, r.size.y) * 0.5)
 	var a := r.position

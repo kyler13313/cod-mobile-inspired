@@ -91,6 +91,8 @@ func leader() -> int:
 		if v > top:
 			top = v
 			best = id
+		elif v == top:
+			best = 0
 	return best
 
 

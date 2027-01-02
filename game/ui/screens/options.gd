@@ -14,7 +14,7 @@ func build() -> void:
 	bg.color = Color(Kit.INK, 0.95)
 	add_child(Kit.fill(bg))
 	frame("Settings")
-	bar.add_child(Kit.tabs(["Controls", "Graphics", "Audio", "Interface"], 0, func(i: int) -> void:
+	bar.add_child(Kit.tabs(["Controls", "Graphics", "Audio", "Interface", "About"], 0, func(i: int) -> void:
 		_page = i
 		_fill(), 24))
 	var s := ScrollContainer.new()
@@ -48,11 +48,11 @@ func _fill() -> void:
 			_switch("Left-handed", "Mirrors every control", "left_handed")
 			_switch("Vibration", "", "haptics")
 		1:
+			_row("Field of view", "Higher shows more around you, lower brings targets closer. Also in the pause menu", Slide.make(60.0, 110.0, float(Settings.v.fov), func(v: float) -> void: Settings.put("fov", v), "%d°", 1.0, 1.0))
 			_pick("Quality", "Detected for this phone: %s" % QUALITY[Settings.detect()], QUALITY, "quality")
 			_pick("Frame rate", "Higher is smoother and warmer", ["30", "60", "90", "120"], "fps", [30, 60, 90, 120])
 			_slide("Resolution", "render_scale", 0.5, 1.0)
 			_slide("Brightness", "brightness", 0.7, 1.5)
-			_slide("Field of view", "fov", 65.0, 100.0, "%d°", 1.0, 1.0)
 			_switch("Bloom", "Glow around lamps, muzzle flashes and displays", "bloom")
 			_slide("Bloom strength", "bloom_strength", 0.2, 1.6)
 			_switch("Depth of field", "Blurs the background while aiming. High only", "dof")
@@ -70,6 +70,23 @@ func _fill() -> void:
 			_slide("Button visibility", "hud_opacity", 0.2, 1.0)
 			_pick("Team colours", "", ["Standard", "Red-green safe", "Blue-yellow safe"], "colorblind")
 			_switch("Network and frame display", "Ping, loss and frames per second", "show_net")
+		4:
+			_rows.add_child(Kit.label("IRON VESPER  %s" % ProjectSettings.get_setting("application/config/version"), 34, Kit.BONE, Kit.title))
+			_note("An original game: levels, factions, names, pictures and sounds were made for it. Every weapon is an invented prop.")
+			_note("Body shapes from MakeHuman and MPFB, first movements from Mesh2Motion, both free for everyone under CC0. Typeface Barlow. Announcer spoken by the Kokoro speech model. Built with Godot Engine.")
+			_button("Licences", "Godot Engine with the libraries inside it, and Barlow", "Read", _licences, "")
+
+
+func _licences() -> void:
+	clear(_rows)
+	_note(Engine.get_license_text())
+	for c: Dictionary in Engine.get_copyright_info():
+		for p: Dictionary in c.parts:
+			_note("%s, %s\n© %s" % [c.name, p.license, "\n© ".join(p.copyright)])
+	var all := Engine.get_license_info()
+	for k: String in all:
+		_note("%s\n\n%s" % [k, all[k]])
+	_note(FileAccess.get_file_as_string("res://assets/fonts/OFL.txt"))
 
 
 func _row(name_: String, hint: String, c: Control) -> void:
@@ -100,8 +117,8 @@ func _pick(name_: String, hint: String, opts: Array, key: String, values := []) 
 	_row(name_, hint, Kit.tabs(opts, maxi(values.find(int(Settings.v[key])), 0) if values else int(Settings.v[key]), func(i: int) -> void: Settings.put(key, values[i] if values else i), 20))
 
 
-func _button(name_: String, hint: String, text: String, on: Callable) -> void:
-	_row(name_, hint, Kit.button(text, on, "", "edit", 21))
+func _button(name_: String, hint: String, text: String, on: Callable, ic := "edit") -> void:
+	_row(name_, hint, Kit.button(text, on, "", ic, 21))
 
 
 func _note(t: String) -> void:

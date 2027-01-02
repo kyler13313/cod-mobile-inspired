@@ -31,6 +31,8 @@ func _spot(p: Vector3, pin: bool) -> Vector2:
 	if back and not pin:
 		return Vector2.INF
 	var v := cam.get_viewport().get_visible_rect().size
+	if absf(cam.to_local(p).z) < 0.01:  # a point right beside the lens has no place on the screen
+		p += cam.global_basis.z * 0.02
 	var q := cam.unproject_position(p) * size / v
 	if not pin:
 		return q

@@ -11,6 +11,7 @@ var _hello := false
 var _t := 0.0
 var _next := 0.0
 var _empty := 0.0
+var _seen := 0  ## tickets received since the start, so the hub knows which of its guests are already counted
 
 
 func _ready() -> void:
@@ -43,7 +44,7 @@ func _process(dt: float) -> void:
 			return
 	# tickets that were never used expire
 	for k: String in Net.tickets.keys():
-		if Net.tickets[k] < Time.get_unix_time_from_system():
+		if k and Net.tickets[k] < Time.get_unix_time_from_system():
 			Net.tickets.erase(k)
 	if Net.role != Net.Role.HOST:
 		return
@@ -52,7 +53,6 @@ func _process(dt: float) -> void:
 		_empty = 0.0
 		Net.leave()
 		App._drop_match()
-		Net.tickets.clear()
 		_report(true)
 		return
 	if not Net.live:
@@ -71,13 +71,13 @@ func _process(dt: float) -> void:
 
 
 func _report(idle: bool) -> void:
-	_ws.send_text(JSON.stringify({"t": "state", "people": Net.people(), "idle": idle}))
+	_ws.send_text(JSON.stringify({"t": "state", "people": Net.people() + maxi(Net.tickets.size() - 1, 0), "seen": _seen, "idle": idle}))
 
 
 func _hear(d: Dictionary) -> void:
 	match d.get("t"):
 		"host":
-			Net.tickets = {"": 0.0}  # from the first moment on, only ticket holders get in
+			Net.tickets = {"": 0.0}  # the blank entry never lets anyone in and keeps the list from being empty, which would mean "open"
 			var err := Net.open_host(d.cfg, port)
 			if err:
 				printerr(err)
@@ -85,4 +85,5 @@ func _hear(d: Dictionary) -> void:
 				return
 			Net.start()
 		"admit":
+			_seen += 1
 			Net.tickets[str(d.ticket)] = Time.get_unix_time_from_system() + 45.0

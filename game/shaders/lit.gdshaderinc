@@ -1,6 +1,24 @@
 // Shared lighting. Lamps are baked in Blender as irradiance / pi plus a dominant direction, so surfaces still react to them
 // through normal maps and highlights at run time, for two texture reads and no real-time lights.
 
+// All our light is computed in linear values. The Compatibility renderer (phones without Vulkan) hands over source_color textures and
+// colours undecoded and decodes ALBEDO and EMISSION itself, so there they are decoded on the way in and encoded on the way out.
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+vec3 from_srgb(vec3 c) {
+	return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878);
+}
+vec3 shown(vec3 c) {
+	return max(1.055 * pow(max(c, vec3(0.0)), vec3(0.416666667)) - 0.055, vec3(0.0));
+}
+#else
+vec3 from_srgb(vec3 c) {
+	return c;
+}
+vec3 shown(vec3 c) {
+	return c;
+}
+#endif
+
 // Highlight of one light. GGX with the cheap visibility term common on mobile. Result is multiplied by the light's irradiance / pi.
 vec3 highlight(vec3 n, vec3 v, vec3 l, float rough, vec3 f0) {
 	vec3 h = normalize(v + l);
