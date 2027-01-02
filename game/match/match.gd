@@ -4,14 +4,14 @@ extends Node3D
 ## This node has no visuals or sound of its own: it emits `presented` and view/stage.gd turns that into a picture.
 
 enum Phase { WAIT, COUNTDOWN, LIVE, BREAK, OVER }
-enum Ev { SHOT, HURT, MARK, KILL, SPAWN, GUN, SOUND, PROJ, BOOM, FLASH, STATE, SCORES, SAY, POINTS, LOADOUT, ROSTER, MELEE, ZHIT, ZDIE, ZEV, DOWN, REVIVE, FX }
+enum Ev { SHOT, HURT, MARK, KILL, SPAWN, GUN, SOUND, PROJ, BOOM, FLASH, STATE, SCORES, SAY, POINTS, LOADOUT, ROSTER, MELEE, ZHIT, ZDIE, ZEV, DOWN, REVIVE, FX, GLASS }
 
 signal presented(ev: int, args: Array)
 signal finished(result: Dictionary)
 
 const SNAP_EVERY := 3  ## ticks between snapshots (20 per second)
 const LAG_TICKS := 60  ## how far back the host can rewind
-const REGEN_DELAY := 4.5
+const REGEN_DELAY := 3.6
 const REGEN_RATE := 42.0
 const MAX_REWIND := 24  ## ticks: caps how much latency is compensated (400 ms)
 
@@ -159,6 +159,11 @@ func welcome(peer: int) -> void:
 			tell.call(Ev.LOADOUT, [id, a.gun.items, a.gun.cur])
 			if a.move == Actor.Move.DOWNED:
 				tell.call(Ev.DOWN, [id])
+	for i in map.glass.size():
+		if map.glass[i] < 1.0 and map.windows[i][4]:
+			var q := _pane(i)
+			q[2] = Vector3.ZERO  # old damage: no show
+			tell.call(Ev.GLASS, q)
 	tell.call(Ev.SCORES, [_score_table(), team_score])
 	tell.call(Ev.STATE, [mode.state()])
 
@@ -389,6 +394,10 @@ func receive_event(data: PackedByteArray) -> void:
 			team_score = args[1]
 		Ev.ROSTER:
 			_sync_roster(args[0])
+		Ev.GLASS:
+			if map.glass[args[0]] <= 0.0:
+				return  # jumped through here already
+			map.crack(args[0], args[3])
 	if horde:
 		horde.receive_event(v[0], args)
 	presented.emit(v[0], args)
@@ -405,6 +414,37 @@ func _sync_roster(list: Array) -> void:
 	for id: int in actors.keys():
 		if not seen.has(id):
 			drop_actor(id)
+
+
+# ---------------------------------------------------------------- windows
+
+## A bullet, a blast, a boot or a body meets window i. power 1 empties the frame at once.
+func strike(i: int, at: Vector3, dir: Vector3, power: float, by := 0) -> void:
+	if host and map.glass[i] > 0.0:
+		map.crack(i, map.glass[i] - power)
+		noises.append([at, 30.0, by, tick])
+		cast(Ev.GLASS, [i, at, dir, map.glass[i]])
+
+
+func _shot_glass(from: Vector3, to: Vector3, power: float, by: int) -> void:
+	for q: Array in map.struck(from, to):
+		strike(q[0], q[1], (to - from).normalized(), power, by)
+
+
+## Somebody jumps through window i. Their own machine does not wait for the host.
+func burst(a: Actor, i: int) -> void:
+	if map.glass[i] <= 0.0:
+		return
+	var at := a.global_position + Vector3(0, 0.5, 0) + a.flat_dir() * 0.4
+	if host:
+		strike(i, at, a.flat_dir(), 1.0, a.id)
+	else:
+		map.crack(i, 0.0)
+		presented.emit(Ev.GLASS, [i, at, a.flat_dir(), 0.0])
+
+
+func _pane(i: int) -> Array:
+	return [i, map.windows[i][0] + Vector3(0, map.windows[i][3] * 0.5, 0), map.windows[i][1], map.glass[i]]
 
 
 # ---------------------------------------------------------------- called by actors and weapons
@@ -475,6 +515,7 @@ func fire(a: Actor, n: int) -> void:
 	for d in dirs:
 		var h := trace(a, from, d, 160.0, _views.get(a.id, tick) if host else -1)
 		ends.append([h.pos, h.normal, h.kind])
+		_shot_glass(from, h.pos, 1.0 if w.dmg[0] >= 45 else (0.25 if w.has("pellets") else 0.5), a.id)
 		if host and h.victim:
 			var far: float = from.distance_to(h.pos)
 			var dmg: float = lerpf(w.dmg[0], w.dmg[1], smoothstep(w.range[0], w.range[1], far)) * a.gun.power
@@ -563,6 +604,7 @@ func melee(a: Actor) -> void:
 	var reach := 2.1
 	var from := a.eye_pos()
 	var dir := a.aim_dir()
+	_shot_glass(from, from + dir * 1.8, 1.0, a.id)
 	var best: Object = null
 	var score_ := 0.55
 	for id: int in actors:
@@ -599,7 +641,7 @@ func damage(v: Actor, amount: float, by: Actor, weapon: String, part: String, fr
 		return
 	if by and by != v and not hostile(by, v):
 		return
-	amount = mode.scale_damage(v, by, amount)
+	amount = mode.scale_damage(v, by, amount) * director.mercy(v, by, weapon)
 	if v.bot and by and not by.bot:
 		director.on_hit_bot(by, amount, part)
 	v.hp -= amount
@@ -664,6 +706,10 @@ func sync_loadout(a: Actor) -> void:
 
 func explode(pos: Vector3, radius: float, dmg: float, by: Actor, weapon: String) -> void:
 	noises.append([pos, 90.0, by.id if by else 0, tick])
+	for i in map.glass.size():
+		var w := _pane(i)
+		if pos.distance_to(w[1]) < radius * 1.5:
+			strike(i, w[1], (w[1] - pos).normalized(), 1.0, by.id if by else 0)
 	for id: int in actors.keys():
 		var v := actors[id]
 		if not v.alive() or (by and v != by and not hostile(by, v)):
@@ -708,6 +754,7 @@ func _projectiles_step(dt: float) -> void:
 		var p: Dictionary = projectiles[id]
 		var was: Vector3 = p.pos
 		var touched := fly(p, dt)
+		_shot_glass(was, p.pos, 1.0, p.by)
 		p.t -= dt
 		var by: Actor = actors.get(p.by)
 		if p.kind in ["rocket", "knife"] and by:
@@ -773,7 +820,7 @@ func finish(winner: int, why: String) -> void:
 
 ## Everything needed to resume this match on another device (host migration) or after a reconnect.
 func checkpoint() -> Dictionary:
-	return {"cfg": cfg, "tick": tick, "phase": phase, "clock": clock, "teams": team_score, "table": _score_table(), "mode": mode.save()}
+	return {"cfg": cfg, "glass": map.glass, "tick": tick, "phase": phase, "clock": clock, "teams": team_score, "table": _score_table(), "mode": mode.save()}
 
 
 func restore(c: Dictionary) -> void:
@@ -788,6 +835,9 @@ func restore(c: Dictionary) -> void:
 			a.deaths = r[4]
 			a.assists = r[5]
 	mode.restore(c.mode)
+	for i in map.glass.size():
+		if c.glass[i] < map.glass[i]:
+			strike(i, _pane(i)[1], map.windows[i][1], 1.0 - c.glass[i])
 	begin()
 	phase = Phase.COUNTDOWN
 	clock = 6.0
@@ -920,7 +970,7 @@ func _reconcile(mine: Array) -> void:
 	a.hp = real[14]
 	var g: Array = guess[18]
 	var r: Array = real[18]
-	var same: bool = guess[0].distance_squared_to(real[0]) < 0.0009 and guess[2] == real[2] and guess[4] == real[4] and g[0] == r[0] and g[1] == r[1] and g[14] == r[14] and g[9] == r[9] and g[10] == r[10] and is_equal_approx(guess[16], real[16]) and g[12] == r[12]
+	var same: bool = guess[0].distance_squared_to(real[0]) < 0.0009 and guess[2] == real[2] and guess[4] == real[4] and guess[19] == real[19] and g[0] == r[0] and g[1] == r[1] and g[14] == r[14] and g[9] == r[9] and g[10] == r[10] and is_equal_approx(guess[16], real[16]) and g[12] == r[12]
 	if same:
 		return
 	stats_net.corrections += 1

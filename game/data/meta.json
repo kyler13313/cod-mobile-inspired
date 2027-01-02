@@ -9,7 +9,8 @@
  "pine":{"name":"Black Pine","level":6,"colors":["2c3626","12170f","56613f"],"scale":6.0,"kind":1},
  "frost":{"name":"Frostbite","level":8,"colors":["c9d3d8","7f8d96","eef3f5"],"scale":8.0,"kind":0},
  "ember":{"name":"Ember Line","level":12,"colors":["141516","e07a3f","2a2422"],"scale":9.0,"kind":2},
- "vesper":{"name":"Vesper","level":18,"colors":["0d1a24","2f6f8f","c7e2ee"],"scale":10.0,"kind":2,"metal":0.7}
+ "vesper":{"name":"Vesper","level":18,"colors":["0d1a24","2f6f8f","c7e2ee"],"scale":10.0,"kind":2,"metal":0.7},
+ "print":{"name":"Last Edition","level":0,"papers":18,"colors":["d9d2bd","2b2a28","8f2a20"],"scale":8.0,"kind":0}
 },
 "equipment": {
  "frag":{"name":"Frag Grenade","kind":"lethal","count":1,"fuse":3.2,"radius":6.5,"dmg":150},

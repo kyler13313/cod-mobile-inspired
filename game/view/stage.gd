@@ -11,6 +11,8 @@ var look: MapLook
 var fx: Fx
 var view: PlayerView
 var objects: Objects
+var panes := Panes.new()
+var papers := Papers.new()
 var bodies: Dictionary[int, BodyView] = {}
 var infected: Dictionary[int, ZedView] = {}
 var shells := {}  ## projectile id -> [node, flight]
@@ -36,6 +38,10 @@ func _ready() -> void:
 	fx = Fx.new()
 	add_child(fx)
 	fx.setup(m.map.field, q)
+	add_child(panes)
+	panes.setup(m.map, fx)
+	add_child(papers)
+	papers.setup(m.cfg.map, m.map.field)
 	view = PlayerView.new()
 	add_child(view)
 	view.setup(m, c, m.map.field)
@@ -254,6 +260,14 @@ func _on(ev: int, args: Array) -> void:
 					_jolt(p, 14.0, 0.8)
 		Match.Ev.FX:
 			_effect(args)
+		Match.Ev.GLASS:
+			panes.hit(args[0], args[1], args[2], args[3])
+			if args[2] != Vector3.ZERO:
+				if args[3] > 0.0:
+					Sfx.at("hit_glass", args[1], 0.0, 5.0, 40.0)
+				else:
+					Sfx.at("shatter", args[1], 2.0, 8.0, 70.0)
+					_jolt(args[1], 3.0, 0.3)
 
 
 func _shot(args: Array) -> void:

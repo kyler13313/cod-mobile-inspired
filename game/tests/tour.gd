@@ -1,7 +1,7 @@
 extends Node
 ## Uses the real interface with synthetic fingers and takes pictures of it.
 ##   godot --path game --fixed-fps 30 res://tests/tour.tscn -- OUTDIR step step ...
-## wait:S  until:live|over|results  snap:NAME[:FRAMES]  tap:TEXT  type:TEXT  down:ID:X:Y  drag:ID:X:Y:S  up:ID  set:KEY=VALUE  call:METHOD  log  size:WxH  go:X:Y:Z:YAW:PITCH  rich  use:ID
+## wait:S  until:live|over|results|rolling  snap:NAME[:FRAMES]  tap:TEXT  type:TEXT  down:ID:X:Y  drag:ID:X:Y:S  up:ID  set:KEY=VALUE  call:METHOD  log  size:WxH  go:X:Y:Z:YAW:PITCH  rich  use:ID
 ## keep:NAME=EXPRESSION  expect:EXPRESSION (they know m = match, me = own soldier, c = controls, v = kept values)  clock:S (seconds left)
 ## pilot: a bot plays with the player's own controls from here on, so a real fight can be seen through the player's eyes
 ## watch:S waits with the 3D picture on; with --write-movie OUT.avi that part is a film with sound, and its place in the film is printed
@@ -68,7 +68,7 @@ func _step(s: String) -> bool:
 			for i in 9000:
 				await get_tree().process_frame
 				var m := App.match_
-				if m and ((p[1] == "live" and m.phase == Match.Phase.LIVE and App.screen == App.hud) or (p[1] == "over" and m.phase == Match.Phase.OVER)):
+				if m and ((p[1] == "live" and m.phase == Match.Phase.LIVE and App.screen == App.hud) or (p[1] == "over" and m.phase == Match.Phase.OVER) or (p[1] == "rolling" and m.me().move == Actor.Move.ROLL)):
 					return true
 				if p[1] == "results" and App.screen is ResultsScreen:
 					return true

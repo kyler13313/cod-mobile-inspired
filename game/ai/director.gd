@@ -3,9 +3,10 @@ extends RefCounted
 ## Watches how the humans are doing and nudges the bots, slowly. It also rations how many bots may shoot at one person at once
 ## and passes sightings between teammates. Runs entirely on the host from match telemetry; no cloud, no model.
 
-const BASE := [0.18, 0.42, 0.66, 0.88]  ## Recruit, Regular, Hardened, Veteran
+const BASE := [0.10, 0.30, 0.55, 0.84]  ## Recruit, Regular, Hardened, Veteran
+const MERCY := [0.36, 0.48, 0.70, 1.0]  ## share of its damage a bot's bullet does to a person: time to turn round, find cover and answer
 const SWING := 0.20  ## the most adaptation may move skill either way
-const TARGET := 0.54  ## share of duels a human should be winning
+const TARGET := 0.60  ## share of duels a human should be winning
 
 var m: Match
 var level := 1
@@ -57,11 +58,19 @@ func tick(dt: float) -> void:
 		n += 1
 	if n and adaptive and m.phase == Match.Phase.LIVE:
 		var want := clampf((win / n - TARGET) * 1.1, -SWING, SWING)
-		drift = move_toward(drift, want, 0.0025)  # at most 0.15 per minute: never felt as a switch
+		drift = move_toward(drift, want, 0.006 if want < drift else 0.0025)  # easier comes sooner than harder, and neither is felt as a switch
 
 
 func skill_for(b: Bot) -> float:
 	return clampf(BASE[level] + drift + b.talent, 0.05, 0.98)
+
+
+func mercy(v: Actor, by: Actor, weapon: String) -> float:
+	if v.bot or v == by:
+		return 1.0
+	if weapon == "infected":
+		return 0.75
+	return MERCY[level] if by and by.bot else 1.0
 
 
 func on_shot(a: Actor, hit: bool) -> void:
@@ -99,7 +108,7 @@ func may_attack(b: Bot, target: Actor) -> bool:
 			d.erase(id)
 		elif id != b.a.id:
 			active += 1
-	var cap: int = [1, 2, 3, 4][level]
+	var cap: int = [1, 1, 2, 3][level]
 	if active >= cap and b.a.global_position.distance_to(target.global_position) > 6.0:
 		return false
 	d[b.a.id] = now

@@ -16,7 +16,7 @@ FPS = 30
 SETS = {
     "soldier": ("vesper", {
         "idle": ("rifle-idle", 1), "walk_f": ("rifle-walk", 1), "run_f": ("rifle-run", 1), "sprint": ("sprint", 1), "walk_b": ("walk-backwards", 1), "strafe_l": ("strafe-left", 1), "strafe_r": ("strafe-right", 1),
-        "crouch": ("crouch-idle", 1), "crouch_walk": ("crouch-walk", 1), "crawl": ("crawl", 1), "jump": ("jump-start", 0), "fall": ("jump-air", 1), "land": ("jump-land", 0), "slide": ("slide", 1),
+        "crouch": ("crouch-idle", 1), "crouch_walk": ("crouch-walk", 1), "crawl": ("crawl", 1), "jump": ("jump-start", 0), "fall": ("jump-air", 1), "land": ("jump-land", 0), "slide": ("slide", 1), "roll": ("roll", 0, 1.0, 0.42, 1.33),
         "fire": ("rifle-fire", 0), "reload": ("rifle-reload", 0), "aim_pistol": ("pistol-idle-aim", 1), "reload_pistol": ("pistol-reload", 0), "throw": ("grenade-throw", 0), "melee": ("melee-hook", 0),
         "hit": ("hit-chest", 0), "death_a": ("death-a", 0), "death_b": ("death-b", 0), "death_c": ("death-c", 0), "death_d": ("death-d", 0), "use": ("fixing-kneeling", 1), "downed": ("crawl", 1), "victory": ("victory-fist-pump", 0), "menu": ("idle-foldarms", 1)}),
     "zombie": ("infected", {

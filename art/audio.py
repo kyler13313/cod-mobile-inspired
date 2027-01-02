@@ -273,6 +273,21 @@ def hit_glass():
     return mix(hp(noise(d), 2600) * env(d, 0.016, 0.0002) * 1.4, sh * 0.6, (grains(d, 50, 3000, 11000, 0.005), 0.03, 0.5))
 
 
+@sound(3, -2.0)
+def shatter():
+    """A window gives way: crack, the sheet bursting, big pieces landing, then small ones ringing out on the floor."""
+    d = 2.3
+    ping = lambda lo, hi, tau: modes(0.5, [R.uniform(lo, hi)], tau, [1])
+    out = mix(hp(noise(0.5), 1500) * env(0.5, 0.035, 0.0003) * 1.5, bp(noise(0.3), 300, 1400) * env(0.3, 0.02, 0.0004) * 1.2, (hp(noise(0.9), 2400) * env(0.9, 0.16, 0.01) * 0.55, 0.02, 1.0), (grains(d, 620, 2600, 12000, 0.004, lambda k: R.beta(1.2, 3.4, k)), 0.0, 0.8))
+    for t0, g in zip(R.uniform(0.02, 0.5, 26), R.uniform(0.10, 0.32, 26)):
+        out = mix(out, (ping(1900, 7600, R.uniform(0.02, 0.09)), t0, g))
+    for t0 in R.uniform(0.42, 0.85, 8):  # slabs reach the floor and break again
+        out = mix(out, (mix(hp(noise(0.25), 1900) * env(0.25, 0.018, 0.0004), ping(1300, 3600, 0.05) * 0.6), t0, R.uniform(0.25, 0.6)))
+    for t0, g in zip(0.5 + 1.5 * R.beta(1.3, 2.4, 40), R.uniform(0.04, 0.18, 40)):
+        out = mix(out, (ping(3200, 10500, R.uniform(0.02, 0.12)), t0, g))
+    return out
+
+
 @sound(3, -5.0)
 def hit_flesh():
     d = 0.25
@@ -339,6 +354,21 @@ def land():
 @sound(2, -7.0)
 def slide():
     return mix(scrape(0.75, 350, 2600, 45) * 1.2, (lp(noise(0.3), 200) * env(0.3, 0.05), 0, 1.0), (scrape(0.6, 1500, 6500, 70), 0.04, 0.35))
+
+
+@sound(2, -5.0)
+def roll():
+    """Shoulder, back and boots on the floor, with the kit rattling along."""
+    d = 0.75
+    thud = lambda f, tau: mix(lp(noise(0.3), f) * env(0.3, tau, 0.003) * 2.2, glide(105, 50, 0.3, 0.03) * env(0.3, 0.05))
+    return mix((thud(190, 0.05), 0.0, 1.0), (thud(150, 0.06), 0.17, 0.7), (thud(230, 0.035), 0.50, 0.9), (scrape(0.6, 300, 2300, 40), 0.03, 0.9), (clack(1200, 6, 0.014, 0.14), 0.10, 0.25), (clack(900, 6, 0.016, 0.14), 0.33, 0.22), (bp(noise(0.25), 900, 4200) * env(0.25, 0.015), 0.50, 0.45), (np.zeros(int(d * SR)), 0.0, 1.0))
+
+
+@sound(2, -10.0)
+def paper():
+    d = 0.5
+    rustle = bp(noise(d), 1800, 9000) * np.abs(lp(noise(d), 26)) ** 1.3 * swell(d, 0.05, 0.3)
+    return mix(rustle / (np.abs(rustle).max() + 1e-9), (grains(d, 40, 2500, 9000, 0.0016), 0.02, 0.3))
 
 
 @sound(1, -9.0)

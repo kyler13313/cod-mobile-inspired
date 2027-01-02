@@ -1,0 +1,30 @@
+[remap]
+
+importer="2d_array_texture"
+type="CompressedTexture2DArray"
+uid="uid://cmp6r5cijura"
+path.bptc="res://.godot/imported/dir.webp-7d9d75ac3f6b11ee527a2683513f782b.bptc.ctexarray"
+path.astc="res://.godot/imported/dir.webp-7d9d75ac3f6b11ee527a2683513f782b.astc.ctexarray"
+metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
+}
+
+[deps]
+
+source_file="res://maps/frostline/dir.webp"
+dest_files=["res://.godot/imported/dir.webp-7d9d75ac3f6b11ee527a2683513f782b.bptc.ctexarray", "res://.godot/imported/dir.webp-7d9d75ac3f6b11ee527a2683513f782b.astc.ctexarray"]
+
+[params]
+
+compress/mode=2
+compress/high_quality=true
+compress/lossy_quality=0.7
+compress/uastc_level=0
+compress/rdo_quality_loss=0.0
+compress/hdr_compression=1
+compress/channel_pack=0
+mipmaps/generate=false
+mipmaps/limit=-1
+slices/horizontal=2
+slices/vertical=1

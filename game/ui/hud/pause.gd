@@ -31,6 +31,14 @@ static func create(hud: Hud) -> PauseMenu:
 				Profile.save(true)
 				Net.set_loadout(Profile.loadout())
 				hud.toggle_pause(), "ghost", "", 21))
+	var fov := Kit.row(14)
+	var name_ := Kit.label("Field of view", 21, Kit.BONE, Kit.head)
+	name_.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	fov.add_child(name_)
+	fov.add_child(Slide.make(60.0, 110.0, float(Settings.v.fov), func(v: float) -> void:
+		Settings.put("fov", v)
+		hud.stage.view.refit(), "%d°", 1.0, 1.0))  # the picture behind the menu follows at once
+	col.add_child(fov)
 	col.add_child(Kit.button("Settings", func() -> void: hud.settings_pressed.emit(), "", "settings"))
 	col.add_child(Kit.button("Leave match", func() -> void:
 		hud.toggle_pause()

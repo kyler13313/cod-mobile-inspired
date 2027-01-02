@@ -79,10 +79,14 @@ func _build() -> void:
 			c.visibility_range_end_margin = 2.0
 	var thin := {"Decals": ["decal", {"atlas": load("res://assets/textures/decals.webp")}, -3], "Glass": ["glass", {"noise": shared.noise, "quality": quality}, 0], "Mesh": ["mesh", {}, -1]}
 	for k: String in thin:
+		var mat := _mat(thin[k][0], (thin[k][1] as Dictionary).merged({"gain": look.gain, "wet": wet, "moon": shared.get("moon", Vector3.ZERO), "moon_dir": shared.get("moon_dir", Vector3.UP)}))
+		mat.render_priority = thin[k][2]
+		if k == "Glass" and map.has_node("Panes"):
+			for p: MeshInstance3D in map.get_node("Panes").get_children():  # G: glass that can break, B: uprights of its frame
+				p.material_override = mat if p.name.begins_with("G") else vx
 		var n: MeshInstance3D = map.get_node_or_null(k)
 		if n:
-			n.material_override = _mat(thin[k][0], (thin[k][1] as Dictionary).merged({"gain": look.gain, "wet": wet, "moon": shared.get("moon", Vector3.ZERO), "moon_dir": shared.get("moon_dir", Vector3.UP)}))
-			n.material_override.render_priority = thin[k][2]
+			n.material_override = mat
 			n.sorting_offset = -50.0 if k == "Decals" else 0.0
 	_sky(e)
 	_lamps(look.lamps, float(e.get("haze", 1.0)))

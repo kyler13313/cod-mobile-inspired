@@ -3,7 +3,7 @@ extends Node
 ## or some groups with:             ... res://tests/run.tscn -- units guns
 ## Everything is simulated faster than real time: more ticks per second, each one still worth 1/60 s.
 
-var groups := {"units": _units, "moves": _moves, "guns": _guns, "tdm": _mode.bind("tdm"), "dom": _mode.bind("dom"), "snd": _mode.bind("snd"), "ffa": _mode.bind("ffa"), "gun": _mode.bind("gun"), "zombies": _zombies, "rules": _rules, "net": _net_test, "online": _online_test, "doors": _doors, "marks": _marks, "bench": _bench, "probe": _probe}
+var groups := {"units": _units, "moves": _moves, "guns": _guns, "tdm": _mode.bind("tdm"), "dom": _mode.bind("dom"), "snd": _mode.bind("snd"), "ffa": _mode.bind("ffa"), "gun": _mode.bind("gun"), "zombies": _zombies, "rules": _rules, "net": _net_test, "online": _online_test, "doors": _doors, "marks": _marks, "bench": _bench, "probe": _probe, "fair": _fair, "glass": _glass, "papers": _papers}
 var fails := 0
 var checks := 0
 var map_id := ""  ## "map=coldharbor" on the command line plays the bot matches on that map instead of the test yard
@@ -18,7 +18,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_speed(16)
 	for g: String in groups:
-		if (want.is_empty() and not g in ["probe", "bench", "doors", "marks"]) or g in want:
+		if (want.is_empty() and not g in ["probe", "bench", "doors", "marks", "glass"]) or g in want:
 			var t := Time.get_ticks_msec()
 			await groups[g].call()
 			print("  %s: %.1f s" % [g, (Time.get_ticks_msec() - t) / 1000.0])
@@ -594,6 +594,131 @@ func _rules() -> void:
 
 ## Not a check: prints what every bot is doing, for tuning. run.sh probe
 ## Processor time of the simulation alone, on one core. Only by name, and only on an otherwise idle computer.
+## How long a person lasts in the open against bots, without shooting back: from the first hit to the last.
+func _fair() -> void:
+	var lasted := []
+	for diff in 4:
+		var m := _solo("tdm", {"diff": diff, "size": 4, "adaptive": false, "score": 999})
+		for i in 3:
+			m.add_actor({"id": i + 2, "name": "Bot%d" % i, "team": 2, "bot": true, "peer": 0, "loadout": {"primary": "corvid", "chosen": true}, "persona": i})
+		await _live(m)
+		var a := m.me()
+		var t := {"first": -1.0, "sum": 0.0, "n": 0}
+		m.presented.connect(func(ev: int, args: Array) -> void:
+			if ev == Match.Ev.HURT and t.first < 0.0:
+				t.first = m.time()
+			elif ev == Match.Ev.KILL and args[0] == 1:
+				t.sum += m.time() - t.first
+				t.n += 1
+				t.first = -1.0)
+		var ticks := 0
+		while t.n < 8 and ticks < 60 * 240:
+			await get_tree().physics_frame
+			ticks += 1
+			(m.controls as Puppet).c.mx = 1.0 if ticks / 50 % 2 else -1.0
+			if a.alive() and ticks % 30 == 0 and t.first < 0.0 and not m.brains.values().any(func(b: Bot) -> bool: return b._visible.has(1)):
+				var b: Actor = m.actors[2 + ticks / 30 % 3]
+				if b.alive():
+					a.global_position = m.map.snap(b.global_position + b.flat_dir() * 13.0)
+		lasted.append(t.sum / maxi(t.n, 1))
+		m.free()
+	print("    seconds from the first hit to the last, Recruit to Veteran: %s" % [lasted.map(func(x: float) -> String: return "%.2f" % x)])
+	ok(lasted[1] > 2.2, "a person survives the first seconds on Regular (%.2f s)" % lasted[1])
+	ok(lasted[0] > lasted[1] and lasted[1] > lasted[3], "difficulty levels differ")
+
+
+## Every window of the level: a bullet cracks it, a second empties it, and whoever jumps at it goes through and rolls.
+func _glass() -> void:
+	if map_id == "":
+		map_id = "coldharbor"
+	var m := _solo("tdm", {}, true)
+	await _live(m)
+	var a := m.me()
+	var p: Puppet = m.controls
+	ok(m.map.windows.size() > 5, "%s has windows (%d)" % [map_id, m.map.windows.size()])
+	var gone := 0
+	for i in m.map.windows.size():
+		var w: Array = m.map.windows[i]
+		var mid: Vector3 = w[0] + Vector3(0, w[3] * 0.5, 0)
+		if w[4]:
+			m._shot_glass(mid - w[1], mid + w[1], 0.5, 1)
+			ok(m.map.glass[i] > 0.0 and m.map.glass[i] < 1.0, "window %d is cracked by the first bullet" % i)
+		for s: float in [1.0, -1.0]:
+			var way: Vector3 = w[1] * s
+			var ground := {}
+			for d: float in [2.6, 1.9, 1.3, 0.8]:  # as much of a run as the furniture leaves
+				var back: Vector3 = w[0] - way * d
+				var g := a.ray(back + Vector3(0, 0.6, 0), back - Vector3(0, 1.6, 0))
+				if g and a._free(g.position + Vector3(0, 0.05, 0), 1.8) and not a.ray(g.position + Vector3(0, 0.35, 0), Vector3(w[0].x, g.position.y + 0.35, w[0].z) - way * 0.35):
+					ground = g
+					break
+			if not ground or not a._free(w[0] + way * 0.5 + Vector3(0, 0.06, 0), 0.66):
+				continue
+			a.move = Actor.Move.IDLE
+			a.stance = Actor.STAND
+			a.vault = 0
+			a.velocity = Vector3.ZERO
+			a.hp = 100.0
+			a.global_position = ground.position + Vector3(0, 0.03, 0)
+			p.c.yaw = atan2(-way.x, -way.z)
+			p.c.btn = 0
+			p.c.my = 0
+			await _ticks(45)
+			p.c.my = 1
+			p.c.btn = Cmd.SPRINT
+			await _ticks(8)
+			p.c.btn = Cmd.SPRINT | Cmd.JUMP
+			var did := {}
+			for k in 150:
+				await get_tree().physics_frame
+				did[a.move] = true
+				if k == 3:
+					p.c.btn = Cmd.SPRINT
+				if did.has(Actor.Move.ROLL) and a.move != Actor.Move.ROLL:
+					break
+			var past: float = (a.global_position - w[0]).dot(way)
+			var near_path := a.global_position.distance_to(m.map.snap(a.global_position))
+			gone += 1
+			ok(did.has(Actor.Move.MANTLE) and did.has(Actor.Move.ROLL) and past > 1.0 and m.map.glass[i] <= 0.0, "window %d at %s towards %s: through and rolled (ended %.1f m behind it, at %s, states %s)" % [i, w[0].snappedf(0.1), way.snappedf(0.1), past, a.global_position.snappedf(0.1), did.keys()])
+			ok(near_path < 2.0, "window %d leads somewhere walkable (%.1f m off, at %s)" % [i, near_path, a.global_position.snappedf(0.1)])
+	print("    %d windows, %d ways through" % [m.map.windows.size(), gone])
+	ok(gone > 4, "windows can be used")
+	m.free()
+
+
+## Papers: drawn, lying on something, and close enough to a place where somebody can stand and look at them.
+func _papers() -> void:
+	ok(Data.papers.size() == 18 and Data.papers.all(func(d: Dictionary) -> bool: return ResourceLoader.exists("res://assets/papers/%s.webp" % d.id)), "every paper has its picture")
+	for id: String in ["coldharbor", "frostline", "sublevel9"]:
+		map_id = id
+		var m := _solo("zombies" if id == "sublevel9" else "tdm", {}, true)
+		await _live(m)
+		while NavigationServer3D.map_get_iteration_id(m.map.nav) == 0 or not NavigationServer3D.map_get_closest_point_owner(m.map.nav, Vector3.ZERO).is_valid():  # built on another thread
+			await get_tree().process_frame
+		var a := m.me()
+		var p := Papers.new()
+		add_child(p)
+		p.setup(id, m.map.field)
+		for s: Array in p._sheets:
+			var name_: String = s[0].id
+			var n: Vector3 = s[2]
+			var hit := a.ray(s[1] + n * 0.3, s[1] - n * 0.12)
+			ok(not hit.is_empty() and hit.position.distance_to(s[1]) < 0.06, "%s: %s lies on something (%s)" % [id, name_, "%.3f m off" % hit.position.distance_to(s[1]) if hit else "nothing there"])
+			var seen := false
+			for k in 48:
+				var at: Vector3 = s[1] + Basis(Vector3.UP, k * TAU / 12.0) * Vector3(0, 0, 0.6 + 0.3 * (k / 12))
+				var q := m.map.snap(at)
+				if Vector2(q.x - at.x, q.z - at.z).length() > 0.5 or absf(q.y - s[1].y) > 1.9 or q.y > s[1].y:
+					continue
+				var eye := q + Vector3(0, 1.62, 0)
+				if not a.ray(eye, s[1] + n * 0.03) and p.near(eye, (s[1] - eye).normalized()).get("id", "") == name_:
+					seen = true
+					break
+			ok(seen, "%s: %s can be read by somebody standing near it" % [id, name_])
+		p.free()
+		m.free()
+
+
 func _bench() -> void:
 	_speed(1000)
 	var spent := {}

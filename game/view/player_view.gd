@@ -12,6 +12,7 @@ var _eye := 1.64
 var _lean := 0.0
 var _y := 0.0
 var _walk := 0.0
+var _over := 0.0  ## leaning while going through a window
 var _dip := 0.0
 var _dipv := 0.0
 var _trauma := 0.0
@@ -41,6 +42,11 @@ func setup(match_: Match, controls: Controls, f: LightField) -> void:
 
 
 ## Vertical angle for a horizontal one at 16:9, so wider phones see more instead of less.
+## The setting changed while the match stands still.
+func refit() -> void:
+	cam.fov = vertical(float(Settings.v.fov) * _rush) * _zoom
+
+
 static func vertical(h: float) -> float:
 	return rad_to_deg(2.0 * atan(tan(deg_to_rad(h) * 0.5) * 9.0 / 16.0))
 
@@ -96,7 +102,7 @@ func _living(a: Actor, dt: float, jit: Vector3) -> void:
 		_y = lerpf(_y, p.y, 1.0 - exp(-20.0 * dt))
 	else:
 		_y = p.y
-	_eye = lerpf(_eye, a.eye, 1.0 - exp(-26.0 * dt))
+	_eye = lerpf(_eye, a.eye, 1.0 - exp((-60.0 if a.vault else -26.0) * dt))
 	_lean = lerpf(_lean, a.lean, 1.0 - exp(-20.0 * dt))
 	# recoil moves the real aim and partly comes back by itself
 	if a.gun.shot != _shot:
@@ -114,8 +120,12 @@ func _living(a: Actor, dt: float, jit: Vector3) -> void:
 	_walk += dt * (5.6 + speed * 0.95) if on else 0.0
 	var bob: float = (clampf(speed / 6.5, 0.0, 1.2) if on else 0.0) * (1.0 - 0.75 * a.gun.ads) * float(Settings.v.shake)
 	_roll = lerpf(_roll, -_lean * 5.5 + (2.8 if a.move == Actor.Move.SLIDE else 0.0), 1.0 - exp(-12.0 * dt))
-	var basis_ := Basis.from_euler(Vector3(c.pitch + _flinch.x + jit.x, c.yaw + _flinch.y + jit.y, 0))
-	cam.global_position = Vector3(p.x, _y + _eye + _dip, p.z) + Basis(Vector3.UP, c.yaw).x * _lean * 0.42 - Vector3(0, absf(_lean) * 0.06, 0) + basis_ * Vector3(sin(_walk * 0.5) * 0.014, -absf(sin(_walk * 0.5)) * 0.020, 0) * bob
+	# out of a window: over the shoulder and back on the feet. With camera shake turned off only the eye goes down and up.
+	var k := clampf((a.move_t + f / 60.0) / Actor.ROLL_TIME, 0.0, 1.0) if a.move == Actor.Move.ROLL else 0.0
+	var turn := smoothstep(0.0, 1.0, k) if Settings.v.shake > 0.05 else 0.0
+	_over = lerpf(_over, 1.0 if a.vault and a.move != Actor.Move.ROLL else 0.0, 1.0 - exp(-14.0 * dt))
+	var basis_ := Basis.from_euler(Vector3(c.pitch * (1.0 - sin(PI * k)) + _flinch.x + jit.x - 0.12 * _over, c.yaw + _flinch.y + jit.y, 0)) * Basis(Vector3.RIGHT, -TAU * turn) * Basis(Vector3.FORWARD, 0.16 * _over * float(Settings.v.shake))
+	cam.global_position = Vector3(p.x, _y + _eye + _dip - 0.42 * sin(PI * k), p.z) + Basis(Vector3.UP, c.yaw).x * _lean * 0.42 - Vector3(0, absf(_lean) * 0.06, 0) + basis_ * Vector3(sin(_walk * 0.5) * 0.014, -absf(sin(_walk * 0.5)) * 0.020, 0) * bob
 	cam.global_basis = basis_ * Basis(Vector3.FORWARD, deg_to_rad(_roll) + jit.z * 0.7 + sin(_walk * 0.5) * 0.0035 * bob)
 	var ads := smoothstep(0.0, 1.0, a.gun.ads)
 	_zoom = lerpf(1.0, a.gun.stats.zoom, ads)

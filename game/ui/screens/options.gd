@@ -48,11 +48,11 @@ func _fill() -> void:
 			_switch("Left-handed", "Mirrors every control", "left_handed")
 			_switch("Vibration", "", "haptics")
 		1:
+			_row("Field of view", "Higher shows more around you, lower brings targets closer. Also in the pause menu", Slide.make(60.0, 110.0, float(Settings.v.fov), func(v: float) -> void: Settings.put("fov", v), "%d°", 1.0, 1.0))
 			_pick("Quality", "Detected for this phone: %s" % QUALITY[Settings.detect()], QUALITY, "quality")
 			_pick("Frame rate", "Higher is smoother and warmer", ["30", "60", "90", "120"], "fps", [30, 60, 90, 120])
 			_slide("Resolution", "render_scale", 0.5, 1.0)
 			_slide("Brightness", "brightness", 0.7, 1.5)
-			_slide("Field of view", "fov", 65.0, 100.0, "%d°", 1.0, 1.0)
 			_switch("Bloom", "Glow around lamps, muzzle flashes and displays", "bloom")
 			_slide("Bloom strength", "bloom_strength", 0.2, 1.6)
 			_switch("Depth of field", "Blurs the background while aiming. High only", "dof")

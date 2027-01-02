@@ -149,6 +149,9 @@ func _tree() -> AnimationNodeBlendTree:
 	t.connect_node("crawl_rate", 0, "crawl")
 	t.add_node("air", _clip("fall"))
 	t.add_node("slide", _clip("slide"))
+	t.add_node("roll", _clip("roll"))
+	t.add_node("roll_rate", AnimationNodeTimeScale.new())
+	t.connect_node("roll_rate", 0, "roll")
 	t.add_node("use", _clip("use"))
 	for i in 4:
 		t.add_node("d%d" % i, _clip("death_" + "abcd"[i]))
@@ -156,7 +159,7 @@ func _tree() -> AnimationNodeBlendTree:
 	t.add_node("menu", _clip("menu"))
 	var st := AnimationNodeTransition.new()
 	st.xfade_time = 0.16
-	var ins := ["stand_rate", "low_rate", "crawl_rate", "air", "slide", "use", "d0", "d1", "d2", "d3", "win", "menu"]
+	var ins := ["stand_rate", "low_rate", "crawl_rate", "air", "slide", "roll_rate", "use", "d0", "d1", "d2", "d3", "win", "menu"]
 	for i in ins.size():
 		st.add_input(ins[i])
 		st.set_input_reset(i, i >= 3)
@@ -293,6 +296,8 @@ func update(dt: float, pos: Vector3, field: LightField, cam: Vector3) -> void:
 			n = "air"
 		elif a.move == Actor.Move.SLIDE:
 			n = "slide"
+		elif a.move == Actor.Move.ROLL:
+			n = "roll_rate"
 		elif a.move == Actor.Move.DOWNED or a.height < 0.9:
 			n = "crawl_rate"
 		elif a.height < 1.5:
@@ -301,6 +306,7 @@ func update(dt: float, pos: Vector3, field: LightField, cam: Vector3) -> void:
 		tree.set("parameters/stand/blend_position", Vector2(clampf(g.x, -3.0, 3.0), g.y))
 		tree.set("parameters/stand_rate/scale", clampf(speed / maxf(1.0, _clip_speed(g)), 0.75, 1.5) if speed > 0.4 else 1.0)
 		tree.set("parameters/low/blend_position", minf(speed, 1.6))
+		tree.set("parameters/roll_rate/scale", 0.91 / Actor.ROLL_TIME)
 		tree.set("parameters/low_rate/scale", clampf(speed / 1.5, 0.8, 1.9) if speed > 0.3 else 1.0)
 		tree.set("parameters/crawl_rate/scale", clampf(speed / 0.9, 0.0, 1.6) * (-1.0 if g.y < -0.1 else 1.0))
 	else:

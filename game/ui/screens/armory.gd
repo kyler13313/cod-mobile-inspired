@@ -234,7 +234,7 @@ func _finish(id: String) -> Control:
 	var c: Dictionary = Data.meta.camos[id]
 	var gun := _weapon()
 	var open := Profile.has_camo(gun, id)
-	var b := _tile(c.name, "", null, _kit()[_slot + "_camo"] == id, "" if open else "WEAPON LEVEL %d" % c.level, func() -> void:
+	var b := _tile(c.name, "", null, _kit()[_slot + "_camo"] == id, "" if open else ("FIND ALL PAPERS" if c.has("papers") else "WEAPON LEVEL %d" % c.level), func() -> void:
 		if open:
 			_kit()[_slot + "_camo"] = id
 			_save()

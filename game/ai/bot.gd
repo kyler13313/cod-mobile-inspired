@@ -167,6 +167,8 @@ func _sense(dt: float) -> void:
 			gain *= [1.0, 0.72, 0.42][o.stance]
 			if o.gun.cool > 0.0:
 				gain *= 2.4
+			if m.map.struck(eye, o.eye_pos()):
+				gain *= 0.5  # dirty glass and reflections
 			k.notice = minf(k.notice + gain * dt, 1.6)
 			if k.notice >= 1.0:
 				if not k.seen:
@@ -585,7 +587,7 @@ func _shoot(c: Cmd, k: Dictionary, far: float) -> void:
 	if a.gun.ammo() <= 0:
 		c.btn |= Cmd.RELOAD
 		return
-	if pause > 0 or m.time() - k.since < lerpf(0.16, 0.04, skill):
+	if pause > 0 or m.time() - k.since < (lerpf(0.16, 0.04, skill) if o.bot else lerpf(0.60, 0.12, skill)):
 		return
 	var to := (o.global_position + Vector3(0, o.height * 0.66, 0) - a.eye_pos()).normalized()
 	var off := Basis.from_euler(Vector3(pitch, yaw, 0)).z.dot(-to)

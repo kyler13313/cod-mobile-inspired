@@ -4,6 +4,7 @@ class_name Data
 static var weapons: Dictionary = _read("weapons")
 static var attachments: Dictionary = _read("attachments")
 static var meta: Dictionary = _read_meta()
+static var papers: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/papers.json"))  ## things to find and read; not part of the rules
 static var weapon_ids: Array = weapons.keys() + ["knife"]
 static var _stats := {}
 ## Fingerprint of the tables, so that two phones only play together with the same numbers.

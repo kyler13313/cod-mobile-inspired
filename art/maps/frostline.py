@@ -305,7 +305,7 @@ for i, x in enumerate((-11.0, -10.2, -9.4, -8.6)):
     A(rack(i + 3, "#39c8ff" if i % 2 else "#5dff9c"), x, 4.1, 180, S0)
 work(-8.9, 7.55, 0, two=True, scr="screen_graph"); work(-6.0, 7.55, 0, scr="screen_radar"); A(console(1.7, "#3a464b", 6), -14.35, 6.1, 90, S0); work(-5.6, 5.3, -90)
 desk_screen("screen_radar", -14.35 - 0.17 + 0.03, 6.1, 90, S0 + 1.19, (0.9, 0.36), math.radians(39)); A(shelf(1.5, seed=7), -14.5, 4.35, 90, S0); A(cabinet(0.8, 1.9, 0.45, "#5f6a66", 2), -10.2, 7.75, 0, S0)
-m.decal("t_auth", (-13.7, YI1 - 0.012, S0 + 1.9), (0.9, 0.27), n=(0, -1, 0)); m.decal("board", (-7.45, YI1 - 0.012, S0 + 1.75), (0.95, 0.7), n=(0, -1, 0))
+m.decal("t_auth", (-13.7, YI1 - 0.012, S0 + 1.9), (0.9, 0.27), n=(0, -1, 0)); m.decal("board", (-6.6, YI1 - 0.012, S0 + 1.75), (0.95, 0.7), n=(0, -1, 0))
 m.batten(-12.6, 6.0, SC, 0, 50, "fluor"); m.batten(-8.0, 5.9, SC, 0, 54, "fluor")
 m.lamp((-9.8, 4.7, S0 + 1.3), (0.25, 0.75, 1.0), 9, "point", size=0.3, glow=0)
 # mess

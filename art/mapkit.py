@@ -210,14 +210,16 @@ class Map:
                 px, py = sx * (w / 2 - 0.04) + math.cos(math.radians(lf)) * k / 2, math.sin(math.radians(lf)) * k / 2
                 s.solid((k, 0.05, h - 0.05), (x + px * math.cos(a) - py * math.sin(a), y + px * math.sin(a) + py * math.cos(a), z + h / 2), rot + lf, surf="metal", show=False)
 
-    def window(s, x, y, z, rot, w, h, t=0.2, nx=2, nz=1, glass=True, dirt=0.5):
-        """Window in an opening; (x, y, z) is the bottom centre."""
+    def window(s, x, y, z, rot, w, h, t=0.2, nx=2, nz=1, glass=True, dirt=0.5, way=True):
+        """Window in an opening; (x, y, z) is the bottom centre. way: soldiers can break it and jump through. False where nothing lies behind."""
         import props
         s.add(props.window_frame(w, h, t, nx, nz).at((x, y, z), (0, 0, rot)), lit="vx")
         if glass:
             a = math.radians(rot)
             d = np.array([math.cos(a), math.sin(a)]) * (w / 2 - 0.05)
             s.pane((x - d[0], y - d[1]), (x + d[0], y + d[1]), z + 0.06, z + h - 0.06, dirt=dirt, solid=True)
+        if way:
+            s.mark("windows", [float(v) for v in (x, y, z, rot, w, h, t)] + [bool(glass)])
 
     def decal(s, name, pos, size, rot=0.0, n=(0, 0, 1), tint=(1, 1, 1), alpha=1.0, glow=0.0):
         """Flat marking from the decal atlas, facing n. rot turns it in its own plane."""
@@ -272,6 +274,14 @@ class Map:
         raw = os.path.join(HERE, "out", s.name)
         os.makedirs(out, exist_ok=True)
         os.makedirs(raw, exist_ok=True)
+        if "--marks" in sys.argv:  # only spawns, uses or windows changed: keep everything that was baked
+            with open(f"{raw}/map.json") as f:
+                doc = json.load(f)
+            doc["marks"] = s.marks
+            with open(f"{raw}/map.json", "w") as f:
+                json.dump(doc, f, separators=(",", ":"), default=lambda o: o.tolist() if hasattr(o, "tolist") else float(o))
+            print(f"{s.name}: marks rewritten, {len(s.marks.get('windows', []))} windows", flush=True)
+            return
         for o in list(bpy.data.objects):  # Blender starts with a cube, a lamp and a camera of its own: they would be baked into the level
             bpy.data.objects.remove(o)
         load_means()

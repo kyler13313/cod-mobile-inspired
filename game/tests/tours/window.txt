@@ -1,0 +1,56 @@
+# Windows through the player's own fingers, on Frostline: shots crack and empty one, then a jump through the hole ends in a roll;
+# a second window is whole when somebody jumps through it.
+#   godot --path game --fixed-fps 30 res://tests/tour.tscn -- OUTDIR --auto=tdm:frostline @window
+size:960x432
+set:quality=0
+set:aim_assist=false
+until:live
+go:7.6:-0.9:1.0:180:-9
+wait:0.4
+keep:whole=m.map.glass[3]
+expect:v.whole == 1.0
+snap:1_whole:1
+down:1:0.881:0.703
+wait:0.07
+up:1
+snap:2_hit:1
+wait:0.25
+snap:3_falling:1
+wait:0.9
+expect:m.map.glass[3] <= 0.0
+snap:4_floor:1
+down:2:0.12:0.72
+drag:2:0.12:0.50:0.1
+down:3:0.956:0.708
+wait:0.1
+up:3
+snap:5_over:1
+wait:0.1
+snap:6_through:1
+until:rolling
+wait:0.1
+snap:7_roll:1
+wait:0.2
+snap:8_roll:1
+wait:0.6
+up:2
+expect:me.is_on_floor() and me.global_position.y < 0.7
+snap:9_outside:1
+go:10.7:5.6:1.0:0:-6
+wait:0.5
+expect:m.map.glass[2] == 1.0
+snap:10_button:1
+down:2:0.12:0.72
+drag:2:0.12:0.50:0.1
+down:3:0.956:0.708
+wait:0.1
+up:3
+wait:0.1
+snap:11_through_glass:1
+wait:0.1
+snap:12_burst:1
+until:rolling
+expect:m.map.glass[2] <= 0.0
+wait:0.9
+up:2
+expect:me.is_on_floor() and me.global_position.y < 0.7
