@@ -9,7 +9,7 @@ Everything in it is made for this project. Levels, weapons, soldiers, infected, 
 ![Coldharbor](docs/img/coldharbor.webp)
 ![Sublevel 9](docs/img/sublevel9.webp)
 
-Version 0.2.1, 288 MB, Android 7 or newer, 64-bit. How to install it: [below](#install-the-apk).
+Version 0.3.0, 288 MB, Android 7 or newer, 64-bit. How to install it: [below](#install-the-apk).
 
 ## What is in the game
 | | |
@@ -17,7 +17,7 @@ Version 0.2.1, 288 MB, Android 7 or newer, 64-bit. How to install it: [below](#i
 | Modes | Team Deathmatch, Domination, Search & Destroy, Free-for-All, Gun Game, Zombies |
 | Levels | **Coldharbor** (container port, rain), **Frostline** (Arctic radar station, snow), **Sublevel 9** (flooded research level, Zombies only) |
 | Weapons | 11 to choose from in 8 classes, 1 prototype found only in Zombies, 13 attachments, 7 finishes, 4 pieces of equipment |
-| Movement | Walk, sprint, tactical sprint, slide, crouch, prone, jump, climb, lean, rest the weapon on cover, reload while running |
+| Movement | Walk, sprint, tactical sprint, slide, crouch, prone, jump, climb, lean around corners (by button, or by itself when aiming at an edge), rest the weapon on cover, reload while running |
 | Windows | Shots crack a pane, then it bursts and the shards stay on the floor. Jump at a window, whole or broken, and you go through it and roll on the other side |
 | Effects | Explosions, smoke, dust, steam and flames are films out of a fluid simulation. Every surface answers a bullet in its own way, chips bounce and stay, soldiers breathe in the cold, steps throw up snow and water |
 | Papers | 18 notes, logs and posters with a story of their own lie around the levels. Walk up, tap **READ**; the menu keeps what you found, and all of them together open a weapon finish |

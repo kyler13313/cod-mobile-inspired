@@ -27,6 +27,10 @@ var _was_slide := false
 var _sent := 0
 var _last_bearing := {}
 var _pulse := 0
+var lean := 0  ## -1 left, 1 right, chosen with a button
+var _lean_on := false
+var _lean_t := 0
+var _peek := 0  ## side found by _edge
 
 
 func reset(face: float) -> void:
@@ -41,6 +45,8 @@ func reset(face: float) -> void:
 	_tap = 0
 	_punch = Vector2.ZERO
 	_wait = Vector2.ZERO
+	lean = 0
+	_peek = 0
 
 
 func tap(b: int) -> void:
@@ -53,6 +59,29 @@ func press(b: int, down: bool) -> void:
 		_tap |= b
 	else:
 		hold &= ~b
+
+
+## Lean button: a tap stays leaned until the next tap, holding it leans only as long.
+func lean_key(side: int, down: bool) -> void:
+	if down:
+		_lean_on = lean != side
+		_lean_t = Time.get_ticks_msec()
+		lean = side
+	elif lean == side and (not _lean_on or Time.get_ticks_msec() - _lean_t > 300):
+		lean = 0
+
+
+## Aiming right beside an edge: the side on which there is a view past it, or 0.
+func _edge(a: Actor) -> int:
+	var eye := a.global_position + Vector3(0, a.eye, 0)
+	var b := Basis(Vector3.UP, yaw)
+	if not a.ray(eye, eye - b.z * 1.3):
+		return 0
+	for s: int in ([_peek, -_peek] if _peek else [1, -1]):
+		var side: Vector3 = eye + b.x * s * Actor.LEAN
+		if not a.ray(eye, side + b.x * s * 0.2) and not a.ray(side, side - b.z * 4.0):
+			return s
+	return 0
 
 
 func toggle_low(to: int) -> void:
@@ -96,9 +125,9 @@ func frame(dt: float, a: Actor, m: Match, cam: Camera3D) -> void:
 	_wait -= w
 	pitch = clampf(pitch + w.x, -1.5, 1.5)
 	yaw = wrapf(yaw + w.y, -PI, PI)
-	_punch += w * 0.72
-	if _calm > 0.09:
-		var s := _punch * (1.0 - exp(-8.5 * dt))
+	_punch += w * 0.78
+	if _calm > 0.07:
+		var s := _punch * (1.0 - exp(-11.0 * dt))
 		_punch -= s
 		pitch -= s.x
 		yaw = wrapf(yaw - s.y, -PI, PI)
@@ -184,6 +213,14 @@ func sample(a: Actor) -> Cmd:
 	_was_slide = sliding
 	if run and low and not sliding and a.move not in [Actor.Move.SPRINT, Actor.Move.TAC]:
 		low = 0
+	# leaning: by button, or by itself when aiming at the edge of cover
+	if run or b & Cmd.JUMP or not a.may(Actor.MAY_LEAN):
+		lean = 0
+	if _pulse % 6 == 0 or not ads:
+		_peek = _edge(a) if ads and Settings.v.auto_lean and move.length() < 0.6 else 0
+	var to := lean if lean else _peek
+	if to:
+		b |= Cmd.LEAN_R if to > 0 else Cmd.LEAN_L
 	if b & (Cmd.FIRE | Cmd.RELOAD * 0) or ads:
 		run = run and not (b & Cmd.FIRE) and not ads
 		tac = tac and run

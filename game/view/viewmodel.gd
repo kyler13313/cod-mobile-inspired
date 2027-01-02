@@ -157,8 +157,8 @@ func kick() -> void:
 	var s := a.gun.stats
 	var k: float = s.get("kick", 1.0) * recoil_gain
 	var ads: float = a.gun.ads
-	_vel += Vector3(randf_range(-0.05, 0.05), 0.10 * (1.0 - ads), 1.05 - 0.35 * ads) * k
-	_rvel += Vector3(lerpf(2.3, 0.75, ads), randf_range(-0.5, 0.5) * lerpf(1.0, 0.4, ads), randf_range(-1.4, 1.4) * lerpf(1.0, 0.6, ads)) * k
+	_vel += Vector3(randf_range(-0.05, 0.05), 0.10 * (1.0 - ads), 1.45 - 0.60 * ads) * k
+	_rvel += Vector3(lerpf(2.9, 0.85, ads), randf_range(-0.5, 0.5) * lerpf(1.0, 0.4, ads), randf_range(-1.4, 1.4) * lerpf(1.0, 0.6, ads)) * k
 	_shot_t = 0.0
 	_bolt = 1.0
 

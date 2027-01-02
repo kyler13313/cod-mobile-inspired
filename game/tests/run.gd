@@ -3,7 +3,7 @@ extends Node
 ## or some groups with:             ... res://tests/run.tscn -- units guns
 ## Everything is simulated faster than real time: more ticks per second, each one still worth 1/60 s.
 
-var groups := {"units": _units, "moves": _moves, "guns": _guns, "tdm": _mode.bind("tdm"), "dom": _mode.bind("dom"), "snd": _mode.bind("snd"), "ffa": _mode.bind("ffa"), "gun": _mode.bind("gun"), "zombies": _zombies, "rules": _rules, "net": _net_test, "online": _online_test, "doors": _doors, "marks": _marks, "bench": _bench, "probe": _probe, "fair": _fair, "glass": _glass, "papers": _papers}
+var groups := {"units": _units, "moves": _moves, "guns": _guns, "tdm": _mode.bind("tdm"), "dom": _mode.bind("dom"), "snd": _mode.bind("snd"), "ffa": _mode.bind("ffa"), "gun": _mode.bind("gun"), "zombies": _zombies, "rules": _rules, "net": _net_test, "online": _online_test, "doors": _doors, "marks": _marks, "bench": _bench, "probe": _probe, "fair": _fair, "glass": _glass, "papers": _papers, "sense": _sense}
 var fails := 0
 var checks := 0
 var map_id := ""  ## "map=coldharbor" on the command line plays the bot matches on that map instead of the test yard
@@ -245,6 +245,7 @@ func _moves() -> void:
 	p.c.btn = Cmd.LEAN_R
 	await _ticks(20)
 	ok(a.lean > 0.95, "leans right in the open")
+	ok(a.eye_pos().distance_to(a.global_position + Vector3(0, a.eye, 0)) > 0.55, "leaning moves the eye past an edge")
 	p.c.btn = Cmd.SPRINT
 	p.c.my = 1
 	a.global_position = Vector3(-21, 0.02, 13)
@@ -636,6 +637,76 @@ func _fair() -> void:
 	print("    seconds from the first hit to the last, Recruit to Veteran: %s" % [lasted.map(func(x: float) -> String: return "%.2f" % x)])
 	ok(lasted[1] > 2.2, "a person survives the first seconds on Regular (%.2f s)" % lasted[1])
 	ok(lasted[0] > lasted[1] and lasted[1] > lasted[3], "difficulty levels differ")
+
+
+## What enemies can know about a person, and leaning by button and by itself at a corner.
+func _sense() -> void:
+	var m := _solo("tdm", {"diff": 1, "adaptive": false})
+	m.add_actor({"id": 2, "name": "Bot", "team": 2, "bot": true, "peer": 0, "loadout": {"primary": "corvid", "chosen": true}, "persona": 1})
+	await _live(m)
+	var a := m.me()
+	var p: Puppet = m.controls
+	var b: Actor = m.actors[2]
+	var mind: Bot = m.brains[2]
+	var place := func(angle: float, far: float) -> void:
+		mind.on_spawn()
+		m.noises.clear()
+		b.global_position = Vector3(0, 0.02, 5)
+		b.velocity = Vector3.ZERO
+		mind.yaw = PI / 2  # looks along -x
+		mind.yaw_v = 0.0
+		b.yaw = PI / 2
+		a.hp = 100.0
+		a.global_position = b.global_position + Vector3(-cos(angle), 0, sin(angle)) * far
+	# standing where he could not see himself on his own screen
+	for deg: float in [60.0, 120.0, 180.0]:
+		place.call(deg_to_rad(deg), 5.0)
+		mind._sense(3.0)
+		ok(not mind._visible.has(1), "not seen at %d degrees" % deg)
+	place.call(0.0, 5.0)
+	mind._sense(0.1)
+	ok(not mind._visible.has(1), "not noticed in a tenth of a second")
+	mind._sense(3.0)
+	ok(mind._visible.has(1), "seen in front")
+	# walking up from behind
+	place.call(PI, 5.0)
+	m.noises.append([a.global_position, 9.0, 1, m.tick])
+	mind.heard_tick = m.tick - 1
+	mind._listen()
+	ok(not mind.mem.has(1), "walking five metres behind is not heard")
+	# a shot behind: a turn, neither at once nor in a flash
+	place.call(PI, 9.0)
+	m.noises.append([a.global_position, 60.0, 1, m.tick])
+	mind.heard_tick = m.tick - 1
+	mind._listen()
+	ok(mind.mem.has(1) and mind.mem[1].look > m.time() + 0.2, "a shot behind is heard, the turn comes later")
+	mind._turn(b.eye_pos() + Vector3(8, 0, 0), 12.0, false, 1.0 / 60.0)
+	for i in 29:
+		mind._turn(b.eye_pos() + Vector3(8, 0, 0), 12.0, false, 1.0 / 60.0)
+	ok(absf(angle_difference(mind.yaw, PI / 2)) < deg_to_rad(70.0), "turns less than 70 degrees in half a second")
+	# a call over the radio does not draw the eyes through a wall
+	place.call(PI, 9.0)
+	mind.mem[1] = {"pos": a.global_position, "vel": Vector3.ZERO, "t": m.time(), "seen": false, "notice": 0.2, "since": 0.0}
+	ok(not mind.mem[1].has("look"), "a call carries no place to look at")
+	# leaning past the 1.1 m block's taller neighbour at (0, 10), 6 m wide and 2.2 m deep: its edge is at x = 3
+	var c := Controls.new()
+	a.global_position = Vector3(2.75, 0.02, 12.0)
+	a.eye = 1.62
+	c.yaw = 0.0
+	c.ads = true
+	ok(c._edge(a) == 1, "finds the open side of a corner")
+	a.global_position.x = 0.0
+	ok(c._edge(a) == 0, "no leaning in the middle of a wall")
+	a.global_position.x = -2.75
+	ok(c._edge(a) == -1, "finds the other side")
+	c.lean_key(1, true)
+	c.lean_key(1, false)
+	ok(c.lean == 1, "a tap stays leaned")
+	c.lean_key(1, true)
+	c.lean_key(1, false)
+	ok(c.lean == 0, "the next tap stands straight")
+	p.c.btn = 0
+	m.free()
 
 
 ## Every window of the level: a bullet cracks it, a second empties it, and whoever jumps at it goes through and rolls.

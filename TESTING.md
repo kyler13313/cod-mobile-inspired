@@ -28,6 +28,7 @@ python3 art/check.py ; python3 art/check.py levels                        # mode
 | marks | On a real level every flag, bomb site, overlook and spawn point can be walked to |
 | doors | In Zombies, closed doors really cut rooms off, open ones lead everywhere |
 | fair | How long a person who runs sideways and never shoots survives three bots, for each of the four levels of difficulty |
+| • sense | Enemies see only what would be on their own screen, do not hear somebody walking up from behind, turn late and slowly after a shot behind them; leaning finds the open side of a corner |
 | papers | Every paper has its picture, lies on a surface and can be read by somebody standing near it |
 | glass | On a real level every window cracks at the first shot and opens at the next, and a jump at it, from both sides, ends in a roll on walkable ground |
 | bench | Processor time of the simulation |
@@ -54,6 +55,7 @@ They press real buttons with synthetic fingers, check what happens and take pict
 godot --path game --fixed-fps 10 res://tests/tour.tscn -- OUT @menus
 godot --path game --fixed-fps 10 res://tests/tour.tscn -- OUT --auto=ffa:coldharbor @match
 godot --path game --fixed-fps 30 res://tests/tour.tscn -- OUT --auto=tdm:coldharbor @touch
+godot --path game --fixed-fps 12 res://tests/tour.tscn -- OUT --auto=tdm:coldharbor @lean
 godot --path game --fixed-fps 30 res://tests/tour.tscn -- OUT --auto=tdm:frostline @window
 godot --path game --fixed-fps 10 res://tests/tour.tscn -- OUT --auto=tdm:coldharbor @papers
 godot --path game --fixed-fps 12 res://tests/tour.tscn -- OUT --auto=tdm:coldharbor @effects

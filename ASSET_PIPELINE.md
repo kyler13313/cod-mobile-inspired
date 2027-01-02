@@ -28,7 +28,7 @@ Blender's Python is `/opt/bpy/bin/python` (see `tools/setup_env.sh`). Every scri
 | Signs, stains, screens, boards, loose sheets | `decals.py` | 15 s |
 | Explosions, dust, flames, steam, muzzle fire, blood, bullet marks | `vfx.py [boom dust jet flame steam muzzle blood marks scorch]`, then `vfx.py pack` | 1–4 min for a simulated film, seconds for the others; several can run at once |
 | Papers to read, from `game/data/papers.json` | `papers.py [id] [--sheet out.png]` (any Python with Pillow) | seconds |
-| Sounds and voice lines (`/opt/audio/bin/python`) | `audio.py [prefix] [--sheet out.png]` | minutes |
+| Sounds and voice lines (`/opt/audio/bin/python`) | `audio.py [prefix] [--sheet out.png]`; guns, hits, reloads and steps are built from the CC0 recordings in `art/rec` | seconds, all of it minutes |
 | Interface icons; logo and launcher icon | `icons.py`; `brand.py` | seconds |
 
 After new files: `python3 game/tools/imports.py`, then `godot --headless --path game --import`, and for levels `godot --headless --path game --script res://tools/build_map.gd -- <map>`.

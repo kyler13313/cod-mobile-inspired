@@ -15,6 +15,8 @@ const TRAITS := {
 	Persona.CAUTIOUS: {"push": 0.15, "hold": 1.1, "goal": 0.5, "cover": 1.2, "flank": 0.25, "pack": 0.3, "nade": 0.3, "picks": ["meridian", "kestrel", "tessera"]},
 }
 
+const VIEW := 0.70  ## cosine of half the angle a bot can see, 45 degrees to each side
+
 var m: Match
 var a: Actor
 var persona := 0
@@ -96,14 +98,14 @@ func on_hurt(by: Actor, from: Vector3, _amount: float) -> void:
 	# a hit gives away a direction and a rough distance, not a position
 	var guess := from + Vector3(rng.randfn(), 0, rng.randfn()) * from.distance_to(a.global_position) * 0.10
 	if not mem.has(by.id) or not mem[by.id].seen:
-		mem[by.id] = {"pos": guess, "vel": Vector3.ZERO, "t": m.time(), "seen": false, "notice": maxf(mem.get(by.id, {}).get("notice", 0.0), 0.55), "since": 0.0}
+		mem[by.id] = {"pos": guess, "vel": Vector3.ZERO, "t": m.time(), "seen": false, "notice": maxf(mem.get(by.id, {}).get("notice", 0.0), 0.55), "since": 0.0, "look": m.time()}
 	danger = guess
 	if plan in ["roam", "goal", "hunt"]:
 		plan_t = minf(plan_t, _reaction() * 0.8)
 
 
 func _reaction() -> float:
-	return lerpf(0.52, 0.19, skill) * rng.randf_range(0.85, 1.2)
+	return lerpf(0.80, 0.26, skill) * rng.randf_range(0.85, 1.2)
 
 
 func think(dt: float) -> Cmd:
@@ -153,7 +155,8 @@ func _sense(dt: float) -> void:
 		var d := to.length()
 		var dot := fwd.dot(to / maxf(d, 0.01))
 		var sees := false
-		if d < 85.0 and dot > 0.12 and not m.smoked(eye, o.eye_pos()):
+		# as wide as a player's own screen; somebody already noticed stays in the corner of the eye a little longer
+		if d < 85.0 and dot > (0.5 if mem.get(id, {}).get("seen", false) else VIEW) and not m.smoked(eye, o.eye_pos()):
 			sees = not a.ray(eye, o.eye_pos()) or not a.ray(eye, o.global_position + Vector3(0, o.height * 0.55, 0))
 		var k: Dictionary = mem.get(id, {})
 		if sees:
@@ -161,12 +164,12 @@ func _sense(dt: float) -> void:
 				k = {"pos": o.global_position, "vel": Vector3.ZERO, "t": -99.0, "seen": false, "notice": 0.0, "since": 0.0}
 				mem[id] = k
 			# noticing takes time: distance, angle, motion and posture all matter
-			var gain := 1.0 / _reaction() * clampf(20.0 / maxf(d, 1.0), 0.35, 2.4) * (1.0 if dot > 0.62 else 0.38)
+			var gain := 1.0 / _reaction() * clampf(20.0 / maxf(d, 1.0), 0.35, 1.5) * (1.0 if dot > 0.87 else 0.5)
 			var sp := o.velocity.length()
 			gain *= 1.45 if sp > 5.5 else (1.0 if sp > 1.0 else 0.72)
 			gain *= [1.0, 0.72, 0.42][o.stance]
 			if o.gun.cool > 0.0:
-				gain *= 2.4
+				gain *= 1.8
 			if m.map.struck(eye, o.eye_pos()):
 				gain *= 0.5  # dirty glass and reflections
 			k.notice = minf(k.notice + gain * dt, 1.6)
@@ -175,6 +178,7 @@ func _sense(dt: float) -> void:
 					k.since = m.time()
 				k.seen = true
 				k.t = m.time()
+				k.look = k.t
 				k.pos = o.global_position
 				k.vel = o.velocity
 				_visible[id] = true
@@ -205,10 +209,15 @@ func _listen() -> void:
 		var reach: float = n[1] * lerpf(0.7, 1.0, skill)
 		if a.ray(a.eye_pos(), n[0] + Vector3(0, 1.2, 0)):
 			reach *= 0.6
+		var loud: bool = n[1] >= 30.0
+		if not loud and a.aim_dir().dot((n[0] - a.eye_pos()).normalized()) < 0.0:
+			reach *= 0.45  # steps behind one's back drown in one's own
 		if d < reach and not (mem.has(o.id) and mem[o.id].seen):
 			var k: Dictionary = mem.get_or_add(o.id, {"pos": n[0], "vel": Vector3.ZERO, "t": -99.0, "seen": false, "notice": 0.0, "since": 0.0})
-			k.pos = n[0] + Vector3(rng.randfn(), 0, rng.randfn()) * d * 0.09
+			k.pos = n[0] + Vector3(rng.randfn(), 0, rng.randfn()) * maxf(d * 0.22, 1.0)
 			k.t = m.time()
+			if (loud or d < reach * 0.5) and k.t - float(k.get("look", -9.0)) > 2.0:
+				k.look = k.t + _reaction()  # turns round after a moment, not at the sound
 			k.notice = maxf(k.notice, 0.35)
 	heard_tick = m.tick
 
@@ -472,7 +481,8 @@ func _act(c: Cmd, dt: float) -> void:
 		aim = at + Vector3(0, o.height * (0.90 if head else 0.66), 0)
 	elif plan == "throw" and k:
 		aim = k.pos
-	elif k and m.time() - k.t < 5.0 and (not path or a.global_position.distance_to(k.pos) < 20.0):
+	elif k and m.time() >= k.get("look", INF) and m.time() - k.look < lerpf(1.2, 3.5, skill) and (not path or a.global_position.distance_to(k.pos) < 20.0):
+		# only what this soldier saw, felt or clearly heard draws the eyes; a call over the radio does not
 		aim = k.pos + Vector3(0, 1.25, 0)
 	elif path and path_i < path.size():
 		var ahead := path[mini(path_i + (1 if a.global_position.distance_to(path[path_i]) < 3.0 else 0), path.size() - 1)]
@@ -559,7 +569,8 @@ func _turn(at: Vector3, dist: float, hot: bool, dt: float) -> void:
 		tp += err.y
 	var stiff := lerpf(70.0, 210.0, skill) if hot else 45.0
 	var damp := 2.0 * sqrt(stiff) * (0.72 if hot else 0.95)
-	var top := deg_to_rad(lerpf(260.0, 620.0, skill))
+	# a person looking around turns much slower than one who has an enemy in sight
+	var top := deg_to_rad(lerpf(220.0, 560.0, skill) if hot else (240.0 if m.time() - last_hurt < 1.0 else 130.0))
 	yaw_v = clampf(yaw_v + (angle_difference(yaw, ty) * stiff - yaw_v * damp) * dt, -top, top)
 	pitch_v = clampf(pitch_v + ((tp - pitch) * stiff - pitch_v * damp) * dt, -top, top)
 	yaw = wrapf(yaw + yaw_v * dt, -PI, PI)

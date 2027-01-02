@@ -12,12 +12,12 @@ const BASE := {
 	"stick": ["", -1, 196, 196, 92], "fire": ["fire", 1, 190, 214, 60], "fire_l": ["fire", -1, 104, 404, 40], "ads": ["ads", 1, 66, 332, 41],
 	"jump": ["jump", 1, 70, 210, 52], "crouch": ["crouch", 1, 92, 98, 38], "prone": ["prone", 1, 184, 82, 32], "reload": ["reload", 1, 288, 128, 35],
 	"melee": ["melee", 1, 312, 226, 31], "lethal": ["frag", 1, 276, 316, 34], "tactical": ["flash", 1, 178, 346, 32],
-	"lean_l": ["lean_l", -1, 212, 404, 28], "lean_r": ["lean_r", -1, 284, 404, 28], "inspect": ["inspect", 1, 372, 92, 24], "use": ["hand", 1, 410, 300, 46],
+	"lean_l": ["lean_l", -1, 212, 380, 38], "lean_r": ["lean_r", -1, 304, 380, 38], "inspect": ["inspect", 1, 372, 92, 24], "use": ["hand", 1, 410, 300, 46],
 }
 const PRESETS := [
 	["Standard", {}],
-	["Claw", {"fire": ["fire", 1, 150, 196, 54], "fire_l": ["fire", -1, 120, 560, 50], "ads": ["ads", 1, 120, 560, 46], "jump": ["jump", 1, 58, 298, 46], "reload": ["reload", 1, 236, 560, 34], "lethal": ["frag", 1, 262, 250, 34], "tactical": ["flash", 1, 262, 168, 32], "melee": ["melee", 1, 52, 394, 30], "prone": ["prone", 1, 178, 72, 30], "lean_l": ["lean_l", -1, 244, 560, 28], "lean_r": ["lean_r", -1, 314, 560, 28]}],
-	["Compact", {"stick": ["", -1, 158, 158, 78], "fire": ["fire", 1, 154, 176, 52], "ads": ["ads", 1, 52, 276, 36], "jump": ["jump", 1, 54, 180, 42], "crouch": ["crouch", 1, 66, 82, 33], "prone": ["prone", 1, 146, 62, 27], "reload": ["reload", 1, 228, 100, 30], "melee": ["melee", 1, 250, 178, 27], "lethal": ["frag", 1, 222, 254, 30], "tactical": ["flash", 1, 138, 284, 28], "fire_l": ["fire", -1, 88, 330, 35], "lean_l": ["lean_l", -1, 180, 326, 25], "lean_r": ["lean_r", -1, 244, 326, 25], "use": ["hand", 1, 330, 250, 42], "inspect": ["inspect", 1, 302, 66, 21]}],
+	["Claw", {"fire": ["fire", 1, 150, 196, 54], "fire_l": ["fire", -1, 120, 560, 50], "ads": ["ads", 1, 120, 560, 46], "jump": ["jump", 1, 58, 298, 46], "reload": ["reload", 1, 236, 560, 34], "lethal": ["frag", 1, 262, 250, 34], "tactical": ["flash", 1, 262, 168, 32], "melee": ["melee", 1, 52, 394, 30], "prone": ["prone", 1, 178, 72, 30], "lean_l": ["lean_l", -1, 232, 560, 38], "lean_r": ["lean_r", -1, 322, 560, 38]}],
+	["Compact", {"stick": ["", -1, 158, 158, 78], "fire": ["fire", 1, 154, 176, 52], "ads": ["ads", 1, 52, 276, 36], "jump": ["jump", 1, 54, 180, 42], "crouch": ["crouch", 1, 66, 82, 33], "prone": ["prone", 1, 146, 62, 27], "reload": ["reload", 1, 228, 100, 30], "melee": ["melee", 1, 250, 178, 27], "lethal": ["frag", 1, 222, 254, 30], "tactical": ["flash", 1, 138, 284, 28], "fire_l": ["fire", -1, 88, 330, 35], "lean_l": ["lean_l", -1, 172, 310, 33], "lean_r": ["lean_r", -1, 250, 310, 33], "use": ["hand", 1, 330, 250, 42], "inspect": ["inspect", 1, 302, 66, 21]}],
 ]
 
 var m: Match
@@ -244,8 +244,8 @@ func _press(id: String, on: bool) -> void:
 		"inspect":
 			if on:
 				c.tap(Cmd.INSPECT)
-		"lean_l": c.press(Cmd.LEAN_L, on)
-		"lean_r": c.press(Cmd.LEAN_R, on)
+		"lean_l": c.lean_key(-1, on)
+		"lean_r": c.lean_key(1, on)
 		"use":
 			if _use.has("paper"):
 				if on:
@@ -291,8 +291,8 @@ func _key(k: int, on: bool) -> void:
 		KEY_W, KEY_A, KEY_S, KEY_D:
 			var v := Vector2(float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)), float(Input.is_physical_key_pressed(KEY_W)) - float(Input.is_physical_key_pressed(KEY_S)))
 			c.move = v.limit_length(1.0)
-		KEY_Q: c.press(Cmd.LEAN_L, on)
-		KEY_E: c.press(Cmd.LEAN_R, on)
+		KEY_Q: c.lean_key(-1, on)
+		KEY_E: c.lean_key(1, on)
 		KEY_F: _press("use", on)
 		KEY_SPACE: c.press(Cmd.JUMP, on)
 		KEY_TAB: board_held.emit(on)

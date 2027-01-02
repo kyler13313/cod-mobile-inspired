@@ -2,6 +2,12 @@
 
 Newest first. Decisions with their reasons; the details are in the commits.
 
+## 2027-01-02: real sounds, enemies with eyes only in front, leaning
+- **Guns that went "ding".** The owner heard it at once. Two causes: the hit marker was a small bell, struck on every hit, and the shots were computed noise that swelled where a real shot snaps. Shots, reloads, steps and impacts are now built from free recordings: a real crack, the same kind of shot slowed down as its body, a short push, and the echo of the place. Six takes per gun, eight per ground, never the same one twice in a row. Hits knock instead of ringing.
+- **Enemies knew too much.** They saw 83 degrees to each side, heard steps through walls nearly to the metre, and looked at every position a teammate called out, so they stood facing the corner. Now they see 45 degrees to each side like a player, hear steps behind them only when somebody runs, guess the place of a sound roughly, and need a moment before they turn, at the speed of a person. Radio calls send them somewhere but do not turn their eyes. Test group `sense` holds that.
+- **Leaning existed and nobody found it.** Two small buttons to hold with the thumb that walks. They are larger, a tap is enough, the head comes out 60 cm instead of 42, and aiming beside an edge leans by itself (can be turned off). Others now see it too: before, only the place to hit moved. The camera used to tip the wrong way.
+- **Shots feel heavier.** The picture jumps out and tips a little per shot, the weapon comes back harder and the aim settles sooner, vibration follows the size of the gun. Camera shake turns it down.
+
 ## 2027-01-02: new logo
 The four-point star looked like everybody's sparkle icon. The owner picked a cut plate out of four sketches: leaning steel letters, sliced by one glowing slash. `art/brand.py` draws logo and launcher icon from the same code.
 

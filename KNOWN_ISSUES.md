@@ -8,7 +8,7 @@ State of 2027-01-02.
 | Anything on a physical phone: start, frame rate, heat, memory, touch feel, vibration | No device is attached to the build machine, and it has no hardware virtualisation for an emulator | The exported contents were run with Godot's Linux player of the same version and the same renderer; APK structure, signature, alignment and manifest were checked with Google's tools |
 | Real Wi-Fi, hotspots, routers that isolate devices | One machine | Several real processes over the network stack, with a relay that loses and delays packets |
 | Online play over the internet, TLS, more than three people | Needs a rented server | Hub, match servers and clients as real processes on one machine |
-| How anything sounds | No one has listened to it | Levels, spectra and lengths were measured; nothing clips |
+| How anything sounds | The build machine has no ears | Levels, spectra and lengths were measured and compared with the recordings; nothing clips |
 | Frame rates | The build machine draws without a graphics card | Draw calls and triangles per view are counted, see [TESTING.md](TESTING.md) |
 
 Video research was not possible: video sites are blocked on the build machine. [docs/RESEARCH.md](docs/RESEARCH.md) rests on written sources and says so.

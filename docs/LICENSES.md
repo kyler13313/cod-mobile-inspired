@@ -12,6 +12,8 @@ Everything drawn, modelled or heard in Iron Vesper comes from the scripts in `ar
 | Godot Engine 4.7.2 | Engine | MIT; its text and its list of libraries stand under Settings › About › Licences | godotengine.org/license |
 | Typefaces in the pictures of the papers: Special Elite, Permanent Marker (pictures only, the fonts are not shipped) | `art/papers.py` | Apache 2.0 | fonts.google.com |
 | Typefaces in the pictures of the papers: Caveat, Courier Prime (pictures only) | `art/papers.py` | SIL Open Font License 1.1 | fonts.google.com |
+| Recordings of gunshots (pack "Gunshots": 22 Pistol, 22 Magnum, Black Powder, Unknown), reloads, splashes, squishes, twigs: `art/rec/{gunshot,reload,splash,squish,twig_snap}*` | Raw material for weapon, hit and step sounds in `art/audio.py`; cut, layered and retuned for fictional weapons | CC0 1.0 | authors on opengameart.org, by way of the npm package `game-sound-effects` 0.2.6, whose `more-sounds.json` names each file's origin |
+| Recordings of footsteps and impacts: `art/rec/{footstep,impact}*` | The same | CC0 1.0 | Kenney (kenney.nl), packs Impact Sounds and RPG Audio, by way of the same package |
 | Announcer recordings | Voice lines | Made with the Kokoro speech model (Apache 2.0) through `kokoro-onnx` (MIT); the recordings are output of the model, not the model itself | github.com/thewh1teagle/kokoro-onnx |
 
 ## Used only while building
