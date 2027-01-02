@@ -20,7 +20,7 @@ game at dusk. A web search for the exact title found no existing game. That is n
 
 ## Look
 - **Setting:** present day. *Vesper* is a deniable joint task unit; the *Halcyon Directorate* is the private army it hunts.
-- **Mark:** a four-point evening star cut by a horizon line.
+- **Mark:** the name in leaning steel letters, cut by one slash that still glows; **IV** cut the same way for the icon. `art/brand.py` draws both.
 - **Type:** Barlow Condensed for headings and numbers, Barlow for text (both SIL OFL).
 - **Colour:** Ink `#0B0E11`, Gunmetal `#171C21`, Slate `#2A3238`, Fog `#8C979E`, Bone `#E4E0D5`, and one signal colour, Dusk copper `#E07A3F`.
   In matches allies are steel blue `#6FA8C9`, enemies signal red `#D9483B`, and neutral objectives bone.

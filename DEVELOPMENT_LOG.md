@@ -2,6 +2,9 @@
 
 Newest first. Decisions with their reasons; the details are in the commits.
 
+## 2027-01-02: new logo
+The four-point star looked like everybody's sparkle icon. The owner picked a cut plate out of four sketches: leaning steel letters, sliced by one glowing slash. `art/brand.py` draws logo and launcher icon from the same code.
+
 ## 2027-01-02, morning: effects out of a simulation
 - **Smoke that was painted looked painted.** The old effects were four still pictures that grew and faded. `art/vfx.py` now lets hot gas rise, curl and cool in a small 3D fluid simulation and films it: 64 pictures each for explosion, dust, flames and steam. A bullet's dust is counted from 9000 flying grains, because a fluid rounds such a thin jet into a mushroom.
 - **Still one draw call.** The films lie on top of each other in one texture array of 6 × 1024², about 8 MB on the phone. Sparks, smoke, blood and tracers of a whole fight go to the graphics chip together; chips, cases and marks take one call each. What a phone shows less of on Low is the number of pieces, not the quality of one.
